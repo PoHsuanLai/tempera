@@ -291,7 +291,7 @@ mod tests {
     fn the_build_sleeps_until_a_tab_changes() {
         let mut world = World::new();
         let need = world.register_system(settings_need_build);
-        let mut run = |world: &mut World| world.run_system(need).unwrap();
+        let run = |world: &mut World| world.run_system(need).unwrap();
 
         assert!(run(&mut world), "no dialog yet: keep polling for the font");
 
