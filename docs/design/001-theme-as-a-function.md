@@ -1,7 +1,7 @@
 # The theme is a function
 
 **Status:** proposed
-**Scope:** `tempera-widgets`' token resources, and every widget that reads them
+**Scope:** `tempera`' token resources, and every widget that reads them
 
 ## The problem
 
@@ -19,7 +19,7 @@ numbers.
 
 ## What is wrong today
 
-Measured across `tempera-widgets`: **74 hardcoded pixel literals against 18
+Measured across `tempera`: **74 hardcoded pixel literals against 18
 token references.**
 
 The two surfaces that prompted this — the settings dialog and the command

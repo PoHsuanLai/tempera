@@ -1,5 +1,5 @@
 [package]
-name = "tempera-widgets"
+name = "tempera"
 version.workspace = true
 edition.workspace = true
 authors.workspace = true
@@ -7,11 +7,10 @@ license.workspace = true
 repository.workspace = true
 description = "Theme-aware UI widgets for bevy_ui — retained-mode, ECS-native"
 
-# The package is `tempera-widgets`; the library it produces is `tempera`.
-# The package name says which crate of the workspace this is — it sits beside
-# tempera-dock, tempera-input and the rest. The lib name is what everyone
-# writes at a use site, and `tempera::button` reads better than
-# `tempera_widgets::button` for the thing the repo is named after.
+# The package and the library are both `tempera`: the styled layer, the
+# counterpart of `bevy_feathers`. The unstyled behaviour layer is the separate
+# `tempera-widgets` package (lib `tempera_widgets`), the counterpart of
+# `bevy_ui_widgets`. See docs/design/002-bevy-native-architecture.md.
 [lib]
 name = "tempera"
 

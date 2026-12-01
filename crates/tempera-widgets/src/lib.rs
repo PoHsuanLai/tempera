@@ -1,0 +1,51 @@
+//! Unstyled behaviour for `bevy_ui` widgets.
+//!
+//! This crate is to tempera what `bevy_ui_widgets` is to Bevy: the part of a
+//! widget that is not its appearance. The styled widgets live in the `tempera`
+//! crate, which plays the role of `bevy_feathers`.
+//!
+//! ## Rules
+//!
+//! 1. **Behaviour only.** State markers, input handling, events and
+//!    accessibility. No colours, no sizes, no theme: this crate does not
+//!    depend on `tempera-theme` or `tempera`, so reading a palette from here
+//!    is a compile error. A test enforces the dependency direction.
+//! 2. **Prefer Bevy.** If `bevy_ui_widgets`, `bevy_input_focus`,
+//!    `bevy_picking` or `bevy_a11y` already has it, use it. Reuse Bevy's state
+//!    markers (`Checked`, `Pressed`, `Hovered`, `InteractionDisabled`) before
+//!    inventing one.
+//! 3. **Widgets propose, the app decides.** A widget emits `Activate` or
+//!    `ValueChange<T>` (or its own entity event) and never applies the change
+//!    itself. Applying it is an opt-in `*_self_update` observer the app adds;
+//!    this crate never registers one globally.
+//! 4. **No app policy.** Matching, sorting, persistence and file I/O belong to
+//!    the app.
+//!
+//! ## Plugins
+//!
+//! [`TemperaWidgetsPlugin`] is the single entry point. It adds nothing yet:
+//! widget behaviour moves here from `tempera` in later changes. Like
+//! `UiWidgetsPlugins`, it never adds a Bevy plugin on the host's behalf.
+
+use bevy::app::{App, Plugin};
+
+/// Registers the behaviour of every widget in this crate.
+///
+/// Currently empty; widgets are added to it as their behaviour moves out of
+/// `tempera`.
+#[derive(Default)]
+pub struct TemperaWidgetsPlugin;
+
+impl Plugin for TemperaWidgetsPlugin {
+    fn build(&self, _app: &mut App) {}
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn plugin_can_be_added_to_an_empty_app() {
+        App::new().add_plugins(TemperaWidgetsPlugin);
+    }
+}

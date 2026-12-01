@@ -36,7 +36,7 @@
 //!
 //! # What that guarantee rests on
 //!
-//! Measured in `tempera-widgets/tests/layout_containment.rs`, because the
+//! Measured in `tempera/tests/layout_containment.rs`, because the
 //! answer is not the obvious one:
 //!
 //! - A child cannot resize a node **whose size is declared**. A 9999px child
