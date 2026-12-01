@@ -230,8 +230,8 @@ impl Axis {
     ///
     /// A lone item is both first and last and rounds all four corners.
     pub fn end_caps(self, index: usize, count: usize, radius: f32) -> BorderRadius {
-        let zero = Val::Px(0.0);
-        let end = Val::Px(radius);
+        let zero = CornerRadius::ZERO;
+        let end = CornerRadius::all(Val::Px(radius));
         let first = index == 0;
         let last = index + 1 >= count;
         match self {
@@ -300,7 +300,7 @@ mod tests {
 
     #[test]
     fn end_caps_round_the_two_ends_of_the_axis_they_run_along() {
-        let zero = Val::Px(0.0);
+        let zero = CornerRadius::ZERO;
 
         // A row rounds left and right...
         let first = Axis::Row.end_caps(0, 3, 6.0);
@@ -325,7 +325,7 @@ mod tests {
 
     #[test]
     fn a_lone_item_rounds_all_four_corners_on_either_axis() {
-        let zero = Val::Px(0.0);
+        let zero = CornerRadius::ZERO;
         for axis in [Axis::Row, Axis::Column] {
             let only = axis.end_caps(0, 1, 6.0);
             assert_ne!(only.top_left, zero, "{axis:?}");

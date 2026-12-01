@@ -1,6 +1,7 @@
 use bevy::ecs::query::QueryData;
+use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
-use bevy::ui::{Checked, InteractionDisabled};
+use bevy::ui::{Checked, InteractionDisabled, Pressed};
 
 use super::components::{Switch, SwitchSize, SwitchThumb};
 use crate::anim::Spring;
@@ -40,7 +41,8 @@ pub(crate) fn repaint_switch_track(
         (
             Entity,
             Has<Checked>,
-            &Interaction,
+            &Hovered,
+            Has<Pressed>,
             Has<InteractionDisabled>,
             &Children,
         ),
@@ -49,10 +51,9 @@ pub(crate) fn repaint_switch_track(
     mut track_bg: Query<&mut BackgroundColor, (With<Switch>, Without<SwitchThumb>)>,
     mut thumb_bg: Query<&mut BackgroundColor, (With<SwitchThumb>, Without<Switch>)>,
 ) {
-    for (entity, checked, interaction, disabled, kids) in &switches {
+    for (entity, checked, hovered, pressed, disabled, kids) in &switches {
         let alpha = if disabled { 0.5 } else { 1.0 };
-        let hovered =
-            !disabled && matches!(interaction, Interaction::Hovered | Interaction::Pressed);
+        let hovered = !disabled && (hovered.get() || pressed);
         let base = if checked {
             palette.primary
         } else {

@@ -1,5 +1,6 @@
+use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
-use bevy::ui::{Checked, InteractionDisabled};
+use bevy::ui::{Checked, InteractionDisabled, Pressed};
 
 use super::components::{CheckGlyph, TemperaCheckbox};
 use crate::anim::Spring;
@@ -32,16 +33,15 @@ pub(crate) fn retarget_checkbox(
 pub(crate) fn repaint_checkbox(
     palette: Res<ColorPalette>,
     boxes: Query<
-        (Entity, Has<Checked>, &Interaction, Has<InteractionDisabled>),
+        (Entity, Has<Checked>, &Hovered, Has<Pressed>, Has<InteractionDisabled>),
         With<TemperaCheckbox>,
     >,
     mut bg: Query<&mut BackgroundColor, With<TemperaCheckbox>>,
     mut border: Query<&mut BorderColor, With<TemperaCheckbox>>,
 ) {
-    for (entity, checked, interaction, disabled) in &boxes {
+    for (entity, checked, hovered, pressed, disabled) in &boxes {
         let alpha = if disabled { 0.5 } else { 1.0 };
-        let hovered =
-            !disabled && matches!(interaction, Interaction::Hovered | Interaction::Pressed);
+        let hovered = !disabled && (hovered.get() || pressed);
 
         let fill = if checked {
             with_alpha(palette.primary, alpha)

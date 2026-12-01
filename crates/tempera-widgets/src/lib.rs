@@ -138,9 +138,9 @@ pub mod prelude {
         spawn_setting_row,
     };
     pub use crate::text_input::{
-        SubmitText, TextInput, TextInputBuffer, TextInputContents, TextInputFilter,
-        TextInputHandle, TextInputMode, TextInputNode, TextInputPrompt, TextInputStyle,
-        TextInputStylePlugin, spawn_text_input,
+        BevyTextInput, EditableText, EditableTextFilter, SubmitText, TextCursorStyle, TextEdit,
+        TextInput, TextInputHandle, TextInputPlaceholder, TextInputStyle, TextInputStylePlugin,
+        TextInputVariant, TextReadWriteMode, spawn_text_input,
     };
     pub use crate::theme::{ColorPalette, FontHandle, Spacing, ThemePlugin, Typography};
     pub use crate::toast::{
@@ -198,6 +198,35 @@ fn add_once<P: Plugin>(app: &mut App, ctor: impl FnOnce() -> P) {
     if !app.is_plugin_added::<P>() {
         app.add_plugins(ctor());
     }
+}
+
+/// Run condition for a widget's repaint system: true when [`ColorPalette`](theme::ColorPalette)
+/// changed, any `W` was just spawned, any entity's [`Hovered`](bevy::picking::hover::Hovered)
+/// state changed, or [`Pressed`](bevy::ui::Pressed) was added or removed.
+pub fn repaint_needed<W: Component>(
+    palette: Res<theme::ColorPalette>,
+    touched: Query<(), Or<(Changed<bevy::picking::hover::Hovered>, Added<bevy::ui::Pressed>, Added<W>)>>,
+    mut removed_pressed: RemovedComponents<bevy::ui::Pressed>,
+) -> bool {
+    let released = !removed_pressed.is_empty();
+    removed_pressed.clear();
+    palette.is_changed() || !touched.is_empty() || released
+}
+
+/// [`repaint_needed`] for a widget with extra per-entity change triggers `F`
+/// (e.g., `Changed<Checked>`, `Changed<InteractionDisabled>`). Also triggers
+/// when [`InteractionDisabled`](bevy::ui::InteractionDisabled) is removed.
+pub fn repaint_needed_on<W: Component, F: bevy::ecs::query::QueryFilter + 'static>(
+    palette: Res<theme::ColorPalette>,
+    touched: Query<(), Or<(Changed<bevy::picking::hover::Hovered>, Added<bevy::ui::Pressed>, Added<W>, F)>>,
+    mut removed_pressed: RemovedComponents<bevy::ui::Pressed>,
+    mut removed_disabled: RemovedComponents<bevy::ui::InteractionDisabled>,
+) -> bool {
+    let released = !removed_pressed.is_empty();
+    removed_pressed.clear();
+    let reenabled = !removed_disabled.is_empty();
+    removed_disabled.clear();
+    palette.is_changed() || !touched.is_empty() || released || reenabled
 }
 
 #[cfg(test)]

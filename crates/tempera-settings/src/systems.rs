@@ -1,6 +1,7 @@
 //! Keeping the dialog's appearance in step with its state.
 
 use bevy::input::mouse::{MouseScrollUnit, MouseWheel};
+use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 use tempera::theme::ColorPalette;
 
@@ -76,7 +77,7 @@ pub(crate) fn repaint_sidebar(
     changed: Query<(), (With<SettingsDialog>, Changed<ActiveTab>)>,
     added: Query<(), Added<SidebarEntry>>,
     children: Query<&Children>,
-    mut entries: Query<(&SidebarEntry, &Interaction, &mut BackgroundColor)>,
+    mut entries: Query<(&SidebarEntry, &Hovered, &mut BackgroundColor)>,
     mut texts: Query<&mut TextColor>,
 ) {
     // The palette test is not optional bookkeeping. A theme swap makes every
@@ -90,9 +91,9 @@ pub(crate) fn repaint_sidebar(
     for (active, root) in &dialogs {
         let mut stack: Vec<Entity> = root.iter().collect();
         while let Some(entity) = stack.pop() {
-            if let Ok((entry, interaction, mut bg)) = entries.get_mut(entity) {
+            if let Ok((entry, hovered, mut bg)) = entries.get_mut(entity) {
                 let selected = active.is(entry.0.as_str());
-                let hovered = !matches!(interaction, Interaction::None);
+                let hovered = hovered.get();
                 bg.0 = match (selected, hovered) {
                     (true, _) => palette.accent,
                     (false, true) => palette.muted,
@@ -126,13 +127,13 @@ pub(crate) fn repaint_sidebar(
 pub(crate) fn repaint_sidebar_hover(
     palette: Res<ColorPalette>,
     mut entries: Query<
-        (&SidebarEntry, &Interaction, &mut BackgroundColor, &ChildOf),
-        Changed<Interaction>,
+        (&SidebarEntry, &Hovered, &mut BackgroundColor, &ChildOf),
+        Changed<Hovered>,
     >,
     parents: Query<&ChildOf>,
     dialogs: Query<&ActiveTab, With<SettingsDialog>>,
 ) {
-    for (entry, interaction, mut bg, child_of) in &mut entries {
+    for (entry, hovered, mut bg, child_of) in &mut entries {
         // Find this entry's dialog so a hover cannot un-paint the selection.
         let mut cursor = child_of.parent();
         let active = loop {
@@ -148,7 +149,7 @@ pub(crate) fn repaint_sidebar_hover(
         if selected {
             continue;
         }
-        bg.0 = if matches!(interaction, Interaction::None) {
+        bg.0 = if !hovered.get() {
             Color::NONE
         } else {
             palette.muted

@@ -170,7 +170,7 @@ pub fn spawn_list_row(
                 ..default()
             },
             BackgroundColor(Color::NONE),
-            Interaction::default(),
+            bevy::picking::hover::Hovered::default(),
             Name::new("tempera::list_row"),
         ))
         .id();

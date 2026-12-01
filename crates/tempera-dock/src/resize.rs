@@ -6,7 +6,7 @@
 //! resizes against a sibling and another against the window needs two
 //! implementations and cannot be rearranged; this one needs neither.
 
-use bevy::picking::events::{Drag, Out, Over, Pointer};
+use bevy::picking::events::{PointerDrag, PointerOut, PointerOver};
 use bevy::prelude::*;
 use tempera_theme::ColorPalette;
 
@@ -105,7 +105,7 @@ struct Side {
 
 /// Resize the two nodes flanking the dragged divider.
 pub(crate) fn on_divider_drag(
-    drag: On<Pointer<Drag>>,
+    drag: On<PointerDrag>,
     dividers: Query<&ChildOf, With<Divider>>,
     splits: Query<(&Split, &Children)>,
     mut nodes: Query<(
@@ -144,7 +144,7 @@ pub(crate) fn on_divider_drag(
     }
 
     let delta = clamp_delta(
-        split.axis.delta_along(drag.event.delta),
+        split.axis.delta_along(drag.delta),
         prev.size_px,
         next.size_px,
         prev.min,
@@ -235,7 +235,7 @@ fn write_fixed(
 
 /// Tint a divider while the pointer is over it.
 pub(crate) fn on_divider_hover(
-    over: On<Pointer<Over>>,
+    over: On<PointerOver>,
     style: Res<DividerStyle>,
     palette: Option<Res<ColorPalette>>,
     mut dividers: Query<&mut BackgroundColor, With<Divider>>,
@@ -250,7 +250,7 @@ pub(crate) fn on_divider_hover(
 
 /// Drop the hover tint when the pointer leaves.
 pub(crate) fn on_divider_out(
-    out: On<Pointer<Out>>,
+    out: On<PointerOut>,
     mut dividers: Query<&mut BackgroundColor, With<Divider>>,
 ) {
     if let Ok(mut bg) = dividers.get_mut(out.entity) {

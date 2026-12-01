@@ -45,7 +45,7 @@ impl Plugin for CheckboxStylePlugin {
             (
                 systems::retarget_checkbox,
                 systems::repaint_checkbox.run_if(
-                    crate::theme::repaint_needed_on::<
+                    crate::repaint_needed_on::<
                         TemperaCheckbox,
                         Or<(Changed<Checked>, Changed<InteractionDisabled>)>,
                     >,

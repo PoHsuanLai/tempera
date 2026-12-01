@@ -267,7 +267,8 @@ fn spawn_item(
             id: spec.id.clone(),
             origin: spec.origin,
         },
-        Button,
+        bevy::ui_widgets::Button,
+        bevy::picking::hover::Hovered::default(),
         row_node,
         BackgroundColor(Color::NONE),
         ChildOf(parent),
@@ -350,11 +351,11 @@ pub(crate) struct SubMenuCloseTimer {
 const SUBMENU_CLOSE_DELAY: f64 = 0.15;
 
 pub fn observe_submenu_hover(app: &mut bevy::app::App) {
-    use bevy::picking::events::{Out, Over, Pointer};
+    use bevy::picking::events::{PointerOut, PointerOver};
 
     // Pointer enters a HasSubMenu item → mark hovered, cancel any pending close.
     app.add_observer(
-        |trigger: On<Pointer<Over>>, mut commands: Commands, q: Query<(), With<HasSubMenu>>| {
+        |trigger: On<PointerOver>, mut commands: Commands, q: Query<(), With<HasSubMenu>>| {
             if q.contains(trigger.entity) {
                 commands
                     .entity(trigger.entity)
@@ -367,7 +368,7 @@ pub fn observe_submenu_hover(app: &mut bevy::app::App) {
     // Pointer leaves a HasSubMenu item → start close timer instead of
     // removing SubMenuHovered immediately.
     app.add_observer(
-        |trigger: On<Pointer<Out>>,
+        |trigger: On<PointerOut>,
          mut commands: Commands,
          q: Query<(), With<HasSubMenu>>,
          time: Res<Time>| {
@@ -381,7 +382,7 @@ pub fn observe_submenu_hover(app: &mut bevy::app::App) {
 
     // Pointer enters a submenu child → cancel the parent's close timer.
     app.add_observer(
-        |trigger: On<Pointer<Over>>,
+        |trigger: On<PointerOver>,
          mut commands: Commands,
          children: Query<(), With<SubMenuChild>>,
          subs: Query<&SubMenuOf>,
@@ -401,7 +402,7 @@ pub fn observe_submenu_hover(app: &mut bevy::app::App) {
     // Pointer enters a regular menu item (not a submenu parent, not
     // inside a submenu) → close all submenus immediately.
     app.add_observer(
-        |trigger: On<Pointer<Over>>,
+        |trigger: On<PointerOver>,
          mut commands: Commands,
          items: Query<
             (),
@@ -542,13 +543,20 @@ pub fn manage_submenus(
 /// fight over it.
 pub fn paint_item_highlight(
     focus: Res<bevy::input_focus::InputFocus>,
-    mut items: Query<(Entity, &Interaction, &mut BackgroundColor), With<TemperaMenuItem>>,
+    mut items: Query<
+        (
+            Entity,
+            &bevy::picking::hover::Hovered,
+            Has<bevy::ui::Pressed>,
+            &mut BackgroundColor,
+        ),
+        With<TemperaMenuItem>,
+    >,
     menu: Res<crate::menu_tokens::MenuTokens>,
 ) {
     let focused = focus.get();
-    for (entity, interaction, mut bg) in &mut items {
-        let active = matches!(interaction, Interaction::Hovered | Interaction::Pressed)
-            || focused == Some(entity);
+    for (entity, hovered, pressed, mut bg) in &mut items {
+        let active = hovered.get() || pressed || focused == Some(entity);
         let color = if active {
             menu.item_hover_bg
         } else {
@@ -664,7 +672,7 @@ pub fn dismiss_on_outside_right_click(
 }
 
 pub(crate) fn report_menu_closed(
-    _remove: On<Remove, MenuRootMarker>,
+    _remove: On<Remove<MenuRootMarker>>,
     mut writer: MessageWriter<MenuClosed>,
 ) {
     writer.write(MenuClosed);

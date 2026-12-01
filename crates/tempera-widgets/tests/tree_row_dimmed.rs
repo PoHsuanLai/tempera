@@ -21,7 +21,7 @@
 
 use bevy::ecs::system::SystemState;
 use bevy::prelude::*;
-use bevy_resvg::prelude::{SvgColor, SvgFile, UiSvg};
+use bevy_resvg::prelude::{SvgAsset, SvgColor, UiSvg};
 use tempera::theme::{ColorPalette, ThemePlugin};
 use tempera::tree_row::{TreeRowLabel, TreeRowSpec, TreeRowStyle, TreeRowSuffix, spawn_tree_row};
 
@@ -93,7 +93,7 @@ fn ink(app: &mut App, spec: TreeRowSpec) -> RowInk {
 fn spec() -> TreeRowSpec {
     TreeRowSpec::new("FabFilter Pro-Q 3")
         .suffix("vst3")
-        .icon(Handle::<SvgFile>::default())
+        .icon(Handle::<SvgAsset>::default())
 }
 
 /// Relative luminance — the same comparison `contrast.rs` uses internally,

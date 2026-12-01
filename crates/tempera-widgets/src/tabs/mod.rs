@@ -54,7 +54,7 @@ impl Plugin for TabsPlugin {
             Update,
             (
                 systems::repaint_triggers
-                    .run_if(crate::theme::repaint_needed_on::<TabTrigger, Changed<TabsActive>>),
+                    .run_if(crate::repaint_needed_on::<TabTrigger, Changed<TabsActive>>),
                 systems::move_indicator,
             ),
         );

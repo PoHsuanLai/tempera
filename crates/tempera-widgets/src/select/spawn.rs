@@ -1,4 +1,5 @@
 use bevy::ecs::system::SystemParam;
+use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 
 use super::components::{
@@ -50,7 +51,7 @@ pub fn spawn_select(
             },
             BackgroundColor(Color::srgba(1.0, 1.0, 1.0, 0.06)),
             BorderColor::all(style.palette.border),
-            Interaction::default(),
+            Hovered::default(),
             crate::cursor::HoverCursor::default(),
             Name::new("tempera::select"),
         ))

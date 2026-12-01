@@ -1,7 +1,7 @@
 use bevy::ecs::system::SystemParam;
-use bevy::picking::events::{Click, Pointer};
+use bevy::picking::events::PointerClick;
 use bevy::prelude::*;
-use bevy_resvg::prelude::{SvgColor, SvgFile, UiSvg};
+use bevy_resvg::prelude::{SvgAsset, SvgColor, UiSvg};
 
 use super::components::{
     Dialog, DialogBackdrop, DialogCard, DialogClose, DialogContent, DialogTitle, DialogTitleBar,
@@ -55,7 +55,7 @@ pub struct DialogConfig {
     pub width: f32,
     pub height: f32,
     pub closable: bool,
-    pub close_icon: Option<Handle<SvgFile>>,
+    pub close_icon: Option<Handle<SvgAsset>>,
     /// Start visible (`Visibility::Inherited`) or hidden
     /// (`Visibility::Hidden`). Default: hidden — toggle to inherited
     /// when ready to show.
@@ -97,7 +97,7 @@ impl DialogConfig {
     /// Enable the close button, supplying the icon to render inside it.
     /// Calling this implies `closable = true`.
     #[must_use]
-    pub fn closable_with_icon(mut self, icon: Handle<SvgFile>) -> Self {
+    pub fn closable_with_icon(mut self, icon: Handle<SvgAsset>) -> Self {
         self.closable = true;
         self.close_icon = Some(icon);
         self
@@ -182,7 +182,7 @@ pub fn spawn_dialog(
             Name::new("tempera::dialog::backdrop"),
         ))
         .observe(
-            move |on: On<Pointer<Click>>,
+            move |on: On<PointerClick>,
                   mut writer: MessageWriter<DialogDismissed>,
                   card_q: Query<&ChildOf, With<DialogCard>>,
                   parent_q: Query<&ChildOf, With<DialogBackdrop>>| {
@@ -204,7 +204,7 @@ pub fn spawn_dialog(
                 width: Val::Px(cfg.width),
                 height: Val::Px(cfg.height),
                 flex_direction: FlexDirection::Column,
-                border_radius: BorderRadius::all(style.metrics.radius(Step::new(3)).into()),
+                border_radius: BorderRadius::all(Val::from(style.metrics.radius(Step::new(3)))),
                 border: UiRect::all(Val::Px(1.0)),
                 overflow: Overflow::clip(),
                 ..default()
@@ -254,7 +254,7 @@ pub fn spawn_dialog(
             let btn = commands
                 .spawn((
                     DialogClose,
-                    Button,
+                    bevy::ui_widgets::Button,
                     // Step 0 — 4 at the default base. *Not* the card's
                     // radius run through `concentric_inner`, which is what
                     // the design doc names as the example for that rule.
@@ -269,14 +269,14 @@ pub fn spawn_dialog(
                         height: Val::Px(22.0),
                         justify_content: JustifyContent::Center,
                         align_items: AlignItems::Center,
-                        border_radius: BorderRadius::all(style.metrics.radius(Step::BASE).into()),
+                        border_radius: BorderRadius::all(Val::from(style.metrics.radius(Step::BASE))),
                         ..default()
                     },
                     BackgroundColor(Color::NONE),
                     ChildOf(title_bar),
                 ))
                 .observe(
-                    move |on: On<Pointer<Click>>,
+                    move |on: On<PointerClick>,
                           parent_q: Query<&ChildOf, With<DialogClose>>,
                           title_parent_q: Query<&ChildOf>,
                           mut writer: MessageWriter<DialogDismissed>| {

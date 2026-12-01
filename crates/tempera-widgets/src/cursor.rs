@@ -54,7 +54,7 @@ pub(crate) struct WindowCursorOwned(bool);
 /// host cursor, etc.) can drive it without fighting over the value
 /// every frame.
 pub(crate) fn drive_window_cursor(
-    hovered: Query<(&Interaction, &HoverCursor)>,
+    hovered: Query<(&bevy::picking::hover::Hovered, Has<bevy::ui::Pressed>, &HoverCursor)>,
     primary: Query<Entity, With<PrimaryWindow>>,
     mut owned: ResMut<WindowCursorOwned>,
     mut commands: Commands,
@@ -63,9 +63,9 @@ pub(crate) fn drive_window_cursor(
         return;
     };
 
-    let active = hovered.iter().find_map(|(interaction, cursor)| {
-        matches!(interaction, Interaction::Hovered | Interaction::Pressed).then_some(cursor.0)
-    });
+    let active = hovered
+        .iter()
+        .find_map(|(hovered, pressed, cursor)| (hovered.get() || pressed).then_some(cursor.0));
 
     match (active, owned.0) {
         (Some(icon), _) => {

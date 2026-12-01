@@ -83,7 +83,7 @@ impl Plugin for ListRowPlugin {
         }
         app.init_resource::<ListRowTokens>().add_systems(
             Update,
-            systems::repaint_rows.run_if(crate::theme::repaint_needed::<ListRow>),
+            systems::repaint_rows.run_if(crate::repaint_needed::<ListRow>),
         );
     }
 }
@@ -104,7 +104,7 @@ mod tests {
             // test exercises the same gating production does.
             .add_systems(
                 Update,
-                systems::repaint_rows.run_if(crate::theme::repaint_needed::<ListRow>),
+                systems::repaint_rows.run_if(crate::repaint_needed::<ListRow>),
             );
         app
     }
@@ -244,14 +244,18 @@ mod tests {
             Color::NONE
         );
 
-        *app.world_mut().get_mut::<Interaction>(parts.row).unwrap() = Interaction::Hovered;
+        app.world_mut()
+            .entity_mut(parts.row)
+            .insert(bevy::picking::hover::Hovered(true));
         app.update();
         assert_eq!(
             app.world().get::<BackgroundColor>(parts.row).unwrap().0,
             palette.muted
         );
 
-        *app.world_mut().get_mut::<Interaction>(parts.row).unwrap() = Interaction::None;
+        app.world_mut()
+            .entity_mut(parts.row)
+            .insert(bevy::picking::hover::Hovered(false));
         app.update();
         assert_eq!(
             app.world().get::<BackgroundColor>(parts.row).unwrap().0,
@@ -267,7 +271,9 @@ mod tests {
         // cross each row in turn.
         let mut app = test_app();
         let parts = spawn(&mut app, ListRowSpec::new("id", "Title"));
-        *app.world_mut().get_mut::<Interaction>(parts.row).unwrap() = Interaction::Hovered;
+        app.world_mut()
+            .entity_mut(parts.row)
+            .insert(bevy::picking::hover::Hovered(true));
         app.update();
 
         let before = app.world().resource::<ColorPalette>().muted;

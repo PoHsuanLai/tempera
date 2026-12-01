@@ -6,9 +6,7 @@ use super::components::{
     NumberField, NumberFieldKind, NumberFieldPrecision, NumberFieldRange, NumberFieldStep,
     NumberFieldValue,
 };
-use crate::text_input::{
-    TextInput, TextInputAction, TextInputContents, TextInputEdit, TextInputQueue,
-};
+use crate::text_input::{EditableText, TextEdit, TextInput};
 
 #[derive(EntityEvent, Clone, Copy, Debug)]
 pub struct NumberFieldValueChange {
@@ -53,19 +51,19 @@ pub(crate) fn stepper_on_activate(
     }
 }
 
-/// Mirror `NumberFieldValue` into the inner `TextInputNode`'s buffer
+/// Mirror `NumberFieldValue` into the inner [`EditableText`] buffer
 /// so the field shows the current number. Only runs when the value
 /// component is mutated.
 ///
 /// Layout is two levels: `NumberField → surround (TextInput marker) →
-/// inner (TextInputNode + TextInputContents)`.
+/// inner (EditableText)`.
 pub(crate) fn sync_buffer_from_value(
     fields: Query<
         (&NumberFieldValue, &Children, Option<&NumberFieldPrecision>),
         (With<NumberField>, Changed<NumberFieldValue>),
     >,
     surrounds: Query<&Children, With<TextInput>>,
-    mut inner: Query<(&TextInputContents, &mut TextInputQueue), Without<TextInput>>,
+    mut inner: Query<&mut EditableText, Without<TextInput>>,
 ) {
     for (value, kids, precision) in &fields {
         for child in kids.iter() {
@@ -73,44 +71,41 @@ pub(crate) fn sync_buffer_from_value(
                 continue;
             };
             for inner_id in surround_kids.iter() {
-                let Ok((contents, mut queue)) = inner.get_mut(inner_id) else {
+                let Ok(mut editable) = inner.get_mut(inner_id) else {
                     continue;
                 };
                 let formatted = match precision {
                     Some(p) => format!("{:.prec$}", value.0, prec = p.0),
                     None => format!("{}", value.0),
                 };
-                if contents.get() == formatted {
+                if editable.value().chars().eq(formatted.chars()) {
                     continue;
                 }
-                // SelectAll on empty buffer panics in cosmic-text —
-                // skip when there's nothing to select.
-                if !contents.get().is_empty() {
-                    queue.add(TextInputAction::Edit(TextInputEdit::SelectAll));
-                }
-                queue.add(TextInputAction::Edit(TextInputEdit::Paste(formatted)));
+                editable.editor_mut().set_text(&formatted);
+                editable.queue_edit(TextEdit::TextEnd(false));
             }
         }
     }
 }
 
 /// When the user edits the text directly, parse and write back to
-/// `NumberFieldValue`. Path: `Changed<TextInputContents>` on the inner
+/// `NumberFieldValue`. Path: `Changed<EditableText>` on the inner
 /// → walk up to the surround → walk up to the NumberField parent.
 pub(crate) fn sync_value_from_buffer(
-    inner: Query<(&TextInputContents, &ChildOf), (Without<TextInput>, Changed<TextInputContents>)>,
+    inner: Query<(&EditableText, &ChildOf), (Without<TextInput>, Changed<EditableText>)>,
     surrounds: Query<&ChildOf, With<TextInput>>,
     mut fields: Query<(Entity, &mut NumberFieldValue, &NumberFieldRange), With<NumberField>>,
     mut commands: Commands,
 ) {
-    for (contents, parent) in &inner {
+    for (editable, parent) in &inner {
         let Ok(surround_parent) = surrounds.get(parent.0) else {
             continue;
         };
         let Ok((entity, mut value, range)) = fields.get_mut(surround_parent.0) else {
             continue;
         };
-        let text = contents.get().trim();
+        let text_owned = editable.value().to_string();
+        let text = text_owned.trim();
         let Ok(parsed) = text.parse::<f32>() else {
             continue;
         };

@@ -1,5 +1,6 @@
+use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
-use bevy::ui::{Checked, InteractionDisabled};
+use bevy::ui::{Checked, InteractionDisabled, Pressed};
 use bevy::ui_widgets::{RadioButton, RadioGroup, ValueChange};
 
 use super::components::ToggleItem;
@@ -48,7 +49,8 @@ pub(crate) fn repaint_toggle_items(
         (
             Entity,
             Has<Checked>,
-            &Interaction,
+            &Hovered,
+            Has<Pressed>,
             Has<InteractionDisabled>,
             Option<&Children>,
         ),
@@ -57,10 +59,9 @@ pub(crate) fn repaint_toggle_items(
     mut bg: Query<&mut BackgroundColor, With<ToggleItem>>,
     mut text_colors: Query<&mut TextColor, Without<ToggleItem>>,
 ) {
-    for (entity, checked, interaction, disabled, kids) in &items {
+    for (entity, checked, hovered, pressed, disabled, kids) in &items {
         let alpha = if disabled { 0.5 } else { 1.0 };
-        let hovered =
-            !disabled && matches!(interaction, Interaction::Hovered | Interaction::Pressed);
+        let hovered = !disabled && (hovered.get() || pressed);
 
         let (surface, text) = if checked {
             (palette.accent, palette.accent_foreground)

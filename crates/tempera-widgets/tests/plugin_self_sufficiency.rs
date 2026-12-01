@@ -94,17 +94,13 @@ fn a_bare_app_survives_frames_with_the_whole_widget_set() {
     // system reads something bevy owns:
     //
     // - `ImagePlugin` — `Assets<Image>`, written by the SVG rasteriser.
-    // - `bevy_text::TextPlugin` — `Assets<Font>` and its `AssetEvent`s, read
-    //   by `bevy_ui_text_input`'s pipeline.
+    // - `bevy_text::TextPlugin` — `Assets<Font>`, `FontCx`, `LayoutCx`,
+    //   and `Clipboard` read by `TextInputPlugin` / `EditableText`.
     // - `PickingPlugin` + `InteractionPlugin` — `HoverMap`, read by text-input
     //   scroll handling. `PickingPlugin` alone is not enough: the resource is
     //   `InteractionPlugin`'s, the same split as `InputDispatchPlugin` and
     //   `InputFocusPlugin` above.
-    //
-    // None is a tempera defect, and pulling any of them into a widget plugin
-    // would make every headless consumer pay for a renderer. Listing them here
-    // is the honest form: this test says what a host owes, and the assertions
-    // above say what tempera owes.
+    // - `PrimaryWindow`? No, `TextInputPlugin` handles empty `Query<..., With<PrimaryWindow>>`.
     let mut app = bare_app();
     app.add_plugins(bevy::text::TextPlugin)
         .add_plugins(bevy::picking::PickingPlugin)

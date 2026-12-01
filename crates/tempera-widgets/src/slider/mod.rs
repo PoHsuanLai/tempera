@@ -80,7 +80,7 @@ impl Plugin for SliderStylePlugin {
             Update,
             (
                 systems::reposition_thumb,
-                systems::repaint_slider.run_if(crate::theme::repaint_needed_on::<
+                systems::repaint_slider.run_if(crate::repaint_needed_on::<
                     Slider,
                     Changed<bevy::ui::InteractionDisabled>,
                 >),

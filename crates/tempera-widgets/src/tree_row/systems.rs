@@ -1,3 +1,4 @@
+use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 use bevy_resvg::prelude::{SvgColor, UiSvg};
 
@@ -9,7 +10,7 @@ use crate::theme::ColorPalette;
 
 /// What [`repaint_rows`] reads and writes per row.
 type RowPaint<'a> = (
-    &'a Interaction,
+    &'a Hovered,
     &'a Children,
     Has<TreeRowHeader>,
     &'a mut BackgroundColor,
@@ -38,8 +39,8 @@ pub(crate) fn repaint_rows(
     rows: Query<RowPaint, With<TreeRow>>,
     mut labels: Query<&mut TextColor, With<TreeRowLabel>>,
 ) {
-    for (interaction, children, is_header, mut bg) in rows {
-        let hovered = !matches!(interaction, Interaction::None);
+    for (hovered, children, is_header, mut bg) in rows {
+        let hovered = hovered.get();
         let want = if hovered { palette.muted } else { Color::NONE };
         if bg.0 != want {
             bg.0 = want;

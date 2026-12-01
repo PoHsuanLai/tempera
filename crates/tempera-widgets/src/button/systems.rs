@@ -5,6 +5,7 @@
 //! frame, to keep this cheap.
 
 use bevy::ecs::query::QueryData;
+use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 use bevy::ui::{InteractionDisabled, Pressed};
 use bevy_resvg::prelude::{SvgColor, UiSvg};
@@ -18,7 +19,7 @@ use super::spawn::{ButtonStyle, VariantVisuals, variant_visuals};
 pub struct ButtonPaint {
     entity: Entity,
     variant: Option<&'static ButtonVariant>,
-    interaction: &'static Interaction,
+    hovered: &'static Hovered,
     pressed: Has<Pressed>,
     disabled: Has<InteractionDisabled>,
     selected: Has<Selected>,
@@ -43,7 +44,7 @@ pub fn repaint_buttons(
 
         let (bg, border) = resting_or_state(
             &v,
-            state.interaction,
+            state.hovered.get(),
             state.pressed,
             state.disabled,
             state.selected,
@@ -72,7 +73,7 @@ pub fn repaint_buttons(
 /// computed here, on the spot, from `bg_resting`.
 fn resting_or_state(
     v: &VariantVisuals,
-    interaction: &Interaction,
+    hovered: bool,
     pressed: bool,
     disabled: bool,
     selected: bool,
@@ -86,11 +87,13 @@ fn resting_or_state(
     if pressed {
         return (v.bg_pressed, v.border_resting);
     }
-    match interaction {
-        Interaction::Hovered => (v.bg_hover, v.border_resting),
-        Interaction::Pressed => (v.bg_pressed, v.border_resting),
-        Interaction::None if selected => (v.bg_selected, v.border_resting),
-        Interaction::None => (v.bg_resting, v.border_resting),
+    if hovered {
+        return (v.bg_hover, v.border_resting);
+    }
+    if selected {
+        (v.bg_selected, v.border_resting)
+    } else {
+        (v.bg_resting, v.border_resting)
     }
 }
 
@@ -126,15 +129,16 @@ fn with_alpha(c: Color, a: f32) -> Color {
 pub fn repaint_icon_tints(
     mut commands: Commands,
     buttons: Query<
-        (&IconTint, &Interaction, Has<InteractionDisabled>, &Children),
+        (&IconTint, &Hovered, Has<Pressed>, Has<InteractionDisabled>, &Children),
         With<super::TemperaButton>,
     >,
     mut icons: Query<(Option<&SvgColor>, Option<&mut ImageNode>), With<UiSvg>>,
 ) {
-    for (tint, interaction, disabled, kids) in &buttons {
-        let mut color = match interaction {
-            Interaction::Hovered | Interaction::Pressed if !disabled => tint.hover,
-            _ => tint.resting,
+    for (tint, hovered, pressed, disabled, kids) in &buttons {
+        let mut color = if !disabled && (hovered.get() || pressed) {
+            tint.hover
+        } else {
+            tint.resting
         };
         if disabled {
             color = with_alpha(color, 0.5);
@@ -184,7 +188,7 @@ mod tests {
                 Node::default(),
                 BackgroundColor(Color::NONE),
                 BorderColor::all(Color::NONE),
-                Interaction::None,
+                Hovered::default(),
             ))
             .id();
         if selected {
@@ -271,7 +275,7 @@ mod tests {
             Some(resting)
         );
 
-        *app.world_mut().get_mut::<Interaction>(button).unwrap() = Interaction::Hovered;
+        app.world_mut().entity_mut(button).insert(Hovered(true));
         app.update();
         assert_eq!(
             app.world().get::<ImageNode>(icon).map(|i| i.color),
@@ -343,11 +347,11 @@ mod tests {
             app.update();
             let resting = bg(&app, e);
 
-            *app.world_mut().get_mut::<Interaction>(e).unwrap() = Interaction::Hovered;
+            app.world_mut().entity_mut(e).insert(Hovered(true));
             app.update();
             let hovered = bg(&app, e);
 
-            *app.world_mut().get_mut::<Interaction>(e).unwrap() = Interaction::Pressed;
+            app.world_mut().entity_mut(e).insert(Pressed);
             app.update();
             let held = bg(&app, e);
 
@@ -372,7 +376,7 @@ mod tests {
         app.update();
         let resting = bg(&app, e);
 
-        *app.world_mut().get_mut::<Interaction>(e).unwrap() = Interaction::Hovered;
+        app.world_mut().entity_mut(e).insert(Hovered(true));
         app.update();
 
         assert_ne!(bg(&app, e), resting);

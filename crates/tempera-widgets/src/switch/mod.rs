@@ -46,7 +46,7 @@ impl Plugin for SwitchStylePlugin {
             (
                 systems::retarget_switch,
                 systems::repaint_switch_track.run_if(
-                    crate::theme::repaint_needed_on::<
+                    crate::repaint_needed_on::<
                         Switch,
                         Or<(Changed<Checked>, Changed<InteractionDisabled>)>,
                     >,

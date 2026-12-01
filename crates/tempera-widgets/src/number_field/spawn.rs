@@ -1,12 +1,15 @@
 use bevy::ecs::system::SystemParam;
+use bevy::picking::events::{PointerClick, PointerOut, PointerOver};
+use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
+use bevy::text::EditableTextFilter;
 
 use super::components::{
     NumberField, NumberFieldConfig, NumberFieldKind, NumberFieldRange, NumberFieldStep,
     NumberFieldValue,
 };
 use crate::button::{ButtonContent, ButtonSize, ButtonStyle, ButtonVariant, spawn_button};
-use crate::text_input::{TextInputFilter, TextInputStyle, spawn_text_input};
+use crate::text_input::{TextInputStyle, spawn_text_input};
 use crate::theme::{ControlSize, Spacing, Step, StyledNode};
 
 #[derive(SystemParam)]
@@ -59,7 +62,9 @@ pub fn spawn_number_field(
     let handle = spawn_text_input(commands, &style.text_input, format!("{initial}"), "0");
     commands
         .entity(handle.inner)
-        .insert(TextInputFilter::Decimal);
+        .insert(EditableTextFilter::new(|c: char| {
+            c.is_ascii_digit() || c == '.' || c == '-'
+        }));
     // Overriding the text input's own declaration, not adding to it: a
     // number field is narrower and shorter than a bare input, so it
     // re-declares the two theme-derived values it wants different and lets
@@ -111,7 +116,6 @@ pub fn spawn_number_field_configured(
     step: f32,
     config: NumberFieldConfig,
 ) -> Entity {
-    use bevy::picking::events::{Click, Pointer};
     use bevy::ui_widgets::Activate;
 
     let initial = initial.clamp(range.min, range.max);
@@ -150,15 +154,15 @@ pub fn spawn_number_field_configured(
                 align_items: AlignItems::Center,
                 justify_content: JustifyContent::Center,
                 border_radius: BorderRadius {
-                    top_left: Val::Px(config.border_radius),
-                    bottom_left: Val::Px(config.border_radius),
-                    top_right: Val::Px(0.0),
-                    bottom_right: Val::Px(0.0),
+                    top_left: CornerRadius::all(Val::Px(config.border_radius)),
+                    bottom_left: CornerRadius::all(Val::Px(config.border_radius)),
+                    top_right: CornerRadius::ZERO,
+                    bottom_right: CornerRadius::ZERO,
                 },
                 ..default()
             },
             BackgroundColor(bg),
-            Interaction::default(),
+            Hovered::default(),
             crate::cursor::HoverCursor::default(),
             ChildOf(root),
         ))
@@ -172,12 +176,11 @@ pub fn spawn_number_field_configured(
     ));
     commands
         .entity(dec)
-        .observe(move |_: On<Pointer<Click>>, mut commands: Commands| {
+        .observe(move |_: On<PointerClick>, mut commands: Commands| {
             commands.trigger(Activate { entity: dec });
         });
     commands.entity(dec).observe(
-        move |mut on: On<Pointer<bevy::picking::events::Over>>,
-              mut bg_q: Query<&mut BackgroundColor>| {
+        move |mut on: On<PointerOver>, mut bg_q: Query<&mut BackgroundColor>| {
             if let Ok(mut b) = bg_q.get_mut(dec) {
                 b.0 = bg_hover;
             }
@@ -185,8 +188,7 @@ pub fn spawn_number_field_configured(
         },
     );
     commands.entity(dec).observe(
-        move |mut on: On<Pointer<bevy::picking::events::Out>>,
-              mut bg_q: Query<&mut BackgroundColor>| {
+        move |mut on: On<PointerOut>, mut bg_q: Query<&mut BackgroundColor>| {
             if let Ok(mut b) = bg_q.get_mut(dec) {
                 b.0 = bg;
             }
@@ -197,14 +199,8 @@ pub fn spawn_number_field_configured(
     // Text input — no individual rounding, shared background, centered text.
     let handle = spawn_text_input(commands, &style.text_input, format!("{initial}"), "0");
     commands.entity(handle.inner).insert((
-        TextInputFilter::Decimal,
-        bevy_ui_text_input::TextInputNode {
-            justification: bevy::text::Justify::Center,
-            mode: bevy_ui_text_input::TextInputMode::SingleLine,
-            clear_on_submit: false,
-            unfocus_on_submit: false,
-            ..default()
-        },
+        EditableTextFilter::new(|c: char| c.is_ascii_digit() || c == '.' || c == '-'),
+        TextLayout::no_wrap().with_justify(bevy::text::Justify::Center),
     ));
     commands.entity(handle.surround).insert((
         Node {
@@ -232,15 +228,15 @@ pub fn spawn_number_field_configured(
                 align_items: AlignItems::Center,
                 justify_content: JustifyContent::Center,
                 border_radius: BorderRadius {
-                    top_left: Val::Px(0.0),
-                    bottom_left: Val::Px(0.0),
-                    top_right: Val::Px(config.border_radius),
-                    bottom_right: Val::Px(config.border_radius),
+                    top_left: CornerRadius::ZERO,
+                    bottom_left: CornerRadius::ZERO,
+                    top_right: CornerRadius::all(Val::Px(config.border_radius)),
+                    bottom_right: CornerRadius::all(Val::Px(config.border_radius)),
                 },
                 ..default()
             },
             BackgroundColor(bg),
-            Interaction::default(),
+            Hovered::default(),
             crate::cursor::HoverCursor::default(),
             ChildOf(root),
         ))
@@ -254,12 +250,11 @@ pub fn spawn_number_field_configured(
     ));
     commands
         .entity(inc)
-        .observe(move |_: On<Pointer<Click>>, mut commands: Commands| {
+        .observe(move |_: On<PointerClick>, mut commands: Commands| {
             commands.trigger(Activate { entity: inc });
         });
     commands.entity(inc).observe(
-        move |mut on: On<Pointer<bevy::picking::events::Over>>,
-              mut bg_q: Query<&mut BackgroundColor>| {
+        move |mut on: On<PointerOver>, mut bg_q: Query<&mut BackgroundColor>| {
             if let Ok(mut b) = bg_q.get_mut(inc) {
                 b.0 = bg_hover;
             }
@@ -267,8 +262,7 @@ pub fn spawn_number_field_configured(
         },
     );
     commands.entity(inc).observe(
-        move |mut on: On<Pointer<bevy::picking::events::Out>>,
-              mut bg_q: Query<&mut BackgroundColor>| {
+        move |mut on: On<PointerOut>, mut bg_q: Query<&mut BackgroundColor>| {
             if let Ok(mut b) = bg_q.get_mut(inc) {
                 b.0 = bg;
             }

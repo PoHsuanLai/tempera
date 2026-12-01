@@ -1,4 +1,4 @@
-use bevy::picking::events::{Out, Over, Pointer};
+use bevy::picking::events::{PointerOut, PointerOver};
 use bevy::prelude::*;
 use bevy::ui::{ComputedNode, UiGlobalTransform};
 use bevy::window::PrimaryWindow;
@@ -10,9 +10,9 @@ use crate::theme::{ColorPalette, FontHandle, Typography};
 /// Z-order for tooltip popups. Above menus, below modals.
 pub(crate) const Z_TOOLTIP: i32 = 2000;
 
-/// On `Pointer<Over>` of a tooltip target, start the hover timer.
+/// On `PointerOver` of a tooltip target, start the hover timer.
 pub(crate) fn on_hover_start(
-    on: On<Pointer<Over>>,
+    on: On<PointerOver>,
     time: Res<Time>,
     targets: Query<(), With<Tooltip>>,
     mut commands: Commands,
@@ -25,10 +25,10 @@ pub(crate) fn on_hover_start(
     });
 }
 
-/// On `Pointer<Out>`, drop the hover timer and any popup spawned for
+/// On `PointerOut`, drop the hover timer and any popup spawned for
 /// this target.
 pub(crate) fn on_hover_end(
-    on: On<Pointer<Out>>,
+    on: On<PointerOut>,
     targets: Query<(), With<Tooltip>>,
     popups: Query<(Entity, &TooltipPopup)>,
     mut commands: Commands,

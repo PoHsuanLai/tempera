@@ -48,7 +48,7 @@ too_many_arguments = "allow"
 type_complexity = "allow"
 
 [workspace.dependencies]
-bevy = { version = "0.19", default-features = false }
+bevy = { version = "0.20", default-features = false }
 serde = { version = "1.0", features = ["derive"] }
 tracing = "0.1"
 # Only the dock's persistence tests need this — `capture`/`apply` hand back a

@@ -49,14 +49,23 @@ pub(crate) fn trigger_on_activate(
 pub(crate) fn repaint_triggers(
     palette: Res<ColorPalette>,
     tabs: Query<(&TabsActive, &Children), With<Tabs>>,
-    triggers: Query<(&TabTrigger, &Interaction, &Children, &ChildOf), With<TabTrigger>>,
+    triggers: Query<
+        (
+            &TabTrigger,
+            &bevy::picking::hover::Hovered,
+            Has<bevy::ui::Pressed>,
+            &Children,
+            &ChildOf,
+        ),
+        With<TabTrigger>,
+    >,
     mut texts: Query<&mut TextColor>,
 ) {
-    for (trigger, interaction, kids, parent) in &triggers {
+    for (trigger, hovered, pressed, kids, parent) in &triggers {
         let Ok((active, _)) = tabs.get(parent.0) else {
             continue;
         };
-        let color = trigger_text_color(&palette, trigger.index == active.0, interaction);
+        let color = trigger_text_color(&palette, trigger.index == active.0, hovered.get() || pressed);
         for child in kids.iter() {
             if let Ok(mut tc) = texts.get_mut(child)
                 && tc.0 != color
@@ -67,13 +76,11 @@ pub(crate) fn repaint_triggers(
     }
 }
 
-fn trigger_text_color(palette: &ColorPalette, is_active: bool, interaction: &Interaction) -> Color {
-    if is_active {
-        return palette.foreground;
-    }
-    match interaction {
-        Interaction::Hovered | Interaction::Pressed => palette.foreground,
-        Interaction::None => palette.muted_foreground,
+fn trigger_text_color(palette: &ColorPalette, is_active: bool, hovered: bool) -> Color {
+    if is_active || hovered {
+        palette.foreground
+    } else {
+        palette.muted_foreground
     }
 }
 

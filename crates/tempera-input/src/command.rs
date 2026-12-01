@@ -264,7 +264,7 @@ impl CommandRegistry {
 /// Keep [`CommandRegistry`] in step with despawned command entities, so a
 /// removed command's id becomes available again.
 pub(crate) fn unregister_despawned_commands(
-    remove: On<Remove, CommandId>,
+    remove: On<Remove<CommandId>>,
     ids: Query<&CommandId>,
     mut registry: ResMut<CommandRegistry>,
 ) {

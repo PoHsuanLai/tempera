@@ -71,13 +71,13 @@ impl Plugin for CardPlugin {
 mod tests {
     use super::*;
     use crate::theme::{ColorPalette, Tokens};
-    use bevy_resvg::prelude::{SvgColor, SvgFile, UiSvg};
+    use bevy_resvg::prelude::{SvgAsset, SvgColor, UiSvg};
 
     fn test_app() -> App {
         let mut app = App::new();
         app.add_plugins(ThemePlugin)
             .init_resource::<CardTokens>()
-            .init_resource::<Assets<SvgFile>>()
+            .init_resource::<Assets<SvgAsset>>()
             .add_systems(
                 Update,
                 (
@@ -163,7 +163,7 @@ mod tests {
         // forever regardless of whether the card was open.
         let mut app = test_app();
         let (down, right) = {
-            let images = app.world_mut().resource_mut::<Assets<SvgFile>>();
+            let images = app.world_mut().resource_mut::<Assets<SvgAsset>>();
             (images.reserve_handle(), images.reserve_handle())
         };
         {
@@ -257,7 +257,7 @@ mod tests {
         let mut app = test_app();
         let handle = app
             .world_mut()
-            .resource_mut::<Assets<SvgFile>>()
+            .resource_mut::<Assets<SvgAsset>>()
             .reserve_handle();
         app.world_mut()
             .resource_mut::<CardTokens>()
@@ -292,7 +292,7 @@ mod tests {
         let mut app = test_app();
         let handle = app
             .world_mut()
-            .resource_mut::<Assets<SvgFile>>()
+            .resource_mut::<Assets<SvgAsset>>()
             .reserve_handle();
         app.world_mut()
             .resource_mut::<CardTokens>()
