@@ -110,7 +110,7 @@ pub fn spawn_tabs(
                 },
                 BackgroundColor(Color::NONE),
                 bevy::picking::hover::Hovered::default(),
-                crate::cursor::HoverCursor::default(),
+                crate::cursor::pointer(),
                 ChildOf(root),
             ))
             .id();

@@ -108,7 +108,7 @@ fn spawn_item(
         },
         BackgroundColor(Color::NONE),
         Hovered::default(),
-        crate::cursor::HoverCursor::default(),
+        crate::cursor::pointer(),
         ChildOf(parent),
     ));
 

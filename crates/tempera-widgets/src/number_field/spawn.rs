@@ -163,7 +163,7 @@ pub fn spawn_number_field_configured(
             },
             BackgroundColor(bg),
             Hovered::default(),
-            crate::cursor::HoverCursor::default(),
+            crate::cursor::pointer(),
             ChildOf(root),
         ))
         .id();
@@ -237,7 +237,7 @@ pub fn spawn_number_field_configured(
             },
             BackgroundColor(bg),
             Hovered::default(),
-            crate::cursor::HoverCursor::default(),
+            crate::cursor::pointer(),
             ChildOf(root),
         ))
         .id();

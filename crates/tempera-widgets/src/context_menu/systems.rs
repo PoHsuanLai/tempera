@@ -125,6 +125,7 @@ fn spawn_menu(
     let root = commands
         .spawn((
             MenuPopup::default(),
+            bevy::input_focus::AutoFocus,
             MenuRootMarker {
                 opened_at_frame: frame,
             },
@@ -609,28 +610,6 @@ pub fn on_close_all(
     if roots.get(trigger.source).is_ok() {
         commands.entity(trigger.source).try_despawn();
         trigger.propagate(false);
-    }
-}
-
-// ---------------------------------------------------------------------------
-// Same-frame open guard
-// ---------------------------------------------------------------------------
-
-/// Bevy's menu_on_lose_focus dismisses any `MenuPopup` whose focus
-/// isn't on a descendant. On the frame the menu opens, focus hasn't
-/// been assigned yet (menu_acquire_focus runs *next* Update), so the
-/// menu would close immediately. This system grants the menu a
-/// one-frame grace period by setting `InputFocus` to the menu entity
-/// itself if focus is empty on the spawn frame.
-pub fn seed_focus_on_open(
-    mut focus: ResMut<bevy::input_focus::InputFocus>,
-    roots: Query<(Entity, &MenuRootMarker), Added<MenuRootMarker>>,
-    frame: Res<FrameCount>,
-) {
-    for (entity, root) in &roots {
-        if root.opened_at_frame == frame.0 {
-            focus.set(entity, bevy::input_focus::FocusCause::Navigated);
-        }
     }
 }
 

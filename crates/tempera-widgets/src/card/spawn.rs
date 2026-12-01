@@ -98,7 +98,7 @@ pub fn spawn_card(
                 justify_content: JustifyContent::SpaceBetween,
                 ..default()
             },
-            crate::cursor::HoverCursor::default(),
+            crate::cursor::pointer(),
             ChildOf(card),
         ))
         .observe(

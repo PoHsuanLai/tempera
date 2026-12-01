@@ -1,6 +1,5 @@
 use bevy::input::keyboard::{KeyCode, KeyboardInput};
 use bevy::input_focus::FocusedInput;
-use bevy::input_focus::InputFocus;
 use bevy::picking::events::PointerClick;
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
@@ -379,18 +378,6 @@ pub(crate) fn repaint_items(
                 }
             }
         }
-    }
-}
-
-/// Seed `InputFocus` to the palette root on spawn. Without this,
-/// keyboard input goes nowhere because the palette is brand-new and
-/// the click that opened it has already passed.
-pub(crate) fn seed_focus_on_open(
-    mut focus: ResMut<InputFocus>,
-    palettes: Query<Entity, Added<Command>>,
-) {
-    if let Ok(palette) = palettes.single() {
-        focus.set(palette, bevy::input_focus::FocusCause::Navigated);
     }
 }
 

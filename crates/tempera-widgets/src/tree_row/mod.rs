@@ -53,7 +53,7 @@ pub use spawn::{TreeRowSpec, TreeRowStyle, TreeRowTokens, spawn_tree_row};
 // `TreeRowPlugin` is defined below; named here so the module's exports read
 // as one list.
 
-use crate::cursor::CursorPlugin;
+use crate::cursor::CursorIconPlugin;
 use crate::theme::ThemePlugin;
 
 /// Hover painting and chevron art for [`TreeRow`]s.
@@ -64,8 +64,8 @@ impl Plugin for TreeRowPlugin {
         if !app.is_plugin_added::<ThemePlugin>() {
             app.add_plugins(ThemePlugin);
         }
-        if !app.is_plugin_added::<CursorPlugin>() {
-            app.add_plugins(CursorPlugin);
+        if !app.is_plugin_added::<CursorIconPlugin>() {
+            app.add_plugins(CursorIconPlugin);
         }
         // Owns the SVG asset loader and the `UiSvg` → `ImageNode` step that
         // makes an icon child visible at all.

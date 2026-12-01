@@ -151,7 +151,6 @@ impl Plugin for ContextMenuPlugin {
                 Update,
                 (
                     systems::open_requested_menus,
-                    systems::seed_focus_on_open,
                     systems::tick_submenu_close_timers,
                     systems::manage_submenus,
                     systems::paint_item_highlight,

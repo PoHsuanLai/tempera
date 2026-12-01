@@ -61,7 +61,7 @@ pub fn spawn_switch_sized(
             style.palette.muted
         }),
         Hovered::default(),
-        crate::cursor::HoverCursor::default(),
+        crate::cursor::pointer(),
         Name::new("tempera::switch"),
     ));
     if checked {

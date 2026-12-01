@@ -76,9 +76,10 @@ impl Plugin for TextInputStylePlugin {
         if !app.is_plugin_added::<bevy_resvg::plugin::SvgPlugin>() {
             app.add_plugins(bevy_resvg::plugin::SvgPlugin);
         }
-        // TextInputPlugin's IME positioning reads `Res<UiScale>`, which
-        // headless apps without `UiPlugin` do not otherwise insert.
+        // TextInputPlugin's IME systems read `Res<UiScale>` and `MessageReader<Ime>`,
+        // which headless apps without `UiPlugin`/`WindowPlugin` do not insert.
         app.init_resource::<bevy::ui::UiScale>()
+            .add_message::<bevy::window::Ime>()
             .add_message::<SubmitText>()
             .add_observer(systems::submit_on_enter);
         // Focus is a third trigger here, alongside interaction and the

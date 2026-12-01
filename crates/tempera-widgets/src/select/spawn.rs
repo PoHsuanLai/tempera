@@ -52,7 +52,7 @@ pub fn spawn_select(
             BackgroundColor(Color::srgba(1.0, 1.0, 1.0, 0.06)),
             BorderColor::all(style.palette.border),
             Hovered::default(),
-            crate::cursor::HoverCursor::default(),
+            crate::cursor::pointer(),
             Name::new("tempera::select"),
         ))
         .id();

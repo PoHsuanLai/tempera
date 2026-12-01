@@ -186,7 +186,7 @@ fn spawn_text_input_inner(
             BackgroundColor(style.palette.background),
             BorderColor::all(style.palette.input),
             Hovered::default(),
-            crate::cursor::HoverCursor(bevy::window::SystemCursorIcon::Text),
+            crate::cursor::text(),
             Name::new("tempera::text_input"),
         ))
         .id();

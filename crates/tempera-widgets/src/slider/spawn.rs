@@ -42,7 +42,7 @@ pub fn spawn_slider(
             ..default()
         },
         Hovered::default(),
-        crate::cursor::HoverCursor::default(),
+        crate::cursor::pointer(),
         Name::new("tempera::slider"),
     ));
     let slider_id = root.id();

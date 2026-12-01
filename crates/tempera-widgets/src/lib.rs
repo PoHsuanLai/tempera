@@ -86,7 +86,9 @@ pub mod prelude {
         CommandSelection, CommandStyle, spawn_command, spawn_command_with_icon,
     };
     pub use crate::context_menu::{ContextMenuPlugin, MenuItemSpec, MenuRequest, OpenContextMenu};
-    pub use crate::cursor::{CursorPlugin, HoverCursor};
+    pub use crate::cursor::{
+        CursorIconPlugin, DefaultCursor, EntityCursor, OverrideCursor, SystemCursorIcon,
+    };
     pub use crate::dialog::{
         Dialog, DialogBackdrop, DialogCard, DialogClose, DialogConfig, DialogContent,
         DialogDismissed, DialogParts, DialogPlugin, DialogStyle, spawn_dialog,
@@ -164,7 +166,7 @@ impl Plugin for TemperaPlugin {
         // guard each sub-plugin too — downstream apps may have already
         // cherry-picked some of these (or another tempera-consuming
         // dependency may have done so transitively).
-        add_once::<cursor::CursorPlugin>(app, || cursor::CursorPlugin);
+        add_once::<cursor::CursorIconPlugin>(app, || cursor::CursorIconPlugin);
         add_once::<context_menu::ContextMenuPlugin>(app, || context_menu::ContextMenuPlugin);
         add_once::<button::ButtonStylePlugin>(app, || button::ButtonStylePlugin);
         add_once::<slider::SliderStylePlugin>(app, || slider::SliderStylePlugin);
@@ -283,7 +285,7 @@ mod umbrella_tests {
             crate::checkbox_behavior::CheckboxBehaviorPlugin,
             crate::command::CommandPlugin,
             crate::context_menu::ContextMenuPlugin,
-            crate::cursor::CursorPlugin,
+            crate::cursor::CursorIconPlugin,
             crate::dialog::DialogPlugin,
             crate::dropdown_menu::DropdownMenuPlugin,
             crate::kbd::KbdPlugin,

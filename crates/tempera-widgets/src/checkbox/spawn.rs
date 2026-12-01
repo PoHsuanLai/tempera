@@ -50,7 +50,7 @@ pub fn spawn_checkbox(commands: &mut Commands, style: &CheckboxStyle, checked: b
         }),
         BorderColor::all(style.palette.input),
         Hovered::default(),
-        crate::cursor::HoverCursor::default(),
+        crate::cursor::pointer(),
         Name::new("tempera::checkbox"),
     ));
 

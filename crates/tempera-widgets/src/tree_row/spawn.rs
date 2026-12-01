@@ -232,7 +232,7 @@ pub fn spawn_tree_row(commands: &mut Commands, style: &TreeRowStyle, spec: TreeR
             },
             BackgroundColor(Color::NONE),
             Hovered::default(),
-            crate::cursor::HoverCursor::default(),
+            crate::cursor::pointer(),
             Name::new("tempera::tree_row"),
         ))
         .id();

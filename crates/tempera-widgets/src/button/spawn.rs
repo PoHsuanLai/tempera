@@ -145,7 +145,7 @@ pub fn spawn_button_sized(
         // bevy_ui_widgets's headless `Button` requires `Pressed` but does not
         // require `Hovered`, so attach `Hovered` explicitly for hover styling.
         Hovered::default(),
-        crate::cursor::HoverCursor::default(),
+        crate::cursor::pointer(),
         Name::new("tempera::button"),
     ));
 

@@ -80,7 +80,6 @@ impl Plugin for CommandPlugin {
         app.add_systems(
             Update,
             (
-                systems::seed_focus_on_open,
                 systems::refilter,
                 systems::repaint_items,
             ),
