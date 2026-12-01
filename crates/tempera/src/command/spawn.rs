@@ -5,9 +5,10 @@ use bevy::prelude::*;
 use bevy_resvg::prelude::{SvgAsset, SvgColor, UiSvg};
 
 use super::components::{
-    Command, CommandEmpty, CommandGroup, CommandGroupHeading, CommandInputRow, CommandItem,
-    CommandItemSpec, CommandList, CommandSection, CommandSelection,
+    Command, CommandEmpty, CommandGroup, CommandGroupHeading, CommandInput, CommandInputRow,
+    CommandItem, CommandItemLabel, CommandItemSpec, CommandList, CommandSection,
 };
+use crate::kbd::KbdChord;
 use crate::text_input::{TextInputStyle, spawn_text_input};
 use crate::theme::{ColorPalette, ControlSize, FontHandle, Spacing, Step, Typography};
 
@@ -77,7 +78,6 @@ pub fn spawn_command_with_icon(
     let root = commands
         .spawn((
             Command,
-            CommandSelection::default(),
             Node {
                 width: Val::Px(PALETTE_WIDTH),
                 flex_direction: FlexDirection::Column,
@@ -177,6 +177,8 @@ fn spawn_input_row(
     // standalone text input. Strip the surround's chrome (border /
     // bg / padding) so the input blends into the row.
     let handle = spawn_text_input(commands, &style.text_input, "", placeholder);
+    // The palette's behaviour finds its field by this marker.
+    commands.entity(handle.inner).insert(CommandInput);
     commands.entity(handle.surround).insert((
         Node {
             flex_grow: 1.0,
@@ -287,11 +289,7 @@ fn spawn_item(
 ) {
     let item = commands
         .spawn((
-            CommandItem {
-                search_text: spec.label.to_lowercase(),
-                id: spec.id.clone(),
-                disabled: spec.disabled,
-            },
+            CommandItem::from_spec(&spec),
             Node {
                 height: style.text_input.metrics.control(ControlSize::Md).into(),
                 flex_direction: FlexDirection::Row,
@@ -310,6 +308,7 @@ fn spawn_item(
         .id();
 
     commands.spawn((
+        CommandItemLabel,
         Text::new(spec.label),
         item_font.clone(),
         TextColor(if spec.disabled {
@@ -331,7 +330,7 @@ fn spawn_item(
         crate::kbd::spawn_chord_inline(
             commands,
             item,
-            &chord,
+            &KbdChord(chord),
             &style.font,
             &style.typography,
             style.palette.muted_foreground,

@@ -1,5 +1,66 @@
 # Changelog
 
+## Unreleased: command palette behaviour in `tempera-widgets` (B6)
+
+### What moved
+
+Behaviour is in `tempera_widgets::command` (no theme dependency), re-exported
+from `tempera::command`. `tempera` keeps the appearance: surface, rows, section
+headers, kbd chips, the highlight colours and the match emphasis.
+
+- **The palette no longer filters.** Typing fires `ValueChange<String>` (the
+  query, `is_final = false`) on the `Command` root and stores it in
+  `CommandQuery`. Which items show, and in what order, is the app's. The
+  palette ships no matcher, not even a plain one (design rule 3).
+- **Hiding.** The app marks an item `CommandHidden`. Hidden items take no
+  space, are skipped by Up/Down, and a group with no visible item hides; with no
+  visible item the `CommandEmpty` placeholder shows. Reorder by reordering
+  children; navigation follows tree order.
+- **Match emphasis.** The app may attach `MatchRanges(Vec<Range<usize>>)` (byte
+  ranges into `CommandItem::label`) and the styled layer draws those characters
+  bold (underlined too when `FontHandle::bold` is not set, as a regular-weight
+  font does not show bold).
+- **Highlight.** Bevy's `Selected` replaces `CommandSelection` (removed).
+  Exactly one visible, enabled item has it; when it becomes hidden the first
+  visible item takes it. The first item is now highlighted from the start.
+- **Activation** is unchanged: Enter or click fires `CommandActivated`.
+- **Accessibility.** The input is a `ComboBox` whose `active_descendant` (and
+  Bevy's `ActiveDescendant`) follows the highlight; the list is a `ListBox`;
+  items are `ListBoxOption`s with label, `selected` and `disabled`.
+- `focus_input_on_show` moved with it; it finds the field by the new
+  `CommandInput` marker.
+
+### Migration notes
+
+Apps must handle the query or their palette will show every item whatever is
+typed. The whole of a case-insensitive substring filter:
+
+```rust
+commands.entity(palette).observe(
+    |on: On<ValueChange<String>>, items: Query<(Entity, &CommandItem)>, mut commands: Commands| {
+        for (e, item) in &items {
+            if item.label.to_lowercase().contains(&on.value.to_lowercase()) {
+                commands.entity(e).remove::<CommandHidden>();
+            } else {
+                commands.entity(e).insert(CommandHidden);
+            }
+        }
+    },
+);
+```
+
+`examples/command.rs` shows a subsequence matcher that also sets `MatchRanges`.
+
+- `CommandItem` is now `{ id, label, keywords, disabled }` (the private
+  `search_text` is gone). `CommandItemSpec` gains `keywords` (for the app's
+  matcher; the palette ignores them) and its `shortcut` field is display
+  segments (`Option<Vec<String>>`, not `KbdChord`). The `shortcut(..)` builder
+  still takes anything convertible to a `KbdChord`, now through
+  `CommandItemSpecExt` (in the prelude; import it if you do not use the prelude).
+- `CommandSelection` is removed: query `Has<Selected>` on the items.
+- The palette root and `CommandPlugin` need `TemperaWidgetsPlugin`;
+  `CommandPlugin` adds it if missing.
+
 ## Unreleased: select and dropdown on `MenuButton` + `MenuPopup` (B5)
 
 ### The choice

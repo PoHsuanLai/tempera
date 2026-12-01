@@ -100,9 +100,10 @@ pub mod prelude {
         spawn_checkbox,
     };
     pub use crate::command::{
-        Command, CommandActivated, CommandEmpty, CommandGroup, CommandGroupHeading,
-        CommandInputRow, CommandItem, CommandItemSpec, CommandList, CommandPlugin, CommandSection,
-        CommandSelection, CommandStyle, spawn_command, spawn_command_with_icon,
+        Command, CommandActivated, CommandEmpty, CommandGroup, CommandGroupHeading, CommandHidden,
+        CommandInput, CommandInputRow, CommandItem, CommandItemLabel, CommandItemSpec,
+        CommandItemSpecExt, CommandList, CommandMatchSpan, CommandPlugin, CommandQuery,
+        CommandSection, CommandStyle, MatchRanges, spawn_command, spawn_command_with_icon,
     };
     pub use crate::context_menu::{
         ContextMenuPlugin, MenuItemShortcutExt, MenuItemSpec, MenuRequest, OpenContextMenu,

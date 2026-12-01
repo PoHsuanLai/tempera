@@ -29,7 +29,7 @@ toasts, number field).
    registered globally by tempera.
 3. **No app policy in widgets.** Matching, sorting, persistence, file I/O and
    window chrome belong to the app. (Example: the command palette emits the
-   query; the app filters. A plain-substring default filter is opt-in.)
+   query and the app filters; the palette ships no matcher.)
 4. **No primary-window queries.** Placement goes through Bevy `Popover`, which
    is render-target relative.
 5. **Accessibility** (`AccessibilityNode`) is part of behaviour and lives in
@@ -117,8 +117,8 @@ Stacked, each buildable and tested on its own.
 6. B4: context menu — placement/dismissal via `Popover`; submenus to
    `tempera-widgets`.
 7. B5: dropdown and select on `MenuButton` + `MenuPopup` + `ListBox`.
-8. B6: command palette — behaviour to `tempera-widgets`, query event, opt-in
-   default filter, a11y.
+8. B6: command palette — behaviour to `tempera-widgets`, query event (no
+   matcher), a11y.
 9. B7: toast, number field, card (on `Checkbox`) — behaviour to
    `tempera-widgets`, a11y.
 10. B8: dock colours to `tempera`, `tempera-input`'s widgets module to

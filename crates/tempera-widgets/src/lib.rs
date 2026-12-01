@@ -26,6 +26,7 @@
 //! [`TemperaWidgetsPlugin`] is the single entry point. Like
 //! `UiWidgetsPlugins`, it never adds a Bevy plugin on the host's behalf.
 
+pub mod command;
 pub mod dropdown;
 pub mod menu;
 pub mod select;
@@ -35,7 +36,8 @@ use bevy::app::{App, Plugin};
 
 /// Registers the behaviour of every widget in this crate.
 ///
-/// Currently the tooltip, the context menu, the select and the dropdown; widgets are added as their behaviour moves out of
+/// Currently the tooltip, the context menu, the select, the dropdown and the
+/// command palette; widgets are added as their behaviour moves out of
 /// `tempera`.
 #[derive(Default)]
 pub struct TemperaWidgetsPlugin;
@@ -43,6 +45,7 @@ pub struct TemperaWidgetsPlugin;
 impl Plugin for TemperaWidgetsPlugin {
     fn build(&self, app: &mut App) {
         app.add_plugins((
+            command::CommandBehaviorPlugin,
             dropdown::DropdownBehaviorPlugin,
             menu::MenuBehaviorPlugin,
             select::SelectBehaviorPlugin,
