@@ -61,7 +61,7 @@ fn main() {
         bevy::picking::cursor::CursorIconPlugin,
         bevy_resvg::plugin::SvgPlugin,
     ))
-    .add_plugins(TemperaPlugins)
+    .add_plugins((TemperaPlugins, tempera::TemperaSelfUpdatePlugin))
     .insert_resource(Enabled(
         ENTRIES.iter().map(|e| e.id).collect::<HashSet<_>>(),
     ))

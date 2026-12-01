@@ -9,7 +9,6 @@
 //! (filtered to digits + `.` + leading `-`).
 
 use bevy::prelude::*;
-use tempera::number_field::ValueChange as NumberFieldChange;
 use tempera::prelude::*;
 
 fn main() {
@@ -21,7 +20,7 @@ fn main() {
             bevy::picking::cursor::CursorIconPlugin,
             bevy_resvg::plugin::SvgPlugin,
         ))
-        .add_plugins(TemperaPlugins)
+        .add_plugins((TemperaPlugins, tempera::TemperaSelfUpdatePlugin))
         .add_systems(Startup, setup)
         .add_systems(Update, (log_text_contents, log_submits))
         .run();
@@ -91,7 +90,9 @@ fn spawn_grid(
     commands
         .entity(number)
         .insert(ChildOf(root))
-        .observe(|on: On<NumberFieldChange>| info!("number -> {}", on.value));
+        .observe(|on: On<ValueChange<f32>>| {
+            info!("number -> {} (final: {})", on.value, on.is_final)
+        });
 }
 
 /// Per-keystroke logger — Bevy's `EditableText` uses change detection

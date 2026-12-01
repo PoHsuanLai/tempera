@@ -90,7 +90,7 @@ fn main() {
         bevy::picking::cursor::CursorIconPlugin,
         bevy_resvg::plugin::SvgPlugin,
     ))
-    .add_plugins(TemperaPlugins)
+    .add_plugins((TemperaPlugins, tempera::TemperaSelfUpdatePlugin))
     .add_systems(Startup, setup)
     .add_systems(Update, log_menu_clicks);
     if let Some(path) = parse_screenshot_arg() {

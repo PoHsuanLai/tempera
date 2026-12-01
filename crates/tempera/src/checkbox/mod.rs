@@ -2,9 +2,13 @@
 //!
 //! Built on top of [`bevy::ui_widgets::Checkbox`]. Headless behavior
 //! (click / Space / Enter toggle, focus tracking, accessibility role)
-//! is owned by Bevy; tempera adds the visuals and installs
-//! [`bevy::ui_widgets::checkbox_self_update`] so the entity's
-//! [`Checked`] marker tracks user input automatically.
+//! is owned by Bevy; tempera adds the visuals.
+//!
+//! A click proposes a change: the checkbox emits `ValueChange<bool>` and
+//! leaves [`Checked`] alone. The app decides — either by applying the value
+//! itself, or by opting in to [`bevy::ui_widgets::checkbox_self_update`]
+//! (or [`crate::TemperaSelfUpdatePlugin`], which adds it with the other
+//! self-update observers).
 //!
 //! ## Composition
 //!
@@ -13,12 +17,11 @@
 //! - [`CheckGlyph`] — child marker; visibility toggled with `Checked`
 //! - [`InteractionDisabled`] — disabled state
 //!
-//! Observe `ValueChange<bool>` on the root entity to react to flips.
+//! Observe `ValueChange<bool>` on the root entity to react to flips, and
+//! insert or remove [`Checked`] in response.
 
 use bevy::prelude::*;
 use bevy::ui::InteractionDisabled;
-
-use crate::checkbox_behavior::CheckboxBehaviorPlugin;
 
 mod components;
 mod spawn;
@@ -33,9 +36,6 @@ pub struct CheckboxStylePlugin;
 
 impl Plugin for CheckboxStylePlugin {
     fn build(&self, app: &mut App) {
-        if !app.is_plugin_added::<CheckboxBehaviorPlugin>() {
-            app.add_plugins(CheckboxBehaviorPlugin);
-        }
         app.add_systems(
             Update,
             (

@@ -1,36 +1,9 @@
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 use bevy::ui::{Checked, InteractionDisabled, Pressed};
-use bevy::ui_widgets::{RadioButton, RadioGroup, ValueChange};
 
 use super::components::ToggleItem;
 use crate::theme::ColorPalette;
-
-/// On a `ValueChange<Entity>` for a `RadioGroup`, set `Checked` on the
-/// newly-selected button and clear it from every sibling. The headless
-/// `RadioGroup` doesn't do this itself — the docs explicitly state the
-/// app is responsible. Tempera does it so callers get a working group
-/// out of the box.
-pub(crate) fn radio_group_self_update(
-    on: On<ValueChange<Entity>>,
-    groups: Query<&Children, With<RadioGroup>>,
-    radios: Query<Entity, With<RadioButton>>,
-    mut commands: Commands,
-) {
-    let Ok(kids) = groups.get(on.source) else {
-        return;
-    };
-    let selected = on.value;
-    for child in kids.iter() {
-        if radios.get(child).is_ok() {
-            if child == selected {
-                commands.entity(child).insert(Checked);
-            } else {
-                commands.entity(child).remove::<Checked>();
-            }
-        }
-    }
-}
 
 /// Repaint toggle items + their text labels based on selection +
 /// hover + disabled state. Matches shadcn's toggle-group rules:

@@ -4,7 +4,7 @@ use bevy::ecs::query::QueryData;
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 use bevy::ui::{ComputedNode, InteractionDisabled, Pressed};
-use bevy::ui_widgets::{Slider, SliderRange, SliderThumb, SliderValue};
+use bevy::ui_widgets::{Slider, SliderRange, SliderThumb, SliderValue, ValueChange};
 
 use super::components::{SliderFill, SliderSize, SliderTrack};
 use crate::theme::{ColorPalette, HOVER};
@@ -116,5 +116,24 @@ pub(crate) fn repaint_slider(
                 }
             }
         }
+    }
+}
+
+/// Opt-in observer: apply a `ValueChange<f32>` proposed by a slider to its
+/// [`SliderValue`].
+///
+/// Bevy's `slider_self_update` of the same name inserts `SliderValue` on
+/// whatever entity a `ValueChange<f32>` names, and a number field emits that
+/// same event, so registering Bevy's would stamp a stray `SliderValue` onto
+/// every number field. This one ignores sources that are not sliders. Not
+/// registered by tempera; add it yourself or through
+/// [`crate::TemperaSelfUpdatePlugin`].
+pub fn slider_self_update(
+    on: On<ValueChange<f32>>,
+    sliders: Query<(), With<Slider>>,
+    mut commands: Commands,
+) {
+    if sliders.contains(on.source) {
+        commands.entity(on.source).insert(SliderValue(on.value));
     }
 }

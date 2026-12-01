@@ -4,7 +4,8 @@
 //! tempera owns the behavior here. A tabs row is:
 //!
 //! - **Root** ([`Tabs`] + [`TabsActive`]) — a Node carrying the active
-//!   index and emitting [`TabsChanged`] when it flips.
+//!   index. A click emits [`TabsChangeRequested`]; the app applies it (or
+//!   opts in to [`tabs_self_update`], which also emits [`TabsChanged`]).
 //! - **Triggers** ([`TabTrigger`]) — children with a click handler.
 //! - **Indicator** ([`TabIndicator`]) — child Node lerped toward the
 //!   active trigger's position by the paint system.
@@ -13,7 +14,11 @@
 //!
 //! ```ignore
 //! let id = spawn_tabs(&mut commands, &style, vec!["Files", "Search", "Git"], 0);
-//! commands.entity(id).observe(|on: On<TabsChanged>| info!("tab -> {}", on.active));
+//! commands.entity(id).observe(|on: On<TabsChangeRequested>, mut q: Query<&mut TabsActive>| {
+//!     if let Ok(mut active) = q.get_mut(on.tabs) {
+//!         active.0 = on.index;
+//!     }
+//! });
 //! ```
 
 use bevy::prelude::*;
@@ -24,15 +29,16 @@ mod systems;
 
 pub use components::{TabIndicator, TabTrigger, Tabs, TabsActive};
 pub use spawn::{TabsStyle, spawn_tabs};
-pub use systems::TabsChanged;
+pub use systems::{TabsChangeRequested, TabsChanged, tabs_self_update};
 
 pub struct TabsPlugin;
 
 impl Plugin for TabsPlugin {
     fn build(&self, app: &mut App) {
-        // TabsChanged is an EntityEvent triggered via `commands.trigger`;
-        // no add_message registration needed.
-        app.add_observer(systems::trigger_on_activate);
+        // Events are EntityEvents triggered via `commands.trigger`; no
+        // add_message registration needed. The tabs only propose a change;
+        // `tabs_self_update` applies it and is opt-in.
+        app.add_observer(systems::propose_on_activate);
         app.add_systems(
             Update,
             (

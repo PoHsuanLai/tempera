@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, save_to_disk};
 use tempera::prelude::*;
-use tempera::select::{SelectOption, SelectStyle, ValueChange as SelectValueChange, spawn_select};
+use tempera::select::{SelectOption, SelectStyle, spawn_select};
 
 fn parse_screenshot_arg() -> Option<PathBuf> {
     let args: Vec<String> = std::env::args().collect();
@@ -52,7 +52,7 @@ fn main() {
         bevy::picking::cursor::CursorIconPlugin,
         bevy_resvg::plugin::SvgPlugin,
     ))
-    .add_plugins(TemperaPlugins)
+    .add_plugins((TemperaPlugins, tempera::TemperaSelfUpdatePlugin))
     .add_systems(Startup, setup);
 
     if let Some(path) = parse_screenshot_arg() {
@@ -132,10 +132,7 @@ fn spawn_demo(
     commands.entity(sel).insert(ChildOf(root));
     commands
         .entity(sel)
-        .observe(|trigger: On<SelectValueChange>| {
-            let ev = trigger.event();
-            info!("selected: {} ({})", ev.label, ev.value);
-        });
+        .observe(|on: On<ValueChange<String>>| info!("selected: {}", on.value));
 
     // Second label
     commands.spawn((
@@ -172,10 +169,7 @@ fn spawn_demo(
     commands.entity(sel2).insert(ChildOf(root));
     commands
         .entity(sel2)
-        .observe(|trigger: On<SelectValueChange>| {
-            let ev = trigger.event();
-            info!("input: {} ({})", ev.label, ev.value);
-        });
+        .observe(|on: On<ValueChange<String>>| info!("input: {}", on.value));
 
     // Third — wider select
     commands.spawn((

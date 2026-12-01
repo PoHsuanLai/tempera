@@ -2,10 +2,9 @@ use bevy::picking::events::PointerClick;
 use bevy::prelude::*;
 use bevy::ui::{ComputedNode, UiGlobalTransform};
 
-use super::components::{
-    Select, SelectChevron, SelectDisplayText, SelectOptions, SelectValue, ValueChange,
-};
+use super::components::{Select, SelectChevron, SelectDisplayText, SelectOptions, SelectValue};
 use crate::context_menu::{MenuItemActivated, MenuItemSpec, MenuRequest, OpenContextMenu};
+use bevy::ui_widgets::ValueChange;
 
 /// On click of a Select trigger, build MenuItemSpecs from its
 /// options and open a context menu popup anchored below the trigger.
@@ -49,47 +48,70 @@ pub(crate) fn open_on_click(
     writer.write(OpenContextMenu(MenuRequest { anchor, items }));
 }
 
-/// When a menu item is activated and its origin points to a Select
-/// entity, update the SelectValue and display text, then trigger
-/// ValueChange.
+/// When a menu item is activated and its origin points to a Select entity,
+/// propose the pick as a final `ValueChange<String>` carrying the option id.
+/// Does not write [`SelectValue`]; picking the current value proposes nothing.
 pub(crate) fn on_menu_item_activated(
     mut events: MessageReader<MenuItemActivated>,
-    mut selects: Query<(&mut SelectValue, &SelectOptions, &Children), With<Select>>,
-    mut texts: Query<&mut Text, With<SelectDisplayText>>,
+    selects: Query<&SelectValue, With<Select>>,
     mut commands: Commands,
 ) {
     for ev in events.read() {
         let Some(origin) = ev.entity else {
             continue;
         };
-        let Ok((mut value, options, children)) = selects.get_mut(origin) else {
+        let Ok(value) = selects.get(origin) else {
             continue;
         };
         if value.0 == ev.id {
             continue;
         }
+        commands.trigger(ValueChange {
+            source: origin,
+            value: ev.id.clone(),
+            is_final: true,
+        });
+    }
+}
+
+/// Opt-in observer: apply a `ValueChange<String>` proposed by a select to its
+/// [`SelectValue`]. The display text follows the value on its own.
+///
+/// Not registered by tempera. Add it with `app.add_observer(select_self_update)`
+/// or through [`crate::TemperaSelfUpdatePlugin`]. Ids that are not one of the
+/// select's options are ignored.
+pub fn select_self_update(
+    on: On<ValueChange<String>>,
+    mut selects: Query<(&mut SelectValue, &SelectOptions), With<Select>>,
+) {
+    let Ok((mut value, options)) = selects.get_mut(on.source) else {
+        return;
+    };
+    if value.0 != on.value && options.0.iter().any(|o| o.id == on.value) {
+        value.0 = on.value.clone();
+    }
+}
+
+/// Keep the display text showing the label of the current [`SelectValue`],
+/// however the value came to change.
+pub(crate) fn sync_display_text(
+    selects: Query<(&SelectValue, &SelectOptions, &Children), (With<Select>, Changed<SelectValue>)>,
+    mut texts: Query<&mut Text, With<SelectDisplayText>>,
+) {
+    for (value, options, children) in &selects {
         let label = options
             .0
             .iter()
-            .find(|o| o.id == ev.id)
-            .map(|o| o.label.clone())
+            .find(|o| o.id == value.0)
+            .map(|o| o.label.as_str())
             .unwrap_or_default();
-
-        value.0 = ev.id.clone();
-
         for child in children.iter() {
             if let Ok(mut text) = texts.get_mut(child)
                 && **text != label
             {
-                **text = label.clone();
+                **text = label.to_string();
             }
         }
-
-        commands.trigger(ValueChange {
-            source: origin,
-            value: ev.id.clone(),
-            label,
-        });
     }
 }
 
