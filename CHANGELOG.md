@@ -1,5 +1,66 @@
 # Changelog
 
+## Unreleased: plugin layout (A2)
+
+### Migration notes
+
+tempera no longer adds any Bevy plugin on your behalf, and `ThemePlugin` is
+added only by `TemperaPlugins`. Your app must now add:
+
+- **`DefaultPlugins`** (or, headless, `UiWidgetsPlugins` + `InputFocusPlugin` +
+  `InputDispatchPlugin`). It already contains Bevy's button, checkbox, slider,
+  radio group, text input, menu, popover, dialog, modal dialog, scroll area and
+  pointer-focus plugins; tempera used to add them (guarded) itself.
+- **`bevy_resvg::plugin::SvgPlugin`**. Icons are SVG; without the loader every
+  icon stays blank, so `TemperaPlugins` asserts it.
+- **`TabNavigationPlugin`** (`bevy::input_focus::tab_navigation`). Without it
+  Tab / Shift+Tab do not move focus. Not asserted.
+- **`CursorIconPlugin`** (`bevy::picking::cursor`). Without it the pointer
+  cursor does not change over widgets. Not asserted. It is no longer part of
+  `TemperaPlugins`.
+
+```rust
+use bevy::input_focus::tab_navigation::TabNavigationPlugin;
+use bevy::picking::cursor::CursorIconPlugin;
+use bevy::prelude::*;
+use bevy_resvg::plugin::SvgPlugin;
+use tempera::TemperaPlugins;
+
+App::new()
+    .add_plugins((DefaultPlugins, TabNavigationPlugin, CursorIconPlugin, SvgPlugin))
+    .add_plugins(TemperaPlugins)
+    .run();
+```
+
+If a prerequisite is missing, `TemperaPlugins` panics at startup with a message
+naming what to add. The check runs in `Plugin::finish`, so the order you call
+`add_plugins` in does not matter. Bevy's `FeathersPlugins` adds
+`TabNavigationPlugin` and `CursorIconPlugin` unguarded, which is why tempera
+leaves them to you: adding them twice panics.
+
+Also:
+
+- **Individual widget plugins** (`ButtonStylePlugin`, ...) no longer add
+  `ThemePlugin`. If you add them one by one instead of `TemperaPlugins`, add
+  `ThemePlugin` yourself. They stay `pub`, so
+  `TemperaPlugins.build().disable::<ButtonStylePlugin>()` works.
+- **`TemperaPlugin` is removed** (it was deprecated). Use `TemperaPlugins`.
+- **`TemperaSettingsPlugin`** no longer adds `ScrollAreaPlugin` or initialises
+  `MouseScrollPixelsPerLine`; it asserts `ScrollAreaPlugin` is present (it is in
+  `DefaultPlugins`).
+- `tempera-dock` and `tempera-input` add no Bevy plugins and needed no change.
+
+### Added
+
+- `tempera::TemperaCorePlugin`, first in `TemperaPlugins`: adds nothing, asserts
+  the prerequisites above.
+
+### Changed
+
+- `tempera`'s `bevy` dependency no longer enables `bevy_winit`, `x11`,
+  `wayland`, `system_clipboard` or `bevy_render`; windowing and clipboard are the
+  host's choice. Examples and tests get them from the dev-dependency.
+
 ## Unreleased: crate split (A1)
 
 ### Added
@@ -21,10 +82,6 @@
 
 - Package `tempera-widgets` renamed to `tempera` (see migration notes below).
 
-### Deprecated
-
-- `TemperaPlugin`: use `TemperaPlugins`.
-
 ## Unreleased: Bevy 0.20 migration
 
 ### Migration notes
@@ -34,7 +91,7 @@
   tempera::...` is unchanged; only `Cargo.toml` dependency lines that named the
   package `tempera-widgets` (or `package = "tempera-widgets"`) must change to
   `tempera`.
-- **`TemperaPlugin` is deprecated** in favour of `TemperaPlugins`. The group
+- **`TemperaPlugin` is replaced** by `TemperaPlugins` (see A2 above). The group
   does not tolerate a host that already added some of the widget plugins
   (Bevy panics on a duplicate); add either the group or individual plugins.
 
