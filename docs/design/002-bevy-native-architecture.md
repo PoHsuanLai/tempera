@@ -1,0 +1,132 @@
+# Bevy-native architecture
+
+**Status:** accepted (2026-12-02)
+**Scope:** every crate in the workspace
+
+## The rule
+
+Mirror Bevy 0.20's own UI split, including its names:
+
+| Bevy | tempera | Owns |
+|---|---|---|
+| `bevy_ui` / `bevy_ui_render` | (used as-is) | layout, drawing |
+| `bevy_ui_widgets` — "unstyled common widgets" | **`tempera-widgets`** | behaviour Bevy lacks: state markers, input handling, events, accessibility. No colours, no sizes, no theme dependency. |
+| `bevy_feathers` — styled widgets | **`tempera`** (package; lib was already `tempera`) | appearance: palette, tokens, `StyledNode`, motion |
+
+Bevy owns what a widget *does*; tempera owns what it *looks like*, plus the
+behaviour Bevy does not have yet (tooltip delay, submenus, command palette,
+toasts, number field).
+
+### Behaviour rules (from `bevy_ui_widgets`)
+
+1. **Prefer Bevy.** If `bevy_ui_widgets`, `bevy_input_focus`, `bevy_picking`,
+   `bevy_a11y` or `bevy_color` has it, use it and delete ours. Reuse Bevy's
+   state markers (`Checked`, `Selected`, `Pressed`, `Hovered`,
+   `InteractionDisabled`) before inventing one.
+2. **Widgets propose, the app decides.** A widget emits `Activate` /
+   `ValueChange<T>` / its own entity event and never applies the change
+   itself. Applying is an opt-in `*_self_update` observer the app adds — never
+   registered globally by tempera.
+3. **No app policy in widgets.** Matching, sorting, persistence, file I/O and
+   window chrome belong to the app. (Example: the command palette emits the
+   query; the app filters. A plain-substring default filter is opt-in.)
+4. **No primary-window queries.** Placement goes through Bevy `Popover`, which
+   is render-target relative.
+5. **Accessibility** (`AccessibilityNode`) is part of behaviour and lives in
+   `tempera-widgets`.
+
+### Plugin rules (from `UiWidgetsPlugins` / `FeathersPlugins`)
+
+- tempera never adds a Bevy plugin on the host's behalf. `DefaultPlugins`
+  already contains `UiWidgetsPlugins`, input focus and dispatch; the host adds
+  `TabNavigationPlugin`, `CursorIconPlugin` and `SvgPlugin` (Feathers adds the
+  first two unguarded, so tempera adding them can panic).
+- One `TemperaPlugins` `PluginGroup`; `ThemePlugin` is added only there.
+- Public `TemperaSystems` sets so hosts can order against tempera.
+- Library crates enable only the Bevy features they use; platform features
+  (`bevy_winit`, `x11`, `wayland`) are dev-dependencies.
+
+### Crate graph (target)
+
+```
+bevy ─┬─ tempera-theme      tokens only
+      ├─ tempera-widgets    unstyled behaviour (no tempera-theme)
+      ├─ tempera-tree       pure visible-rows model (no bevy_ui)
+      ├─ tempera-input      commands, chords, When (no UI)
+      ├─ tempera-dock       layout tree, resize, drag, persistence
+      └─ tempera            styled; optional `dock` / `input` features
+           └─ tempera-settings
+```
+
+Enforced by a `cargo metadata` layering test and per-widget tests that run
+`tempera-widgets` with no theme plugin.
+
+## Decisions taken along the way
+
+- **Animation matches CSS**, not springs: one `Transition` component — fixed
+  duration + cubic-bézier (`CubicSegment::new_bezier_easing`), retarget from
+  the current value, CSS's reversing-shortening rule on reversal, driven by
+  elapsed time. Default token `150ms cubic-bezier(0.4, 0, 0.2, 1)`; a
+  reduced-motion flag makes it instant. `Spring` and `EaseTween` go.
+- **Card collapse** is Bevy `Checkbox`/`Checked` (as Feathers'
+  `disclosure_toggle`).
+- **Luminance** comes from `bevy_color` (`to_linear().luminance()`).
+- **Directional (arrow-key) navigation** for toolbars/sidebars uses
+  `bevy_input_focus::directional_navigation`.
+- **Kept ours after checking:** the command/chord registry (`bevy_enhanced_input`
+  is game-action oriented), serde-only persistence, tree/dock/toast (no
+  maintained crates), `bevy_resvg`.
+
+## Review of this plan (pressure test)
+
+- *Is a new crate worth it?* Yes: a module boundary is not enforced by
+  anything, and today `ColorPalette` is reachable from every widget's
+  components. A crate makes a palette read in behaviour a compile error.
+- *Renaming `tempera-widgets` → `tempera` changes what the old package name
+  means.* Accepted: breaking release, the lib name `tempera` is unchanged, and
+  the workspace alias already reads `tempera = …`.
+- *Removing global self-update observers silently stops checkboxes/sliders/tabs
+  updating in hosts that relied on it.* Mitigation: a `TemperaSelfUpdatePlugin`
+  that registers all of them in one line, plus a CHANGELOG migration note.
+- *Asserting host prerequisites breaks tests built on `MinimalPlugins`.*
+  Tests add the Bevy plugins explicitly; the assert message names them.
+- *`Popover` is parent-relative, so an `Overflow::clip` ancestor clips
+  tooltips.* Verify first in the tooltip PR; parent the popup to a root if so.
+- *Bevy menus close on focus loss; right-click does not move focus.* Keep a
+  small pointer-press observer for outside right-clicks.
+- *BSN changed between 0.19 and 0.20 and will change again.* Phase C stays
+  last and is re-evaluated before it starts.
+
+## Pull requests
+
+Stacked, each buildable and tested on its own.
+
+**Phase A — shape**
+1. A1: rename package `tempera-widgets` → `tempera` (dir `crates/tempera`);
+   create the unstyled `tempera-widgets` crate skeleton and the layering test;
+   add `TemperaPlugins` and `TemperaSystems`.
+2. A2: stop adding Bevy plugins (startup assert instead), remove per-widget
+   `ThemePlugin` adds, trim Cargo features, optional `dock`/`input` features.
+
+**Phase B — behaviour onto Bevy / into `tempera-widgets`**
+3. B1: self-update opt-in (`TemperaSelfUpdatePlugin`), Bevy `Selected`,
+   `radio_self_update`, `ValueChange<T>` for number field and select.
+4. B2: tabs on `TabList`/`Tab`.
+5. B3: tooltip — state machine to `tempera-widgets`, placement via `Popover`,
+   a11y.
+6. B4: context menu — placement/dismissal via `Popover`; submenus to
+   `tempera-widgets`.
+7. B5: dropdown and select on `MenuButton` + `MenuPopup` + `ListBox`.
+8. B6: command palette — behaviour to `tempera-widgets`, query event, opt-in
+   default filter, a11y.
+9. B7: toast, number field, card (on `Checkbox`) — behaviour to
+   `tempera-widgets`, a11y.
+10. B8: dock colours to `tempera`, `tempera-input`'s widgets module to
+    `tempera`, settings on `TabList`, directional navigation.
+
+**Side PRs (independent)**
+- S1: CSS-style `Transition` replaces `Spring`/`EaseTween`.
+- S2: `bevy_color` luminance in `tempera-theme`.
+
+**Phase C — BSN** (re-evaluate first): token theme layer (`ThemeBg(Token)`),
+then styled widgets as `bsn!` scenes, leaf widgets first.
