@@ -1,27 +1,34 @@
 //! Tooltip — contextual help on hover.
 //!
 //! Add a [`Tooltip`] component to any UI node; on hover (after
-//! `delay_ms`) tempera spawns a styled popup anchored to the node,
-//! with a small arrow pointing back. Despawns on hover loss.
+//! `delay_ms`) the popup opens, with a small arrow pointing back, and it
+//! closes on hover loss.
+//!
+//! The behaviour (hover timer, open/close, `Popover` placement, accessibility)
+//! is `tempera-widgets`' [`tooltip`](tempera_widgets::tooltip) module and is
+//! re-exported here. This module is the appearance: it reacts to
+//! [`TooltipOpened`] by dressing the empty popup.
 //!
 //! Visuals follow shadcn's tooltip: inverted colors
 //! (`bg-foreground`, `text-background`), 6px corner radius, 5px arrow.
-//! Position auto-flips (Top → Bottom → Right → Left) if the preferred
-//! side doesn't fit, matching armas.
+//! Placement is Bevy's `Popover`: it flips (Top → Bottom → Right → Left for
+//! `Auto`) when the preferred side doesn't fit the window.
 //!
 //! ## Composition
 //!
-//! - [`Tooltip`] — config on the target entity
-//! - [`TooltipPopup`] — marker on the spawned popup; carries the
-//!   target Entity so the sync system can re-anchor each frame
+//! - [`Tooltip`] — data on the anchor (from `tempera-widgets`)
+//! - [`TooltipStyle`] — optional width and arrow settings on the anchor
+//! - [`TooltipPopup`] — the popup, a child of the anchor
 //! - [`TooltipArrow`] — marker on the arrow child
 //!
 //! ## Usage
 //!
 //! ```ignore
 //! let button = spawn_button(&mut commands, &style, ButtonContent::text("Save"), ButtonVariant::Default);
-//! commands.entity(button).insert(Tooltip::new("Save the project (⌘S)").delay(250));
+//! commands.entity(button).insert(Tooltip::new("Save the project").shortcut(["⌘", "S"]).delay(250));
 //! ```
+//!
+//! The anchor must be able to hold a child node (not a bare `Text`).
 
 use bevy::prelude::*;
 
@@ -29,29 +36,25 @@ mod components;
 mod spawn;
 mod systems;
 
-pub use components::{Tooltip, TooltipArrow, TooltipHover, TooltipPopup, TooltipPosition};
+pub use components::{TooltipArrow, TooltipShortcutExt, TooltipStyle};
+pub use tempera_widgets::tooltip::{
+    DEFAULT_GAP, TOOLTIP_Z_INDEX, Tooltip, TooltipBehaviorPlugin, TooltipClosed, TooltipHover,
+    TooltipOpen, TooltipOpened, TooltipPopup, TooltipPosition, TooltipSystems, WINDOW_MARGIN,
+    placements,
+};
 
-/// Systems that build tooltip popups. Order command-shortcut resolvers
-/// `.before(TooltipSystems::Open)` so a hover shows the current chord.
-#[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum TooltipSystems {
-    Open,
-}
-
+/// The tooltip's appearance. Needs `tempera_widgets::TemperaWidgetsPlugin`
+/// (which [`TemperaPlugins`](crate::TemperaPlugins) adds first) for the
+/// behaviour.
 pub struct TooltipPlugin;
 
 impl Plugin for TooltipPlugin {
     fn build(&self, app: &mut App) {
-        app.add_observer(systems::on_hover_start);
-        app.add_observer(systems::on_hover_end);
-        app.add_systems(
-            Update,
-            (
-                systems::open_tooltips.in_set(TooltipSystems::Open),
-                systems::sync_popup_positions,
-            )
-                .chain(),
-        );
+        if !app.is_plugin_added::<tempera_widgets::TemperaWidgetsPlugin>() {
+            app.add_plugins(tempera_widgets::TemperaWidgetsPlugin);
+        }
+        app.add_observer(systems::dress_opened);
+        app.add_systems(Update, systems::position_arrows.after(TooltipSystems::Open));
     }
 }
 
@@ -70,8 +73,6 @@ mod tests {
         app.update();
 
         let chord = crate::kbd::KbdChord::from(KeyCode::Comma);
-        let target = app.world_mut().spawn(Node::default()).id();
-
         type PopupParams<'w, 's> = (
             Commands<'w, 's>,
             Res<'w, crate::theme::ColorPalette>,
@@ -85,13 +86,12 @@ mod tests {
         let (mut commands, palette, typography, font, tokens) =
             state.get(world).expect("params validate");
         let metrics = super::spawn::TooltipMetrics::from(&tokens);
-        super::spawn::spawn_popup(
+        let popup = commands.spawn(Node::default()).id();
+        super::spawn::dress_popup(
             &mut commands,
-            target,
+            popup,
             &Tooltip::new("Toggle").shortcut(chord.clone()),
-            Vec2::ZERO,
-            Vec2::ZERO,
-            Vec2::new(800.0, 600.0),
+            TooltipStyle::default(),
             &palette,
             &typography,
             &font,

@@ -21,6 +21,8 @@ bevy = { workspace = true, features = [
     "bevy_input_focus",
     "bevy_picking",
 ] }
+# The version Bevy's own widgets use (`bevy_a11y` no longer re-exports it).
+accesskit = "0.24"
 
 [dev-dependencies]
 serde_json = "1"

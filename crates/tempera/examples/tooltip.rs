@@ -148,10 +148,10 @@ fn spawn_grid(
         ButtonContent::text("Delete"),
         ButtonVariant::Destructive,
     );
-    commands.entity(danger).insert(ChildOf(row)).insert(
+    commands.entity(danger).insert(ChildOf(row)).insert((
         Tooltip::new("Delete the selected track permanently")
-            .max_width(260.0)
             .shortcut(["⇧", "⌦"])
             .position(TooltipPosition::Top),
-    );
+        TooltipStyle::default().max_width(260.0),
+    ));
 }

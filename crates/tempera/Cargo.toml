@@ -18,6 +18,9 @@ name = "tempera"
 # The design tokens. Re-exported as `tempera::theme`, so a consumer that wants
 # widgets and tokens together keeps writing one path.
 tempera-theme.workspace = true
+# The unstyled behaviour (tooltip hover/open/placement). Re-exported where the
+# old paths lived, e.g. `tempera::tooltip::Tooltip`.
+tempera-widgets.workspace = true
 # Icons. Tempera's icons are SVG — a widget glyph is monochrome line art
 # that has to scale with `Metrics` and tint from the palette, which is what
 # a vector is for and what a bitmap is not.

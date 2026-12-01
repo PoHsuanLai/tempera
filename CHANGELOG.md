@@ -1,5 +1,39 @@
 # Changelog
 
+## Unreleased: tooltip behaviour in `tempera-widgets`, placement by `Popover` (B3)
+
+### What moved
+
+The hover state machine, delay timer, open/close decision and placement now
+live in `tempera_widgets::tooltip` (no theme dependency, no colours or sizes).
+`tempera::tooltip` re-exports `Tooltip`, `TooltipHover`, `TooltipPopup`,
+`TooltipPosition` and `TooltipSystems`, so those paths keep working. Appearance
+(popup surface, text, keycap shortcut, arrow) stays in `tempera::tooltip` and
+reacts to the new `TooltipOpened` entity event. `TemperaPlugins` adds
+`TemperaWidgetsPlugin` first; `TooltipPlugin` adds it if you used it alone.
+
+The popup is now a **child of the anchor** with Bevy's `Popover`
+(`Top, Bottom, Right, Left` for `Auto`, then start/end alignments), `OverrideClip`
+and a `GlobalZIndex`, and `AccessibilityNode` with `Role::Tooltip`. tempera's own
+placement (`place_tooltip`, `choose_auto`, `sync_popup_positions`) and the
+`PrimaryWindow` queries are gone. `aria-describedby` on the anchor is not set.
+
+### Migration notes
+
+- The anchor must be able to hold a child node. Wrap a bare `Text` or
+  `ImageNode` in a container before giving it a `Tooltip`.
+- `Tooltip.shortcut` is `Option<Vec<String>>` (display segments). The
+  `.shortcut(chord)` builder is `TooltipShortcutExt::shortcut` (in the prelude);
+  `.shortcut_chips(["⌘", "S"])` is inherent. Read a chord as `KbdChord(chips)`.
+- `Tooltip::max_width` / `no_arrow` and the fields are now the optional
+  `TooltipStyle { max_width, show_arrow }` component on the anchor.
+- `TooltipPopup { target, position }` is `TooltipPopup { target, resolved }`;
+  `resolved` is the side `Popover` chose, `None` until first layout.
+- New: `TooltipOpened` / `TooltipClosed` (on the anchor), `TooltipOpen` (marker
+  on the anchor while open), `placements()`.
+- The popup is no longer clamped into the window; `Popover` picks the side
+  with the least clipping.
+
 ## Unreleased: tabs on Bevy's `TabList` / `Tab` (B2)
 
 ### Migration notes

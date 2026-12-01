@@ -166,7 +166,8 @@ pub mod prelude {
         ToggleGroupStylePlugin, ToggleItem, spawn_toggle_group,
     };
     pub use crate::tooltip::{
-        Tooltip, TooltipArrow, TooltipHover, TooltipPlugin, TooltipPopup, TooltipPosition,
+        Tooltip, TooltipArrow, TooltipClosed, TooltipHover, TooltipOpened, TooltipPlugin,
+        TooltipPopup, TooltipPosition, TooltipShortcutExt, TooltipStyle,
     };
     pub use crate::tree_row::{
         ChevronState, TreeRow, TreeRowChevron, TreeRowExpanded, TreeRowHeader, TreeRowLabel,
@@ -289,6 +290,7 @@ impl PluginGroup for TemperaPlugins {
     fn build(self) -> PluginGroupBuilder {
         PluginGroupBuilder::start::<Self>()
             .add(TemperaCorePlugin)
+            .add(tempera_widgets::TemperaWidgetsPlugin)
             .add(theme::ThemePlugin)
             .add(context_menu::ContextMenuPlugin)
             .add(button::ButtonStylePlugin)

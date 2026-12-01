@@ -50,7 +50,7 @@ const TARGET_WIDTH: u32 = 1000;
 const TARGET_HEIGHT: u32 = 1000;
 
 /// An app that runs a real `bevy_ui` layout pass, with no renderer.
-fn layout_app() -> App {
+pub(crate) fn layout_app() -> App {
     let mut app = App::new();
     app.add_plugins(TaskPoolPlugin::default());
     app.add_plugins(HierarchyPropagatePlugin::<ComputedUiTargetCamera>::new(
