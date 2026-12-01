@@ -1,6 +1,4 @@
-//! The plugin, and the one piece of configuration tempera needs from its host.
-
-use std::path::PathBuf;
+//! The command dispatch and keybind plugin.
 
 use bevy::prelude::*;
 
@@ -9,65 +7,25 @@ use crate::command::{CommandRegistry, unregister_despawned_commands};
 use crate::dispatch::{HeldClaims, dispatch_commands, drain_held_claims, window_lost_focus};
 use crate::persist::SavedKeybinds;
 
-/// Where this application's keybinds are read from and written to.
-///
-/// Inserted by [`TemperaInputPlugin`] so that a host system which rebinds a
-/// command can write the file back without having to re-derive the path — and
-/// without tempera having to guess where it should be.
-///
-/// This replaces an `AppName(String)`. A name is not what a writer needs: it
-/// needed the *path*, and had to reconstruct it through
-/// [`SavedKeybinds::storage_path`] every time. Naming the thing the consumer
-/// actually uses also makes the resource the single owner of that answer, so a
-/// host that overrides the path has overridden it everywhere.
-#[derive(Resource, Clone, Debug)]
-pub struct KeybindsPath(pub PathBuf);
-
 /// Keybinds and commands.
 ///
 /// ```
 /// use bevy::prelude::*;
-/// use tempera_input::plugin::TemperaInputPlugin;
+/// use tempera_input::TemperaInputPlugin;
 ///
 /// let mut app = App::new();
-/// app.add_plugins(TemperaInputPlugin::new("my-app"));
+/// app.add_plugins(TemperaInputPlugin);
 /// ```
 ///
-/// [`new`](Self::new) takes an application name and puts the file in the
-/// conventional place. A host that needs somewhere else — a portable install,
-/// a `--config` flag, a test that must not touch the developer's home
-/// directory — uses [`at`](Self::at) instead.
-pub struct TemperaInputPlugin {
-    keybinds_path: PathBuf,
-}
-
-impl TemperaInputPlugin {
-    /// Keybinds in the conventional location for `app_name`:
-    /// `<config dir>/<app_name>/keybinds.json`.
-    pub fn new(app_name: impl AsRef<str>) -> Self {
-        Self {
-            keybinds_path: SavedKeybinds::storage_path(app_name.as_ref()),
-        }
-    }
-
-    /// Keybinds at an explicit path.
-    ///
-    /// The escape hatch from the convention. Without it a downstream test
-    /// cannot isolate itself from the developer's real config file, which is
-    /// the concrete problem that motivated taking a path at all.
-    pub fn at(path: impl Into<PathBuf>) -> Self {
-        Self {
-            keybinds_path: path.into(),
-        }
-    }
-}
+/// Initializes [`SavedKeybinds`] with defaults only if absent, so a host app
+/// that already loaded overrides from disk and inserted [`SavedKeybinds`]
+/// keeps its loaded bindings.
+#[derive(Default)]
+pub struct TemperaInputPlugin;
 
 impl Plugin for TemperaInputPlugin {
     fn build(&self, app: &mut App) {
-        let saved = SavedKeybinds::load(&self.keybinds_path);
-
-        app.insert_resource(KeybindsPath(self.keybinds_path.clone()))
-            .insert_resource(saved)
+        app.init_resource::<SavedKeybinds>()
             .init_resource::<CommandRegistry>()
             .init_resource::<HeldClaims>()
             // Registry upkeep is an observer rather than a system so a
@@ -122,7 +80,6 @@ mod tests {
     use super::*;
     use crate::command::Command;
     use crate::command::{AppCommandExt, CommandLabel, CommandRegistry, cmd, on_press};
-    use crate::persist::scratch_keybinds_path;
 
     struct Undo;
     impl Command for Undo {
@@ -132,7 +89,7 @@ mod tests {
     #[test]
     fn registry_upkeep_is_wired_by_the_plugin() {
         let mut app = App::new();
-        app.add_plugins(TemperaInputPlugin::at(scratch_keybinds_path()));
+        app.add_plugins(TemperaInputPlugin);
         app.spawn_command(cmd::<Undo>((CommandLabel::new("Undo"), on_press(|_| {}))));
 
         let entity = app
@@ -158,7 +115,7 @@ mod tests {
         // If id release were deferred, the re-add would hit the duplicate
         // guard and the command would vanish.
         let mut app = App::new();
-        app.add_plugins(TemperaInputPlugin::at(scratch_keybinds_path()));
+        app.add_plugins(TemperaInputPlugin);
         app.spawn_command(cmd::<Undo>((CommandLabel::new("v1"), on_press(|_| {}))));
 
         let first = app

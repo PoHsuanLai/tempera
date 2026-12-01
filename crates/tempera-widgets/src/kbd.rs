@@ -1,17 +1,167 @@
-//! Keyboard-shortcut chips — the drawn half.
+//! Keyboard-shortcut chips (`Kbd`) — display labels and styled keycap rows.
 //!
-//! The chord *vocabulary* ([`KbdChord`], the glyph tables) lives in
-//! `tempera-input`, because `⌘` for Super is keyboard knowledge and nothing
-//! about it depends on a palette or a font. This module is what turns one into
-//! nodes: [`spawn_kbd`] for bordered chips, [`spawn_chord_inline`] for flat
-//! glyph text inside a list row.
+//! [`KbdChord`] holds the ordered list of display segments to render
+//! (e.g. `["⌘", "S"]`). Callers can pass string labels directly (`"⌘S"`,
+//! `["⌘", "S"]`), Bevy [`KeyCode`]s (`KeyCode::Escape`), or build via
+//! [`KbdChord::from_keys`].
 
 use bevy::ecs::system::SystemParam;
+use bevy::input::keyboard::KeyCode;
 use bevy::prelude::*;
 
-pub use tempera_input::kbd::{KbdChord, key_glyph};
-
 use crate::theme::{ColorPalette, FontHandle, Step, StyledNode, ThemePlugin, Typography};
+
+/// Whether a [`KeyCode`] is a modifier key (`Super`, `Shift`, `Alt`, `Control`).
+pub fn is_modifier(k: KeyCode) -> bool {
+    matches!(
+        k,
+        KeyCode::SuperLeft
+            | KeyCode::SuperRight
+            | KeyCode::ShiftLeft
+            | KeyCode::ShiftRight
+            | KeyCode::AltLeft
+            | KeyCode::AltRight
+            | KeyCode::ControlLeft
+            | KeyCode::ControlRight
+    )
+}
+
+/// Display text for a [`KeyCode`].
+pub fn key_glyph(k: KeyCode) -> String {
+    use KeyCode::*;
+    let s: &str = match k {
+        SuperLeft | SuperRight => "⌘",
+        ShiftLeft | ShiftRight => "⇧",
+        AltLeft | AltRight => "⌥",
+        ControlLeft | ControlRight => "⌃",
+
+        Enter | NumpadEnter => "⏎",
+        Backspace => "⌫",
+        Delete => "⌦",
+        Escape => "⎋",
+        Tab => "⇥",
+        CapsLock => "⇪",
+        ArrowUp => "↑",
+        ArrowDown => "↓",
+        ArrowLeft => "←",
+        ArrowRight => "→",
+        PageUp => "⇞",
+        PageDown => "⇟",
+        Home => "↖",
+        End => "↘",
+        Space => "␣",
+
+        Comma => ",",
+        Period => ".",
+        Semicolon => ";",
+        Quote => "'",
+        Backquote => "`",
+        Slash => "/",
+        Backslash => "\\",
+        Minus => "-",
+        Equal => "=",
+        BracketLeft => "[",
+        BracketRight => "]",
+
+        _ => return strip_key_prefix(format!("{k:?}")),
+    };
+    s.to_string()
+}
+
+fn strip_key_prefix(s: String) -> String {
+    if let Some(rest) = s.strip_prefix("Key") {
+        return rest.to_string();
+    }
+    if let Some(rest) = s.strip_prefix("Digit") {
+        return rest.to_string();
+    }
+    s
+}
+
+/// Display-ready shortcut segments (e.g. `["⌘", "S"]`).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct KbdChord(pub Vec<String>);
+
+impl KbdChord {
+    /// Empty chord.
+    pub fn new() -> Self {
+        Self(Vec::new())
+    }
+
+    /// Single keycap label.
+    pub fn key(k: KeyCode) -> Self {
+        Self(vec![key_glyph(k)])
+    }
+
+    /// Build from Bevy [`KeyCode`]s, placing modifiers before non-modifier keys.
+    pub fn from_keys(keys: impl IntoIterator<Item = KeyCode>) -> Self {
+        let collected: Vec<KeyCode> = keys.into_iter().collect();
+        let (mods, rest): (Vec<KeyCode>, Vec<KeyCode>) =
+            collected.into_iter().partition(|k| is_modifier(*k));
+        Self(mods.into_iter().chain(rest).map(key_glyph).collect())
+    }
+
+    /// Append a segment label.
+    #[must_use]
+    pub fn with(mut self, segment: impl Into<String>) -> Self {
+        self.0.push(segment.into());
+        self
+    }
+
+    /// Append a [`KeyCode`] segment.
+    #[must_use]
+    pub fn with_key(mut self, key: KeyCode) -> Self {
+        self.0.push(key_glyph(key));
+        self
+    }
+
+    /// The chip labels in display order.
+    pub fn chips(&self) -> &[String] {
+        &self.0
+    }
+}
+
+impl From<KeyCode> for KbdChord {
+    fn from(k: KeyCode) -> Self {
+        Self::key(k)
+    }
+}
+
+impl From<Vec<KeyCode>> for KbdChord {
+    fn from(keys: Vec<KeyCode>) -> Self {
+        Self::from_keys(keys)
+    }
+}
+
+impl From<&str> for KbdChord {
+    fn from(s: &str) -> Self {
+        Self(vec![s.to_owned()])
+    }
+}
+
+impl From<String> for KbdChord {
+    fn from(s: String) -> Self {
+        Self(vec![s])
+    }
+}
+
+impl From<Vec<String>> for KbdChord {
+    fn from(chips: Vec<String>) -> Self {
+        Self(chips)
+    }
+}
+
+impl From<&[&str]> for KbdChord {
+    fn from(chips: &[&str]) -> Self {
+        Self(chips.iter().map(|s| (*s).to_owned()).collect())
+    }
+}
+
+impl<const N: usize> From<[&str; N]> for KbdChord {
+    fn from(chips: [&str; N]) -> Self {
+        Self(chips.into_iter().map(str::to_owned).collect())
+    }
+}
 
 #[derive(SystemParam)]
 pub struct KbdStyle<'w> {
@@ -45,14 +195,14 @@ pub fn spawn_chord_inline(
         ))
         .id();
 
-    for segment in chord.render_order() {
+    for segment in chord.chips() {
         commands.spawn((
             // Marked here rather than by the caller: these are this
             // function's own entities, and a caller that wanted them
             // repainted would otherwise have to reach across the widget
             // boundary to tag children it did not spawn.
             KbdCapText,
-            Text::new(key_glyph(*segment)),
+            Text::new(segment.clone()),
             font.text_font(typography.xs),
             TextColor(color),
             bevy::picking::Pickable::IGNORE,
@@ -64,16 +214,6 @@ pub fn spawn_chord_inline(
 }
 
 /// What a keycap is painted in.
-///
-/// The one thing a caller may vary. Geometry is *not* here on purpose:
-/// a keycap is the same shape wherever it appears, and the surface it
-/// sits on is the only reason two of them ever look different.
-///
-/// This exists because the tooltip had forked the whole renderer to change
-/// three colours, and carried a private copy of the geometry along with them
-/// — which then drifted (5/1 padding against 6/2) and did not pick up the
-/// keycap alignment fix. Parameterising the colours makes the fork
-/// unnecessary.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct KbdColors {
     pub fill: Color,
@@ -94,10 +234,6 @@ impl KbdColors {
 
     /// Caps on an *inverted* surface — a tooltip popup, which paints
     /// `bg-foreground` / `text-background`.
-    ///
-    /// `standard` would put a `muted` fill on a near-`foreground` surface,
-    /// where it reads as a smudge rather than a key. These sit lightly on
-    /// top instead: a translucent tint of the popup's own text colour.
     #[must_use]
     pub fn on_inverted(palette: &ColorPalette) -> Self {
         let mut fill = palette.background;
@@ -113,14 +249,6 @@ impl KbdColors {
 }
 
 /// Marker for caps whose colours the palette repaint must leave alone.
-///
-/// [`repaint_kbd`] resolves a cap back to [`KbdColors::standard`], which is
-/// right for every cap on an ordinary surface and wrong for one on an
-/// inverted popup — it would repaint a tooltip's caps to `muted` the first
-/// time the theme changed. A tooltip despawns on hover-out and so cannot
-/// outlive a palette swap, but that is a property of the tooltip rather than
-/// of this module, and relying on it silently would break the moment
-/// something else used these colours.
 #[derive(Component, Default, Debug)]
 pub struct KbdCustomColors;
 
@@ -138,10 +266,6 @@ pub fn spawn_kbd(commands: &mut Commands, style: &KbdStyle, chord: impl Into<Kbd
 }
 
 /// Whether the palette repaint owns a cap's colours, or the caller does.
-///
-/// Stated by the caller rather than inferred from the colours: two palettes
-/// can coincide, so comparing values would silently hand ownership back to
-/// the repaint the moment they did.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Repaint {
     /// [`repaint_kbd`] keeps these caps on the current palette.
@@ -151,11 +275,6 @@ pub enum Repaint {
 }
 
 /// [`spawn_kbd`] with the colours chosen by the caller.
-///
-/// Same geometry, same markers, same alignment floor — only the paint
-/// differs. Takes the pieces of [`KbdStyle`] it needs rather than the whole
-/// param, so a caller that already holds a palette for its own surface (the
-/// tooltip does) is not forced to acquire a second one.
 pub fn spawn_kbd_in(
     commands: &mut Commands,
     chord: impl Into<KbdChord>,
@@ -177,25 +296,16 @@ pub fn spawn_kbd_in(
         ))
         .id();
 
-    for segment in chord.render_order() {
-        let display = key_glyph(*segment);
+    for segment in chord.chips() {
         let mut cap = commands.spawn((
             Node {
                 padding: UiRect::axes(Val::Px(6.0), Val::Px(2.0)),
                 border: UiRect::all(Val::Px(1.0)),
                 border_radius: BorderRadius::all(Val::Px(4.0)),
-                // Centre the glyph, because a cap is now usually wider
-                // than its content. Without this a `,` sits hard against
-                // the left padding of a box sized for a `W`.
                 justify_content: JustifyContent::Center,
                 align_items: AlignItems::Center,
                 ..default()
             },
-            // A square floor rather than a fixed size. Caps were sized
-            // purely by content, so `,` and `I` came out 17px against
-            // 21-24px for `B` and `F1` — a row of keys that visibly
-            // failed to line up. `min_square` gives every cap the same
-            // floor and lets `F1` or `Esc` still grow past it.
             StyledNode::new().min_square(Step::new(5)),
             KbdCap,
             BackgroundColor(colors.fill),
@@ -208,15 +318,11 @@ pub fn spawn_kbd_in(
         cap.with_children(|parent| {
             let mut glyph = parent.spawn((
                 KbdCapText,
-                Text::new(display),
+                Text::new(segment.clone()),
                 font.text_font(typography.xs),
                 TextColor(colors.glyph),
                 bevy::picking::Pickable::IGNORE,
             ));
-            // Marked on the glyph as well as the cap. `repaint_kbd` queries
-            // the two separately — a cap has the fill, its child has the
-            // text — so a filter on the parent alone would still recolour
-            // the glyph, leaving a caller-owned cap half repainted.
             if repaint == Repaint::CallerOwns {
                 glyph.insert(KbdCustomColors);
             }
@@ -234,7 +340,6 @@ pub struct KbdCap;
 #[derive(Component, Default, Debug)]
 pub struct KbdCapText;
 
-/// Caps the palette owns — everything not painted by a caller.
 type ThemedCaps<'w, 's> = Query<
     'w,
     's,
@@ -242,16 +347,9 @@ type ThemedCaps<'w, 's> = Query<
     (With<KbdCap>, Without<KbdCustomColors>),
 >;
 
-/// Their glyphs. Filtered on the glyph's own entity rather than its cap's,
-/// because a `Without` on the parent does not reach a child.
 type ThemedGlyphs<'w, 's> =
     Query<'w, 's, &'static mut TextColor, (With<KbdCapText>, Without<KbdCustomColors>)>;
 
-/// Repaint the caps and their glyphs.
-///
-/// Skips anything marked [`KbdCustomColors`]: those were painted for a
-/// surface this system knows nothing about, and resolving them to the
-/// standard palette would be a downgrade rather than a refresh.
 fn repaint_kbd(
     palette: Res<crate::theme::ColorPalette>,
     mut caps: ThemedCaps,
@@ -299,7 +397,6 @@ mod tests {
         app
     }
 
-    /// Spawn a chord and return its caps' `Node`s, in render order.
     fn caps(app: &mut App, chord: KbdChord) -> Vec<Node> {
         let world = app.world_mut();
         let mut state: SystemState<(Commands, KbdStyle)> = SystemState::new(world);
@@ -318,12 +415,21 @@ mod tests {
     }
 
     #[test]
+    fn from_keys_sorts_modifiers_before_keys() {
+        let chord = KbdChord::from_keys([KeyCode::KeyS, KeyCode::SuperLeft]);
+        assert_eq!(chord.chips(), ["⌘", "S"]);
+    }
+
+    #[test]
+    fn punctuation_and_prefix_stripping_work() {
+        assert_eq!(key_glyph(KeyCode::KeyS), "S");
+        assert_eq!(key_glyph(KeyCode::Digit5), "5");
+        assert_eq!(key_glyph(KeyCode::Comma), ",");
+        assert_eq!(key_glyph(KeyCode::F13), "F13");
+    }
+
+    #[test]
     fn every_cap_shares_one_floor() {
-        // The alignment property. Caps used to be sized purely by their
-        // glyph, so a `,` cap measured 17px against 24px for `F1` — a row of
-        // keys that visibly failed to line up. Asserting equality across
-        // *different* glyphs is the point: a per-cap assertion would hold
-        // even if each cap were sized independently.
         let mut app = app();
         let narrow = caps(&mut app, KbdChord::from(KeyCode::Comma));
         let wide = caps(&mut app, KbdChord::from(KeyCode::KeyW));
@@ -341,9 +447,6 @@ mod tests {
 
     #[test]
     fn a_cap_can_still_outgrow_the_floor() {
-        // The half `square` would have broken. `Esc` and `F12` are wider
-        // than a one-glyph cap, and a fixed width would clip them — so the
-        // floor must be a *minimum*, never the width itself.
         let mut app = app();
         let cap = caps(&mut app, KbdChord::from(KeyCode::Escape));
         assert_eq!(
@@ -355,9 +458,6 @@ mod tests {
 
     #[test]
     fn a_glyph_is_centred_in_its_cap() {
-        // A cap is now usually wider than its glyph, so without this the
-        // glyph sits against the left padding and the row reads as ragged
-        // even though every box lines up.
         let mut app = app();
         let cap = caps(&mut app, KbdChord::from(KeyCode::Comma));
         assert_eq!(cap[0].justify_content, JustifyContent::Center);
@@ -380,7 +480,6 @@ mod shared_style_tests {
         app
     }
 
-    /// Spawn a chord with the given colours; return the row.
     fn spawn(app: &mut App, colors_of: fn(&ColorPalette) -> KbdColors, repaint: Repaint) -> Entity {
         let world = app.world_mut();
         let mut state: SystemState<(Commands, KbdStyle)> = SystemState::new(world);
@@ -407,11 +506,6 @@ mod shared_style_tests {
 
     #[test]
     fn an_inverted_cap_has_the_same_geometry_as_a_standard_one() {
-        // The point of the refactor. The tooltip forked `spawn_kbd` to change
-        // three colours and took a private copy of the geometry with it,
-        // which then drifted to 5/1 padding and never gained the alignment
-        // floor. Sharing the spawner is what stops that recurring — so the
-        // assertion is that *only* colour differs.
         let mut app = app();
         let standard = spawn(&mut app, KbdColors::standard, Repaint::FollowsPalette);
         let inverted = spawn(&mut app, KbdColors::on_inverted, Repaint::CallerOwns);
@@ -430,9 +524,6 @@ mod shared_style_tests {
 
     #[test]
     fn an_inverted_cap_is_painted_differently() {
-        // The other half: shared geometry must not mean shared paint, or the
-        // tooltip's caps go back to reading as a smudge on its inverted
-        // surface — which is what the fork existed to avoid.
         let mut app = app();
         let standard = spawn(&mut app, KbdColors::standard, Repaint::FollowsPalette);
         let inverted = spawn(&mut app, KbdColors::on_inverted, Repaint::CallerOwns);
@@ -452,14 +543,6 @@ mod shared_style_tests {
 
     #[test]
     fn the_repaint_leaves_caller_owned_caps_alone() {
-        // `repaint_kbd` resolves a cap to the standard palette. Run over a
-        // tooltip's caps it would repaint them to `muted` — correct-looking
-        // in isolation, wrong on an inverted popup.
-        //
-        // A tooltip despawns on hover-out and so cannot in practice outlive a
-        // palette swap, which is exactly why this needs a test rather than a
-        // screenshot: the bug is unreachable through the UI today and would
-        // land the moment anything else used these colours.
         let mut app = app();
         let row = spawn(&mut app, KbdColors::on_inverted, Repaint::CallerOwns);
         let cap = first_cap(&app, row);
@@ -478,8 +561,6 @@ mod shared_style_tests {
 
     #[test]
     fn a_standard_cap_still_follows_the_palette() {
-        // The converse, so the opt-out above cannot be implemented by simply
-        // disabling the repaint for everyone.
         let mut app = app();
         let row = spawn(&mut app, KbdColors::standard, Repaint::FollowsPalette);
         let cap = first_cap(&app, row);

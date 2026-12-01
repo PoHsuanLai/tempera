@@ -50,7 +50,6 @@ pub mod chord;
 pub mod command;
 pub mod condition;
 pub mod dispatch;
-pub mod kbd;
 pub mod persist;
 pub mod plugin;
 
@@ -70,6 +69,8 @@ pub use command::{
 };
 pub use condition::{Priority, When};
 pub use dispatch::{HeldClaims, dispatch_commands, drain_held_claims};
-pub use kbd::{KbdChord, is_modifier, key_glyph};
-pub use persist::{SavedKeybinds, ScopeOverrides, scratch_keybinds_path};
-pub use plugin::{KeybindsPath, TemperaInputPlugin};
+pub use persist::{SavedKeybinds, ScopeOverrides};
+pub use plugin::TemperaInputPlugin;
+
+#[cfg(feature = "widgets")]
+pub mod widgets;

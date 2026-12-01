@@ -9,19 +9,24 @@ license.workspace = true
 [lints]
 workspace = true
 
+[features]
+default = []
+# Optional integration with `tempera` widgets: `TooltipShortcutFor`,
+# command-backed `MenuShortcutFor`, and `VisibleWhen` menu registries.
+widgets = ["dep:tempera"]
+
 [dependencies]
 bevy = { workspace = true, features = ["bevy_log", "bevy_window"] }
 serde.workspace = true
-serde_json.workspace = true
-# Keybind persistence writes to the platform config dir. The app name is a
-# parameter, not a constant — tempera does not know it is running dawai.
-dirs.workspace = true
 tracing.workspace = true
-# No `tempera` (widgets). This crate owns the keyboard vocabulary a keycap is
-# drawn from — see `kbd.rs` — so the widget library depends on it, not the
-# reverse. Nothing here draws anything.
+tempera = { workspace = true, optional = true }
 
 [dev-dependencies]
 # Tests drive a real `App`, so they need the ECS + scheduling internals that
 # the lean default feature set leaves out.
 bevy = { workspace = true, features = ["bevy_log", "bevy_window"] }
+serde_json = "1.0"
+
+[[example]]
+name = "menu_registry"
+required-features = ["widgets"]

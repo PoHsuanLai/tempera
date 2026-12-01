@@ -42,14 +42,6 @@ bevy_resvg = "2.5"
 # stops a *space* in a text input panicking the app (blank glyphs are now
 # skipped rather than raised as `FailedToGetGlyphImage`).
 bevy_ui_text_input = { git = "https://github.com/PoHsuanLai/bevy_ui_text_input.git", rev = "9642ffa" }
-# The keyboard vocabulary a keycap is drawn from: `KbdChord`, `KbdKey` and the
-# glyph tables, re-exported here as `tempera::kbd`.
-#
-# This edge points *this* way deliberately. `⌘` for Super is keyboard knowledge
-# with no dependency on a palette or a font, so it belongs with the crate that
-# owns bindings; the previous arrangement had `tempera-input` pulling in the
-# whole widget library to name one `Vec`.
-tempera-input.workspace = true
 bevy = { version = "0.19", default-features = false, features = [
     "bevy_ui",
     "ui",

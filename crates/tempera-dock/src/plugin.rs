@@ -35,8 +35,7 @@ impl Plugin for TemperaDockPlugin {
         app.init_resource::<PaneRegistry>()
             .init_resource::<crate::boundary::Boundaries>()
             .init_resource::<RebuildRequested>()
-            .init_resource::<DividerStyle>()
-            .init_resource::<crate::window_chrome::WindowChromeInset>();
+            .init_resource::<DividerStyle>();
 
         // A host that inserts its own layout wins; this is only so the dock is
         // never in a state with no tree at all.
@@ -83,13 +82,6 @@ impl Plugin for TemperaDockPlugin {
                 )
                     .chain()
                     .after(DockBuildSet),
-            )
-            // Before the build: a host positioning its first title-bar
-            // control reads the inset during layout, so it has to be current
-            // by then.
-            .add_systems(
-                Update,
-                crate::window_chrome::sync_window_inset.before(DockBuildSet),
             );
     }
 }

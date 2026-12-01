@@ -56,11 +56,8 @@
 use std::borrow::Cow;
 
 use bevy::prelude::*;
-
-use crate::kbd::KbdChord;
-
-use super::request::{MenuItemSpec, MenuRequest};
-use super::{MenuRootMarker, OpenContextMenu};
+use tempera::context_menu::{MenuItemSpec, MenuRequest, OpenContextMenu};
+use tempera::kbd::KbdChord;
 
 // ── identity ─────────────────────────────────────────────────────────────
 
@@ -133,19 +130,9 @@ pub struct MenuShortcut(pub KbdChord);
 /// Show the live binding of `0` as this row's keycap.
 ///
 /// Resolved during [`collect_surface`] — every time the menu opens, from the
-/// command's current [`Keybind`](tempera_input::Keybind) — so a rebind shows
+/// command's current [`Keybind`](crate::Keybind) — so a rebind shows
 /// up the next time the menu is opened, and an unbind removes the keycap
 /// rather than leaving a stale one.
-///
-/// # Why not just store the chord
-///
-/// A [`MenuShortcut`] written at registration is a second owner of a value
-/// `Keybind` already owns, and nothing updates it: the keycap shows whatever
-/// was bound the moment the item was declared, for the life of the app. Same
-/// reasoning as [`TooltipShortcutFor`](crate::tooltip::TooltipShortcutFor),
-/// same remedy — name the command, resolve at the point of use. Here the point
-/// of use is `collect_surface`, which already has `&mut World`, so the lookup
-/// costs a hash probe per row per open.
 ///
 /// Takes precedence over [`MenuShortcut`] when both are present: the live
 /// answer is the truer one.
@@ -154,7 +141,7 @@ pub struct MenuShortcut(pub KbdChord);
 /// crates are present, so a menu naming one from an absent crate is ordinary
 /// rather than broken.
 #[derive(Component, Clone, Debug)]
-pub struct MenuShortcutFor(pub tempera_input::CommandId);
+pub struct MenuShortcutFor(pub crate::CommandId);
 
 /// Render the row greyed and unclickable.
 #[derive(Component, Default, Debug)]
@@ -164,28 +151,9 @@ pub struct MenuDisabled;
 
 /// Show this item only when the condition holds. Absent means always.
 ///
-/// An alias for [`tempera_input::When`], which is the same gate a command uses
-/// to decide whether it applies. The name stays because it reads correctly at
-/// the declaration site — a menu row is *visible* when, a command *applies*
-/// when — but there is one implementation, and a host can build a condition
-/// once and use it for both.
-///
-/// A condition is an ordinary Bevy run condition — any read-only system
-/// returning `bool` — so `.and()`, `.or()` and `not()` compose for free and the
-/// host writes typed systems rather than strings in a bespoke expression
-/// language.
-///
-/// **It is boxed rather than a bare `fn` pointer, and that is the whole
-/// point.** A `fn(&World) -> bool` cannot capture, so an item whose visibility
-/// depends on anything known only at spawn time — a plugin id, a row index, a
-/// predicate parsed from a manifest — cannot express it, and the host ends up
-/// adding a *second* predicate component beside this one. Capture removes the
-/// reason for that second mechanism to exist.
-///
-/// ```ignore
-/// VisibleWhen::new(is_playing.and(not(has_selection)))
-/// ```
-pub use tempera_input::When as VisibleWhen;
+/// An alias for [`crate::When`], which is the same gate a command uses
+/// to decide whether it applies.
+pub use crate::When as VisibleWhen;
 
 // ── spawning ─────────────────────────────────────────────────────────────
 
@@ -277,7 +245,7 @@ pub fn collect_surface(world: &mut World, surface: &str) -> Vec<MenuItemSpec> {
 fn resolve_level(world: &mut World, entities: Vec<Entity>) -> Vec<MenuItemSpec> {
     let mut visible: Vec<(MenuOrder, Entity)> = Vec::new();
     for entity in entities {
-        if !tempera_input::condition::passes(world, entity) {
+        if !crate::condition::passes(world, entity) {
             continue;
         }
         let order = world
@@ -305,9 +273,9 @@ fn resolve_level(world: &mut World, entities: Vec<Entity>) -> Vec<MenuItemSpec> 
 fn resolve_shortcut(world: &World, entity: Entity) -> Option<KbdChord> {
     if let Some(tracked) = world.get::<MenuShortcutFor>(entity) {
         let live = world
-            .get_resource::<tempera_input::CommandRegistry>()
+            .get_resource::<crate::CommandRegistry>()
             .and_then(|registry| registry.get(tracked.0.as_str()))
-            .and_then(|command| world.get::<tempera_input::Keybind>(command))
+            .and_then(|command| world.get::<crate::Keybind>(command))
             .map(|bind| bind.0.clone().into());
         // A tracked row shows the live answer or nothing — never a stale
         // literal, which is the staleness this component exists to avoid.
@@ -371,28 +339,6 @@ fn suppress_leading_separator(mut specs: Vec<MenuItemSpec>) -> Vec<MenuItemSpec>
         first.separator_before = false;
     }
     specs
-}
-
-// ── close reporting ──────────────────────────────────────────────────────
-
-/// Message: a context menu closed, for any reason.
-///
-/// Dismissal happens through several paths — Escape, activation, a click
-/// outside, focus loss — and a host that stashed state for the menu
-/// (which row was right-clicked) needs one place to clear it. This is
-/// that place. It reports; it does not ask.
-#[derive(Message, Debug, Clone, Copy)]
-pub struct MenuClosed;
-
-/// Fire [`MenuClosed`] when a menu root goes away.
-///
-/// Keyed on the root's removal rather than on each dismissal path, so a
-/// path added later reports without being taught to.
-pub(crate) fn report_menu_closed(
-    _remove: On<Remove, MenuRootMarker>,
-    mut writer: MessageWriter<MenuClosed>,
-) {
-    writer.write(MenuClosed);
 }
 
 #[cfg(test)]
@@ -660,49 +606,14 @@ mod tests {
     }
 
     #[test]
-    fn closing_a_menu_is_reported_however_it_closed() {
-        // A host that stashed "which row was right-clicked" needs one
-        // place to clear it. Keying on the root's removal rather than on
-        // each dismissal path means a path added later reports for free.
-        let mut app = App::new();
-        app.add_message::<MenuClosed>()
-            .add_observer(report_menu_closed);
-
-        let root = app
-            .world_mut()
-            .spawn(MenuRootMarker { opened_at_frame: 0 })
-            .id();
-        app.update();
-        assert_eq!(app.world().resource::<Messages<MenuClosed>>().len(), 0);
-
-        app.world_mut().entity_mut(root).despawn();
-        assert_eq!(
-            app.world().resource::<Messages<MenuClosed>>().len(),
-            1,
-            "despawning the root reports a close"
-        );
-    }
-
-    #[test]
     fn an_uninitialized_condition_denies_rather_than_allows() {
-        // Reached only if collection is bypassed, but the direction of
-        // the failure is the point: an unevaluatable gate must not put a
-        // destructive verb in front of the user.
         let world = World::new();
         let mut gate = VisibleWhen::new(|| true);
         assert!(!gate.eval(&world));
     }
-    // ── live shortcuts ───────────────────────────────────────────────────
 
-    /// An app with one command registered under `id`, bound to `chord` if
-    /// given, plus this crate's menu test resource.
-    ///
-    /// Goes through `spawn_command` rather than spawning the components by
-    /// hand: that is what indexes the command in `CommandRegistry`, and a bare
-    /// spawn leaves the lookup empty — every assertion here would then pass for
-    /// the wrong reason, seeing "no binding" where it meant "not registered".
-    fn app_with_command(id: &str, chord: Option<tempera_input::Chord>) -> App {
-        use tempera_input::{AppCommandExt, CommandLabel, CommandRegistry, dyn_cmd, on_press};
+    fn app_with_command(id: &str, chord: Option<crate::Chord>) -> App {
+        use crate::{AppCommandExt, CommandLabel, CommandRegistry, dyn_cmd, on_press};
 
         let mut app = App::new();
         app.init_resource::<HasSelection>();
@@ -717,27 +628,22 @@ mod tests {
                 .expect("just registered");
             app.world_mut()
                 .entity_mut(command)
-                .insert(tempera_input::Keybind(chord));
+                .insert(crate::Keybind(chord));
         }
         app
     }
 
     fn shortcut_glyphs(spec: &MenuItemSpec) -> Option<Vec<String>> {
-        spec.shortcut.as_ref().map(|chord| {
-            chord
-                .render_order()
-                .map(|k| crate::kbd::key_glyph(*k))
-                .collect()
-        })
+        spec.shortcut.as_ref().map(|chord| chord.chips().to_vec())
     }
 
     #[test]
     fn a_tracked_row_shows_the_live_binding() {
-        let mut app = app_with_command("edit.undo", Some(tempera_input::key(KeyCode::KeyZ)));
+        let mut app = app_with_command("edit.undo", Some(crate::key(KeyCode::KeyZ)));
         let w = app.world_mut();
         w.spawn((
             menu_item("s", "Undo"),
-            MenuShortcutFor(tempera_input::CommandId("edit.undo".to_owned())),
+            MenuShortcutFor(crate::CommandId("edit.undo".to_owned())),
         ));
 
         let items = collect_surface(w, "s");
@@ -746,15 +652,13 @@ mod tests {
 
     #[test]
     fn a_rebind_between_openings_shows_the_new_chord() {
-        // The reason this component exists. A `MenuShortcut` written at
-        // registration would still be showing the old chord here.
-        use tempera_input::{CommandRegistry, Keybind};
+        use crate::{CommandRegistry, Keybind};
 
-        let mut app = app_with_command("edit.undo", Some(tempera_input::key(KeyCode::KeyZ)));
+        let mut app = app_with_command("edit.undo", Some(crate::key(KeyCode::KeyZ)));
         let w = app.world_mut();
         w.spawn((
             menu_item("s", "Undo"),
-            MenuShortcutFor(tempera_input::CommandId("edit.undo".to_owned())),
+            MenuShortcutFor(crate::CommandId("edit.undo".to_owned())),
         ));
         let first = collect_surface(w, "s");
         assert_eq!(shortcut_glyphs(&first[0]), Some(vec!["Z".to_owned()]));
@@ -764,7 +668,7 @@ mod tests {
             .get("edit.undo")
             .expect("registered");
         w.entity_mut(command)
-            .insert(Keybind(tempera_input::key(KeyCode::KeyY)));
+            .insert(Keybind(crate::key(KeyCode::KeyY)));
 
         let second = collect_surface(w, "s");
         assert_eq!(shortcut_glyphs(&second[0]), Some(vec!["Y".to_owned()]));
@@ -772,15 +676,13 @@ mod tests {
 
     #[test]
     fn an_unbind_between_openings_drops_the_keycap() {
-        // Unbinding is a component *removal*. Resolving at open never asks
-        // whether anything changed, so there is nothing to miss.
-        use tempera_input::{CommandRegistry, Keybind};
+        use crate::{CommandRegistry, Keybind};
 
-        let mut app = app_with_command("edit.undo", Some(tempera_input::key(KeyCode::KeyZ)));
+        let mut app = app_with_command("edit.undo", Some(crate::key(KeyCode::KeyZ)));
         let w = app.world_mut();
         w.spawn((
             menu_item("s", "Undo"),
-            MenuShortcutFor(tempera_input::CommandId("edit.undo".to_owned())),
+            MenuShortcutFor(crate::CommandId("edit.undo".to_owned())),
         ));
         assert!(shortcut_glyphs(&collect_surface(w, "s")[0]).is_some());
 
@@ -795,12 +697,11 @@ mod tests {
 
     #[test]
     fn a_command_nothing_registered_shows_no_keycap() {
-        // A menu naming a command from a crate this build does not ship.
-        let mut app = app_with_command("edit.undo", Some(tempera_input::key(KeyCode::KeyZ)));
+        let mut app = app_with_command("edit.undo", Some(crate::key(KeyCode::KeyZ)));
         let w = app.world_mut();
         w.spawn((
             menu_item("s", "Ghost"),
-            MenuShortcutFor(tempera_input::CommandId("no.such.command".to_owned())),
+            MenuShortcutFor(crate::CommandId("no.such.command".to_owned())),
         ));
 
         let items = collect_surface(w, "s");
@@ -809,7 +710,6 @@ mod tests {
 
     #[test]
     fn a_literal_keycap_is_untouched() {
-        // "Esc to dismiss" has no command behind it and must survive.
         let mut w = world();
         w.spawn((
             menu_item("s", "Dismiss"),
@@ -825,15 +725,12 @@ mod tests {
 
     #[test]
     fn tracking_wins_over_a_literal_and_never_falls_back_to_it() {
-        // Both present is a caller mistake, but it must resolve one way and
-        // stay there. Falling back to the literal when a binding is missing
-        // would show a chord that is not bound to anything.
         let mut app = app_with_command("edit.undo", None);
         let w = app.world_mut();
         w.spawn((
             menu_item("s", "Undo"),
             MenuShortcut(KbdChord::key(KeyCode::KeyQ)),
-            MenuShortcutFor(tempera_input::CommandId("edit.undo".to_owned())),
+            MenuShortcutFor(crate::CommandId("edit.undo".to_owned())),
         ));
 
         let items = collect_surface(w, "s");

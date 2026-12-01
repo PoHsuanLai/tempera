@@ -18,7 +18,7 @@ use super::components::{
     MenuRootMarker, MenuSeparator, SubMenuChild, SubMenuOf, TemperaMenuItem,
 };
 use super::request::{MenuItemSpec, MenuRequest};
-use super::{MenuItemActivated, OpenContextMenu};
+use super::{MenuClosed, MenuItemActivated, OpenContextMenu};
 use crate::menu_tokens::MenuStyle;
 
 const Z_MENU: i32 = 3000;
@@ -661,4 +661,11 @@ pub fn dismiss_on_outside_right_click(
     if !inside {
         commands.entity(entity).try_despawn();
     }
+}
+
+pub(crate) fn report_menu_closed(
+    _remove: On<Remove, MenuRootMarker>,
+    mut writer: MessageWriter<MenuClosed>,
+) {
+    writer.write(MenuClosed);
 }

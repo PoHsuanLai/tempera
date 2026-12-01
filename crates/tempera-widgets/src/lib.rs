@@ -150,7 +150,7 @@ pub mod prelude {
         spawn as spawn_toast, spawn_error as spawn_toast_error,
     };
     pub use crate::tooltip::{
-        Tooltip, TooltipArrow, TooltipPlugin, TooltipPopup, TooltipPosition, TooltipShortcutFor,
+        Tooltip, TooltipArrow, TooltipHover, TooltipPlugin, TooltipPopup, TooltipPosition,
     };
 }
 

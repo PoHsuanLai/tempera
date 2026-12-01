@@ -11,11 +11,12 @@
 use bevy::input::ButtonInput;
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
-use tempera::context_menu::{
-    AppMenuExt, Destructive, MenuClosed, MenuItemActivated, MenuLabel, MenuOrder, SeparatorBefore,
-    VisibleWhen, child_item, menu_item, open_surface,
-};
+use tempera::context_menu::{MenuClosed, MenuItemActivated};
 use tempera::prelude::*;
+use tempera_input::widgets::{
+    AppMenuExt, Destructive, MenuLabel, MenuOrder, SeparatorBefore, VisibleWhen, child_item,
+    menu_item, open_surface,
+};
 
 const SURFACE: &str = "demo.canvas";
 

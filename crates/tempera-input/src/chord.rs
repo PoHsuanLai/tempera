@@ -4,11 +4,10 @@
 //! resolves to `SuperLeft` on macOS and `ControlLeft` elsewhere, so bindings
 //! are written once.
 //!
-//! A chord lowers two ways:
-//!
-//! - `From<Chord> for KbdChord` → tempera keycaps, for display.
-//! - [`Chord::serialize`] / [`Chord::deserialize`] → [`SerializedChord`], a
-//!   list of stable key *names* for the on-disk format.
+//! A chord lowers to [`SerializedChord`] via [`Chord::serialize`] /
+//! [`Chord::deserialize`] — a list of stable key *names* for the on-disk
+//! format. (When the `widgets` feature is enabled, `From<Chord> for
+//! tempera::kbd::KbdChord` is also provided.)
 //!
 //! The serialized form deliberately stores names rather than Bevy
 //! enum values: a user's saved keybinds must survive a dependency bump that
@@ -268,24 +267,6 @@ pub fn name_to_keycode(name: &str) -> Option<KeyCode> {
         .iter()
         .find(|(_, n)| *n == name)
         .map(|(kc, _)| *kc)
-}
-
-// ── display lowering ─────────────────────────────────────────────────────
-
-/// Resolve a declarative chord into the concrete keys to draw.
-///
-/// `Chord::keys()` has already picked the platform's modifier, so every segment
-/// is a real `KeyCode` by this point — [`key_glyph`](crate::kbd::key_glyph)
-/// maps the modifier codes to the same glyphs as the side-agnostic enum, so
-/// `Cmd(KeyS)` reads `⌘ S` on macOS and `⌃ S` elsewhere.
-impl From<Chord> for crate::kbd::KbdChord {
-    fn from(chord: Chord) -> Self {
-        use crate::kbd::KbdChord;
-        chord
-            .keys()
-            .into_iter()
-            .fold(KbdChord::new(), |acc, k| acc.with(k))
-    }
 }
 
 #[cfg(test)]
