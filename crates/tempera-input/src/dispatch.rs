@@ -90,8 +90,10 @@ impl ChordKeys {
 /// Presses that are waiting for their release.
 ///
 /// One entry per chord: `chord -> (the command that claimed it, its payload)`.
-#[derive(Resource, Default)]
+#[derive(Resource, Default, Reflect)]
+#[reflect(from_reflect = false)]
 pub struct HeldClaims {
+    #[reflect(ignore)]
     claims: Vec<(ChordKeys, Entity, HeldPayload)>,
 }
 
@@ -124,11 +126,13 @@ impl HeldClaims {
 /// chords anyway when this is `true`.
 ///
 /// Default `false`. See [`dispatch_commands`].
-#[derive(Resource, Default, Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Resource, Default, Clone, Copy, Debug, PartialEq, Eq, Reflect)]
+#[reflect(Resource, Default)]
 pub struct DispatchWhileTyping(pub bool);
 
 /// Opt one command in to firing while a text field has focus.
-#[derive(Component, Default, Clone, Copy, Debug)]
+#[derive(Component, Default, Clone, Copy, Debug, Reflect)]
+#[reflect(Component, Default)]
 pub struct FiresWhileTyping;
 
 /// A command that might fire, gathered before any handler runs.

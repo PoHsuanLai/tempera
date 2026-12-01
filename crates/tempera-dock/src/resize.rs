@@ -17,7 +17,8 @@ use crate::node::{Axis, Divider, PaneMinSize, PaneSize, Split};
 /// One resource rather than per-divider components: a dock with two divider
 /// styles is a dock with a design problem, and the seam between panes is
 /// chrome the *shell* owns, not something a pane should be able to restyle.
-#[derive(Resource, Debug, Clone)]
+#[derive(Resource, Debug, Clone, Reflect)]
+#[reflect(Resource, Default)]
 pub struct DividerStyle {
     /// Grab width in logical pixels. Wide enough to hit, narrow enough to read
     /// as a seam rather than a gap.

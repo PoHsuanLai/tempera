@@ -79,7 +79,8 @@ use tempera_theme::{ColorPalette, ControlSize, Metrics, Step, StyledNode};
 /// Inserting it attaches [`SectionId`], [`SectionLabel`] and [`SectionOrder`]
 /// at their defaults through Bevy's required-components chain. Override at
 /// minimum [`SectionId`] — the default empty string names nothing.
-#[derive(Component, Debug, Clone, Copy, Default)]
+#[derive(Component, Debug, Clone, Copy, Default, Reflect)]
+#[reflect(Component, Default)]
 #[require(SectionId, SectionLabel, SectionOrder)]
 pub struct Section;
 
@@ -88,7 +89,9 @@ pub struct Section;
 /// Owned rather than `&'static str`, matching [`PaneId`](crate::PaneId) and
 /// [`PageId`](crate::PageId): an extension can mint one at runtime. It is also
 /// how a section finds its own [`SectionBody`] to fill.
-#[derive(Component, Debug, Clone, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Component, Debug, Clone, Default, PartialEq, Eq, Hash, PartialOrd, Ord, Reflect)]
+#[reflect(Component, Default)]
+#[component(immutable)]
 pub struct SectionId(pub String);
 
 impl SectionId {
@@ -104,7 +107,8 @@ impl<T: Into<String>> From<T> for SectionId {
 }
 
 /// The heading shown on the section's card.
-#[derive(Component, Debug, Clone, Copy, Default)]
+#[derive(Component, Debug, Clone, Copy, Default, Reflect)]
+#[reflect(Component, Default)]
 pub struct SectionLabel(pub &'static str);
 
 /// Sort key within the stack; lower goes first. Ties break on [`SectionId`].
@@ -112,12 +116,14 @@ pub struct SectionLabel(pub &'static str);
 /// A number rather than declaration order, because sections are declared by
 /// whichever crates happen to be present and plugin order is not a contract a
 /// host should have to reason about.
-#[derive(Component, Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Component, Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Reflect)]
+#[reflect(Component, Default)]
 pub struct SectionOrder(pub i32);
 
 /// Marks the node a stack builds its sections into. Put it on the pane, or on
 /// any node that should hold a column of cards.
-#[derive(Component, Debug, Clone, Copy, Default)]
+#[derive(Component, Debug, Clone, Copy, Default, Reflect)]
+#[reflect(Component, Default)]
 #[require(Node, SectionStyle)]
 pub struct SectionStack;
 
@@ -127,7 +133,8 @@ pub struct SectionStack;
 /// A host looks for the matching [`SectionBody`] rather than this; it exists so
 /// the reconcile can tell its own frames from anything else parented into the
 /// stack.
-#[derive(Component, Debug, Clone)]
+#[derive(Component, Debug, Clone, Reflect)]
+#[reflect(Component)]
 pub struct SectionFrame(pub SectionId);
 
 /// The node a section's rows go into. **A host finds its own by [`SectionId`]
@@ -136,29 +143,36 @@ pub struct SectionFrame(pub SectionId);
 /// The same inversion [`Page`](crate::Page) and `tempera-settings` use: the
 /// stack builds the container, the owning crate fills it, and the stack never
 /// learns what went in.
-#[derive(Component, Debug, Clone)]
+#[derive(Component, Debug, Clone, Reflect)]
+#[reflect(Component)]
 pub struct SectionBody(pub SectionId);
 
 /// Marker on a row. The stack owns these; a section never gets one.
-#[derive(Component, Debug, Clone, Copy)]
+#[derive(Component, Debug, Clone, Copy, Reflect)]
+#[reflect(Component)]
 pub struct SectionRow;
 
 /// Marker on the clipped cell a section's content lives in. The stack owns
 /// these too.
-#[derive(Component, Debug, Clone, Copy)]
+#[derive(Component, Debug, Clone, Copy, Reflect)]
+#[reflect(Component)]
 pub struct SectionCell;
 
 /// Per-stack geometry. On the stack rather than in a resource, so an inspector
 /// and a browser can size their rows differently.
-#[derive(Component, Debug, Clone, Copy)]
+#[derive(Component, Debug, Clone, Copy, Reflect)]
+#[reflect(Component, Default)]
 pub struct SectionStyle {
     /// Width reserved for the label column of a labelled row.
     pub label_width: f32,
     /// Height of a [`RowHeight::Control`] row's control.
+    #[reflect(ignore)]
     pub control: ControlSize,
     /// Gap between rows.
+    #[reflect(ignore)]
     pub row_gap: Step,
     /// Padding inside a card body.
+    #[reflect(ignore)]
     pub body_padding: Step,
 }
 

@@ -128,3 +128,29 @@ fn a_drag_survives_an_unrelated_dock_edit() {
         PaneSize::Flex(0.5)
     );
 }
+
+#[test]
+fn dock_types_are_registered_for_reflection() {
+    use bevy::ecs::reflect::{ReflectComponent, ReflectResource};
+    use std::any::TypeId;
+    use tempera_dock::{PaneId, PaneRegistry};
+
+    let mut app = App::new();
+    app.add_plugins(TemperaDockPlugin);
+    let registry = app.world().resource::<AppTypeRegistry>().read();
+    assert!(
+        registry
+            .get_type_data::<ReflectComponent>(TypeId::of::<PaneId>())
+            .is_some()
+    );
+    assert!(
+        registry
+            .get_type_data::<ReflectResource>(TypeId::of::<DockLayout>())
+            .is_some()
+    );
+    assert!(
+        registry
+            .get_type_data::<ReflectResource>(TypeId::of::<PaneRegistry>())
+            .is_some()
+    );
+}

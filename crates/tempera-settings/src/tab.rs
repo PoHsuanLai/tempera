@@ -24,7 +24,8 @@ use bevy_resvg::prelude::SvgAsset;
 /// Inserting it attaches [`TabLabel`] and [`TabOrder`] at their defaults
 /// through Bevy's required-components chain. Override at minimum [`TabId`],
 /// which has no useful default — the empty string names nothing.
-#[derive(Component, Debug, Clone, Copy, Default)]
+#[derive(Component, Debug, Clone, Copy, Default, Reflect)]
+#[reflect(Component, Default)]
 #[require(TabId, TabLabel, TabOrder)]
 pub struct SettingsTab;
 
@@ -35,7 +36,9 @@ pub struct SettingsTab;
 ///
 /// This is also what a session save round-trips, which is why an
 /// unrecognised id is *ignorable* — see [`ActiveTab::resolve`].
-#[derive(Component, Debug, Clone, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Component, Debug, Clone, Default, PartialEq, Eq, Hash, PartialOrd, Ord, Reflect)]
+#[reflect(Component, Default)]
+#[component(immutable)]
 pub struct TabId(pub String);
 
 impl TabId {
@@ -52,7 +55,8 @@ impl<T: Into<String>> From<T> for TabId {
 }
 
 /// The name shown in the sidebar.
-#[derive(Component, Debug, Clone, Default)]
+#[derive(Component, Debug, Clone, Default, Reflect)]
+#[reflect(Component, Default)]
 pub struct TabLabel(pub String);
 
 impl<T: Into<String>> From<T> for TabLabel {
@@ -66,7 +70,8 @@ impl<T: Into<String>> From<T> for TabLabel {
 /// A number rather than declaration order, because tabs are declared by
 /// whichever crates happen to be present and system order is not a contract
 /// a host should have to reason about.
-#[derive(Component, Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Component, Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Reflect)]
+#[reflect(Component, Default)]
 pub struct TabOrder(pub i32);
 
 /// Optional icon for the sidebar entry.
@@ -74,7 +79,8 @@ pub struct TabOrder(pub i32);
 /// Outside [`SettingsTab`]'s require chain deliberately: not every tab has
 /// one, and there is no useful default `Handle<SvgAsset>` to invent for those
 /// that do not.
-#[derive(Component, Debug, Clone)]
+#[derive(Component, Debug, Clone, Reflect)]
+#[reflect(Component)]
 pub struct TabIcon(pub Handle<SvgAsset>);
 
 /// Marker on the node a tab's content parents into.
@@ -84,7 +90,8 @@ pub struct TabIcon(pub Handle<SvgAsset>);
 /// content in** — the same inversion `tempera-dock` uses for panes, and the
 /// reason this crate can host a tab whose content lives in a crate it has
 /// never heard of.
-#[derive(Component, Debug, Clone, Copy, Default)]
+#[derive(Component, Debug, Clone, Copy, Default, Reflect)]
+#[reflect(Component, Default)]
 pub struct TabBody;
 
 /// Which tab is showing. Lives on the dialog root.
@@ -95,7 +102,8 @@ pub struct TabBody;
 ///
 /// `None` shows no tab at all, which is the honest state before a host has
 /// chosen or when no tabs are declared yet.
-#[derive(Component, Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Component, Debug, Clone, Default, PartialEq, Eq, Reflect)]
+#[reflect(Component, Default)]
 pub struct ActiveTab(pub Option<TabId>);
 
 impl ActiveTab {

@@ -5,8 +5,8 @@ use bevy::prelude::*;
 use crate::binding::{apply_saved_bindings, strip_unbound_keybinds};
 use crate::command::CommandRegistry;
 use crate::dispatch::{
-    DispatchWhileTyping, HeldClaims, dispatch_commands, dispatch_has_work, drain_held_claims,
-    window_lost_focus,
+    DispatchWhileTyping, FiresWhileTyping, HeldClaims, dispatch_commands, dispatch_has_work,
+    drain_held_claims, window_lost_focus,
 };
 use crate::persist::SavedKeybinds;
 
@@ -62,7 +62,23 @@ impl Plugin for TemperaInputPlugin {
         if !app.is_plugin_added::<crate::widgets::TemperaInputWidgetsPlugin>() {
             app.add_plugins(crate::widgets::TemperaInputWidgetsPlugin);
         }
-        app.init_resource::<SavedKeybinds>()
+        app.register_type::<crate::chord::Chord>()
+            .register_type::<crate::command::CommandId>()
+            .register_type::<crate::command::CommandLabel>()
+            .register_type::<crate::command::CommandMarker>()
+            .register_type::<crate::command::Keybind>()
+            .register_type::<crate::command::BindScope>()
+            .register_type::<crate::command::OnPress>()
+            .register_type::<crate::command::OnRelease>()
+            .register_type::<CommandRegistry>()
+            .register_type::<crate::condition::When>()
+            .register_type::<crate::condition::Priority>()
+            .register_type::<HeldClaims>()
+            .register_type::<DispatchWhileTyping>()
+            .register_type::<FiresWhileTyping>()
+            .register_type::<SavedKeybinds>()
+            .register_type::<crate::capture::ChordCapture>()
+            .init_resource::<SavedKeybinds>()
             .init_resource::<CommandRegistry>()
             .init_resource::<HeldClaims>()
             .init_resource::<DispatchWhileTyping>()
@@ -185,5 +201,25 @@ mod tests {
         let second = app.world().resource::<CommandRegistry>().get("edit.undo");
         assert!(second.is_some(), "re-registration must succeed");
         assert_ne!(second, Some(first));
+    }
+
+    #[test]
+    fn input_types_are_registered_for_reflection() {
+        use bevy::ecs::reflect::{ReflectComponent, ReflectResource};
+        use std::any::TypeId;
+
+        let mut app = App::new();
+        app.add_plugins(TemperaInputPlugin);
+        let registry = app.world().resource::<AppTypeRegistry>().read();
+        assert!(
+            registry
+                .get_type_data::<ReflectComponent>(TypeId::of::<crate::command::CommandId>())
+                .is_some()
+        );
+        assert!(
+            registry
+                .get_type_data::<ReflectResource>(TypeId::of::<SavedKeybinds>())
+                .is_some()
+        );
     }
 }

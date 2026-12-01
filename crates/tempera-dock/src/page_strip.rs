@@ -33,10 +33,13 @@
 //!
 //! # The strip names its pane
 //!
-//! [`PageStrip`] carries the pane entity rather than finding it by walking up
-//! the hierarchy, so a host may put the strip anywhere — inside the pane, in a
-//! title bar, in a status line at the other end of the window. A walk-up would
-//! forbid all but the first, and costs an ancestor search on every repaint.
+//! [`PageStrip`] is a Bevy relationship to the pane (its target component on
+//! the pane is [`PageStrips`]) rather than a walk up the hierarchy, so a host
+//! may put the strip anywhere — inside the pane, in a title bar, in a status
+//! line at the other end of the window. A walk-up would forbid all but the
+//! first. Bevy keeps both sides in step: despawn the pane and its strips lose
+//! the link instead of dangling. A chip finds its pane through its parent
+//! strip.
 //!
 //! # Chips are reconciled, not spawned once
 //!
@@ -61,26 +64,36 @@ use crate::page::{ActivePage, Page, PageIcon, PageId, PageLabel, PageOrder};
 ///
 /// Spawn one anywhere; it need not be a child of the pane. Chips are its
 /// children and are reconciled from the pane's [`Page`] entities.
-#[derive(Component, Debug, Clone, Copy)]
+///
+/// A [`Relationship`](bevy::ecs::relationship::Relationship): the pane gets a
+/// [`PageStrips`] listing its strips.
+#[derive(Component, Debug, PartialEq, Eq, Reflect)]
+#[relationship(relationship_target = PageStrips)]
 #[require(Node, PageStripStyle)]
+#[reflect(Component)]
 pub struct PageStrip(pub Entity);
 
-/// Which page a chip stands for, and which pane that page belongs to.
+/// The strips charting this pane. Maintained by Bevy from [`PageStrip`].
+#[derive(Component, Debug, PartialEq, Eq, Reflect)]
+#[relationship_target(relationship = PageStrip)]
+#[reflect(Component)]
+pub struct PageStrips(Vec<Entity>);
+
+/// Which page a chip stands for.
 ///
-/// The pane is repeated here rather than read from the parent [`PageStrip`]
-/// because the click observer needs it, and an observer that walks to its
-/// parent to find a value the spawn already knew is a lookup for nothing.
-#[derive(Component, Debug, Clone)]
+/// The pane whose [`ActivePage`] a click writes is the chip's parent strip's
+/// [`PageStrip`] target.
+#[derive(Component, Debug, Clone, Reflect)]
+#[reflect(Component)]
 pub struct PageChip {
     /// The page this chip selects.
     pub page: PageId,
-    /// The pane whose [`ActivePage`] the click writes.
-    pub pane: Entity,
 }
 
 /// Per-strip appearance. Every field resolves against the palette when unset,
 /// so a host that inserts nothing still gets themed chips.
-#[derive(Component, Debug, Clone, Copy)]
+#[derive(Component, Debug, Clone, Copy, Reflect)]
+#[reflect(Component, Default)]
 pub struct PageStripStyle {
     /// Which way the strip runs. [`Axis::Row`] is a horizontal mode switcher;
     /// [`Axis::Column`] is a vertical tool rail.
@@ -158,15 +171,19 @@ impl ChipColors {
 /// How far a hovered chip steps away from its surface.
 const HOVER_LIFT: f32 = 0.6;
 
-/// Spawn a chip per page, drop chips whose page is gone, and keep them ordered.
+/// Reconcile each strip's chips with its pane's pages: spawn a chip for a new
+/// page, drop the chip of a gone page, rebuild only the content of a chip
+/// whose label or icon changed, and re-order. A chip whose page did not change
+/// keeps its entity, hover state and transitions.
 ///
-/// One system for all three because they share the sorted page list, and
+/// One system for all of it because they share the sorted page list, and
 /// because splitting them would let a frame land between "spawned" and
 /// "ordered" — a chip appearing at the wrong end and jumping is visible.
 ///
-/// Gating on `Changed<Children>` of the *pane* is not enough: a page's
-/// [`PageOrder`] can change without the child set moving. The diff runs
-/// whenever a page is added, removed or reordered.
+/// Runs whenever a page is added, removed, reparented, reordered, relabelled
+/// or given another icon, or a strip appeared or restyled. Gating on
+/// `Changed<Children>` of the *pane* is not enough: a page's [`PageOrder`] or
+/// label can change without the child set moving.
 pub(crate) fn reconcile_chips(
     mut commands: Commands,
     strips: Query<(Entity, &PageStrip, &PageStripStyle, Option<&Children>)>,
@@ -174,15 +191,26 @@ pub(crate) fn reconcile_chips(
     pages: Query<(&PageId, Option<&PageLabel>, Option<&PageIcon>, &PageOrder), With<Page>>,
     chips: Query<&PageChip>,
     added: Query<(), Added<Page>>,
-    moved: Query<(), Changed<PageOrder>>,
+    moved: Query<(), (With<Page>, Or<(Changed<PageOrder>, Changed<ChildOf>)>)>,
+    restyled: Query<&PageId, (With<Page>, Or<(Changed<PageLabel>, Changed<PageIcon>)>)>,
+    new_strips: Query<(), Or<(Added<PageStrip>, Changed<PageStripStyle>)>>,
     mut removed: RemovedComponents<Page>,
+    mut unparented: RemovedComponents<ChildOf>,
 ) {
     // `RemovedComponents` must be drained whether or not it is used, or the
     // events pile up until another trigger happens to fire.
     let any_removed = removed.read().count() > 0;
-    if added.is_empty() && moved.is_empty() && !any_removed {
+    let any_unparented = unparented.read().count() > 0;
+    if added.is_empty()
+        && moved.is_empty()
+        && restyled.is_empty()
+        && new_strips.is_empty()
+        && !any_removed
+        && !any_unparented
+    {
         return;
     }
+    let content_changed: Vec<&PageId> = restyled.iter().collect();
 
     for (strip_entity, strip, style, strip_children) in &strips {
         let axis = style.axis;
@@ -204,25 +232,13 @@ pub(crate) fn reconcile_chips(
         // `PageOrder` must not swap places between frames.
         wanted.sort_by(|a, b| a.order.cmp(&b.order).then_with(|| a.id.cmp(b.id)));
 
-        let existing: Vec<Entity> = strip_children
-            .map(|kids| kids.iter().filter(|kid| chips.contains(*kid)).collect())
+        let existing: Vec<(Entity, &PageId)> = strip_children
+            .map(|kids| {
+                kids.iter()
+                    .filter_map(|kid| chips.get(kid).ok().map(|chip| (kid, &chip.page)))
+                    .collect()
+            })
             .unwrap_or_default();
-
-        // Rebuild only when the set or the order actually differs. Without
-        // this the strip re-spawns every chip on any page change anywhere,
-        // which drops hover state and restarts any transition mid-flight.
-        let same = existing.len() == wanted.len()
-            && existing
-                .iter()
-                .zip(&wanted)
-                .all(|(chip, want)| chips.get(*chip).is_ok_and(|c| &c.page == want.id));
-        if same {
-            continue;
-        }
-
-        for chip in existing {
-            commands.entity(chip).despawn();
-        }
 
         // The strip lays its chips out along its own axis. Written here rather
         // than left to the host: a strip whose style says `Column` but whose
@@ -232,22 +248,70 @@ pub(crate) fn reconcile_chips(
             .entity(strip_entity)
             .entry::<Node>()
             .and_modify(move |mut node| {
-                node.flex_direction = axis.flex_direction();
+                if node.flex_direction != axis.flex_direction() {
+                    node.flex_direction = axis.flex_direction();
+                }
             });
 
+        // Chips whose page is gone.
+        for (chip, page) in &existing {
+            if !wanted.iter().any(|w| w.id == *page) {
+                commands.entity(*chip).despawn();
+            }
+        }
+
+        // One chip per wanted page, in order: the existing one (with its
+        // content rebuilt only if the page's label or icon changed), else a
+        // new one.
         let count = wanted.len();
+        let mut ordered: Vec<Entity> = Vec::with_capacity(count);
+        let mut kept_order: Vec<Entity> = Vec::with_capacity(count);
         for (index, want) in wanted.iter().enumerate() {
-            spawn_chip(
-                &mut commands,
-                Placement {
-                    strip: strip_entity,
-                    pane: strip.0,
-                    index,
-                    count,
-                },
-                style,
-                want,
-            );
+            let at = Placement {
+                strip: strip_entity,
+                index,
+                count,
+            };
+            let chip = match existing.iter().find(|(_, page)| *page == want.id) {
+                Some((chip, _)) => {
+                    let chip = *chip;
+                    kept_order.push(chip);
+                    if content_changed.contains(&want.id) {
+                        commands.entity(chip).despawn_related::<Children>();
+                        commands.entity(chip).insert(Name::new(chip_name(want)));
+                        spawn_chip_content(&mut commands, chip, style, want);
+                    }
+                    // Position and size are the strip's call, and both can
+                    // move without the chip's page changing: a sibling came
+                    // or went (end caps), or the style changed.
+                    let (radius, style) = (
+                        style.axis.end_caps(at.index, at.count, style.end_radius),
+                        *style,
+                    );
+                    commands
+                        .entity(chip)
+                        .entry::<Node>()
+                        .and_modify(move |mut node| {
+                            node.border_radius = radius;
+                            style.axis.set_thickness(&mut node, style.thickness);
+                        });
+                    chip
+                }
+                None => spawn_chip(&mut commands, &at, style, want),
+            };
+            ordered.push(chip);
+        }
+
+        // Only touch the child list when the order is not already right, so a
+        // settled strip stays untouched. New chips are always out of place.
+        let in_place = kept_order.len() == ordered.len()
+            && existing
+                .iter()
+                .map(|(chip, _)| *chip)
+                .filter(|chip| ordered.contains(chip))
+                .eq(ordered.iter().copied());
+        if !in_place {
+            commands.entity(strip_entity).insert_children(0, &ordered);
         }
     }
 }
@@ -260,24 +324,33 @@ struct Candidate<'a> {
     icon: Option<&'a PageIcon>,
 }
 
-/// Where a chip sits: whose child it is, which pane it writes, and its
-/// position in the strip — which is what decides the end-cap rounding.
+/// Where a chip sits: its strip, and its position in it — which is what
+/// decides the end-cap rounding.
 struct Placement {
     strip: Entity,
-    pane: Entity,
     index: usize,
     count: usize,
 }
 
-/// One chip. Square inner corners, rounded outer ends, so the strip reads as a
-/// single pill rather than a line of separate buttons.
-fn spawn_chip(commands: &mut Commands, at: Placement, style: &PageStripStyle, page: &Candidate) {
-    // The label if there is one, else the id — an inspector row reading
-    // `page_chip::` and nothing else names nothing.
+/// The label if there is one, else the id — an inspector row reading
+/// `page_chip::` and nothing else names nothing.
+fn chip_name(page: &Candidate) -> String {
     let name = page
         .label
         .map_or_else(|| page.id.as_str().to_owned(), |label| label.0.to_owned());
+    format!("tempera::page_chip::{name}")
+}
 
+/// One chip. Square inner corners, rounded outer ends, so the strip reads as a
+/// single pill rather than a line of separate buttons.
+///
+/// Parented by the caller's child-list insert, which also decides its order.
+fn spawn_chip(
+    commands: &mut Commands,
+    at: &Placement,
+    style: &PageStripStyle,
+    page: &Candidate,
+) -> Entity {
     let mut node = Node {
         // Equal shares of the strip regardless of glyph size:
         // `flex_basis: 0` is what makes the grow split exact. Both are on the
@@ -298,28 +371,36 @@ fn spawn_chip(commands: &mut Commands, at: Placement, style: &PageStripStyle, pa
         .spawn((
             PageChip {
                 page: page.id.clone(),
-                pane: at.pane,
             },
             node,
             BackgroundColor(Color::NONE),
             Hovered::default(),
-            Name::new(format!("tempera::page_chip::{name}")),
+            Name::new(chip_name(page)),
             ChildOf(at.strip),
         ))
         .observe(on_chip_click)
         .id();
+    spawn_chip_content(commands, chip, style, page);
+    chip
+}
 
-    // An icon if the page has one, else its label as text.
-    //
-    // The label branch is not a nicety: a chip's own `Node` is
-    // `flex_basis: 0` with no width, so **a chip with no child measures zero
-    // and is invisible**. Before this existed, a page that set `PageLabel` and
-    // no `PageIcon` — which `Page`'s required-components chain makes the
-    // default, since `PageLabel` is required and `PageIcon` is deliberately
-    // opt-in — got a chip that was correct in every respect except being
-    // drawable. The strip's own tests did not catch it because each asserts on
-    // `PageChip` identity, ordering or border radius, and all of those are
-    // right on a zero-width chip.
+/// What a chip shows: an icon if the page has one, else its label as text.
+///
+/// The label branch is not a nicety: a chip's own `Node` is
+/// `flex_basis: 0` with no width, so **a chip with no child measures zero
+/// and is invisible**. Before this existed, a page that set `PageLabel` and
+/// no `PageIcon` — which `Page`'s required-components chain makes the
+/// default, since `PageLabel` is required and `PageIcon` is deliberately
+/// opt-in — got a chip that was correct in every respect except being
+/// drawable. The strip's own tests did not catch it because each asserts on
+/// `PageChip` identity, ordering or border radius, and all of those are
+/// right on a zero-width chip.
+fn spawn_chip_content(
+    commands: &mut Commands,
+    chip: Entity,
+    style: &PageStripStyle,
+    page: &Candidate,
+) {
     if let Some(icon) = page.icon {
         commands.spawn((
             UiSvg(icon.0.clone()),
@@ -333,6 +414,9 @@ fn spawn_chip(commands: &mut Commands, at: Placement, style: &PageStripStyle, pa
             ChildOf(chip),
         ));
     } else {
+        let name = page
+            .label
+            .map_or_else(|| page.id.as_str().to_owned(), |label| label.0.to_owned());
         commands.spawn((
             Text::new(name),
             TextFont {
@@ -356,13 +440,17 @@ fn spawn_chip(commands: &mut Commands, at: Placement, style: &PageStripStyle, pa
 /// page and a pane, and [`ActivePage`] decides what that means.
 fn on_chip_click(
     mut click: On<PointerClick>,
-    chips: Query<&PageChip>,
+    chips: Query<(&PageChip, &ChildOf)>,
+    strips: Query<&PageStrip>,
     mut panes: Query<&mut ActivePage>,
 ) {
-    let Ok(chip) = chips.get(click.entity) else {
+    let Ok((chip, parent)) = chips.get(click.entity) else {
         return;
     };
-    if let Ok(mut active) = panes.get_mut(chip.pane)
+    let Ok(strip) = strips.get(parent.parent()) else {
+        return;
+    };
+    if let Ok(mut active) = panes.get_mut(strip.0)
         && !active.is(chip.page.as_str())
     {
         active.set(chip.page.clone());
@@ -382,7 +470,7 @@ fn on_chip_click(
 /// read. The colour is still resolved here — the marker is state, not paint.
 pub(crate) fn repaint_chips(
     palette: Option<Res<ColorPalette>>,
-    strips: Query<(&PageStripStyle, Option<&Children>), With<PageStrip>>,
+    strips: Query<(&PageStrip, &PageStripStyle, Option<&Children>)>,
     panes: Query<&ActivePage>,
     mut chips: Query<(
         Entity,
@@ -401,7 +489,7 @@ pub(crate) fn repaint_chips(
     // choice the divider's hover tint makes.
     let Some(palette) = palette else { return };
 
-    for (style, strip_children) in &strips {
+    for (strip, style, strip_children) in &strips {
         let Some(strip_children) = strip_children else {
             continue;
         };
@@ -412,7 +500,7 @@ pub(crate) fn repaint_chips(
                 continue;
             };
             let selected = panes
-                .get(chip.pane)
+                .get(strip.0)
                 .is_ok_and(|active| active.is(chip.page.as_str()));
             let hovered = hovered.get();
 
@@ -865,6 +953,84 @@ mod tests {
 
         let after: Vec<Entity> = app.world().get::<Children>(strip).unwrap().iter().collect();
         assert_eq!(before, after, "chips must not churn");
+    }
+
+    fn chips_of(app: &App, strip: Entity) -> Vec<Entity> {
+        app.world().get::<Children>(strip).unwrap().iter().collect()
+    }
+
+    #[test]
+    fn a_relabelled_page_updates_its_chip_in_place() {
+        let (mut app, pane, strip) = app_labelled(&[("a", "Alpha"), ("b", "Beta")]);
+        let before = chips_of(&app, strip);
+
+        let page = app
+            .world_mut()
+            .query_filtered::<(Entity, &PageId), With<Page>>()
+            .iter(app.world())
+            .find(|(_, id)| id.as_str() == "a")
+            .map(|(e, _)| e)
+            .unwrap();
+        app.world_mut()
+            .entity_mut(page)
+            .insert(PageLabel("Renamed"));
+        app.update();
+
+        assert_eq!(chip_texts(&mut app, strip), ["Renamed", "Beta"]);
+        assert_eq!(before, chips_of(&app, strip), "the chips themselves stay");
+        let _ = pane;
+    }
+
+    #[test]
+    fn a_page_moved_into_the_pane_gains_a_chip_and_keeps_the_rest() {
+        let (mut app, pane, strip) = app_with(&[("a", 10), ("c", 30)]);
+        let before = chips_of(&app, strip);
+
+        let elsewhere = app.world_mut().spawn(ActivePage::none()).id();
+        let wanderer = app
+            .world_mut()
+            .spawn((Page, PageId::from("b"), PageOrder(20), ChildOf(elsewhere)))
+            .id();
+        app.update();
+        assert_eq!(chip_ids(&mut app, strip), ["a", "c"]);
+
+        app.world_mut().entity_mut(wanderer).insert(ChildOf(pane));
+        app.update();
+
+        assert_eq!(chip_ids(&mut app, strip), ["a", "b", "c"]);
+        let after = chips_of(&app, strip);
+        assert_eq!(after[0], before[0], "existing chips are kept");
+        assert_eq!(after[2], before[1]);
+    }
+
+    #[test]
+    fn reordering_pages_reorders_the_same_chips() {
+        let (mut app, _, strip) = app_with(&[("a", 10), ("b", 20)]);
+        let before = chips_of(&app, strip);
+
+        let a = app
+            .world_mut()
+            .query_filtered::<(Entity, &PageId), With<Page>>()
+            .iter(app.world())
+            .find(|(_, id)| id.as_str() == "a")
+            .map(|(e, _)| e)
+            .unwrap();
+        app.world_mut().entity_mut(a).insert(PageOrder(30));
+        app.update();
+
+        assert_eq!(chip_ids(&mut app, strip), ["b", "a"]);
+        let after = chips_of(&app, strip);
+        assert_eq!(after, vec![before[1], before[0]], "same chips, new order");
+    }
+
+    #[test]
+    fn a_pane_lists_the_strips_charting_it() {
+        let (app, pane, strip) = app_with(&[("a", 10)]);
+        assert_eq!(
+            app.world().get::<PageStrips>(pane).unwrap().0,
+            vec![strip],
+            "the relationship target is kept by Bevy"
+        );
     }
 
     #[test]

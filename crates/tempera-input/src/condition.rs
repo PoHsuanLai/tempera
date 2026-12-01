@@ -147,7 +147,8 @@ pub fn passes(world: &mut World, entity: Entity) -> bool {
 /// Absent means zero. Most commands never need this — it matters only where
 /// several genuinely-applicable handlers share a chord, and the order between
 /// them is a real product decision rather than an accident of registration.
-#[derive(Component, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Default)]
+#[derive(Component, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Default, Reflect)]
+#[reflect(Component, Default)]
 pub struct Priority(pub i32);
 
 #[cfg(test)]

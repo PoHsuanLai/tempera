@@ -86,7 +86,8 @@ pub trait Command: 'static {
 ///
 /// Immutable: the registry is keyed by it, so changing the id in place would
 /// strand the entry. Re-insert a new `CommandId` instead (the hooks re-run).
-#[derive(Component, Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Component, Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Reflect)]
+#[reflect(Component)]
 #[component(immutable, on_add = register_command, on_remove = unregister_command)]
 pub struct CommandId(pub String);
 
@@ -100,7 +101,8 @@ impl CommandId {
 ///
 /// Owned rather than `&'static str` so it can be localized or built at
 /// runtime.
-#[derive(Component, Clone, Debug)]
+#[derive(Component, Clone, Debug, Reflect)]
+#[reflect(Component)]
 pub struct CommandLabel(pub Cow<'static, str>);
 
 impl CommandLabel {
@@ -115,7 +117,8 @@ impl CommandLabel {
 
 /// Marker for every command entity, so the palette can query them without
 /// naming any other component.
-#[derive(Component, Default)]
+#[derive(Component, Default, Reflect)]
+#[reflect(Component, Default)]
 pub struct CommandMarker;
 
 // ── binding ──────────────────────────────────────────────────────────────
@@ -124,14 +127,16 @@ pub struct CommandMarker;
 ///
 /// A command without one is still perfectly usable — it just has to be fired
 /// by id, which is what palette-only entries do.
-#[derive(Component, Clone, Debug)]
+#[derive(Component, Clone, Debug, Reflect)]
+#[reflect(Component)]
 pub struct Keybind(pub Chord);
 
 /// The scope this command's binding belongs to, for persistence grouping.
 ///
 /// Scopes exist *only* so the keybind file and the settings UI can group
 /// related bindings. They do not gate dispatch — that is [`When`]'s job.
-#[derive(Component, Clone, Debug)]
+#[derive(Component, Clone, Debug, Reflect)]
+#[reflect(Component, Default)]
 pub struct BindScope(pub Cow<'static, str>);
 
 impl Default for BindScope {
@@ -149,15 +154,19 @@ impl Default for BindScope {
 /// recorded, and release will not fire. That is not an error path — it is how
 /// a command says "the preconditions I could only check while acting were not
 /// met", which is exactly the case a [`When`] condition cannot express.
-#[derive(Component, Clone)]
-pub struct OnPress(pub Arc<dyn Fn(&mut World) -> Option<HeldPayload> + Send + Sync>);
+#[derive(Component, Clone, Reflect)]
+#[reflect(from_reflect = false)]
+pub struct OnPress(
+    #[reflect(ignore)] pub Arc<dyn Fn(&mut World) -> Option<HeldPayload> + Send + Sync>,
+);
 
 /// What runs when a held command's chord is released.
 ///
 /// Receives the payload its own [`OnPress`] produced. Absent for ordinary
 /// fire-and-forget commands.
-#[derive(Component, Clone)]
-pub struct OnRelease(pub Arc<dyn Fn(&mut World, HeldPayload) + Send + Sync>);
+#[derive(Component, Clone, Reflect)]
+#[reflect(from_reflect = false)]
+pub struct OnRelease(#[reflect(ignore)] pub Arc<dyn Fn(&mut World, HeldPayload) + Send + Sync>);
 
 /// Opaque payload handed from a press to its matching release.
 ///
@@ -220,7 +229,8 @@ pub fn on_release<T: Send + Sync + 'static>(
 /// silently picks whichever the query happens to yield first — which for
 /// extension-supplied ids means an extension can shadow a built-in and nobody
 /// finds out.
-#[derive(Resource, Default, Debug)]
+#[derive(Resource, Default, Debug, Reflect)]
+#[reflect(Resource, Default)]
 pub struct CommandRegistry {
     by_id: HashMap<String, Entity>,
 }

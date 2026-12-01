@@ -16,14 +16,16 @@ use serde::{Deserialize, Serialize};
 /// Exists so "everything the dock owns" is one query. Without it, tearing down
 /// a tree means knowing the closed set of node kinds, which stops being true
 /// the moment a `Tabs` variant lands.
-#[derive(Component, Debug, Clone, Copy, Default)]
+#[derive(Component, Debug, Clone, Copy, Default, Reflect)]
+#[reflect(Component, Default)]
 pub struct DockNode;
 
 /// Marker on the single root of a dock tree.
 ///
 /// Also the natural parent for modal overlays: it is the one node guaranteed
 /// to span the window and to outlive every layout change.
-#[derive(Component, Debug, Clone, Copy, Default)]
+#[derive(Component, Debug, Clone, Copy, Default, Reflect)]
+#[reflect(Component, Default)]
 pub struct DockRoot;
 
 /// A leaf of the tree — the **pane frame**.
@@ -36,14 +38,16 @@ pub struct DockRoot;
 ///
 /// The frame is `position: relative` with `overflow: clip`, so an application
 /// can anchor an absolutely-positioned overlay to any pane.
-#[derive(Component, Debug, Clone, Copy, Default)]
+#[derive(Component, Debug, Clone, Copy, Default, Reflect)]
+#[reflect(Component, Default)]
 pub struct Pane;
 
 /// A branch of the tree.
 ///
 /// Its `Children` alternate content nodes with the [`Divider`]s the builder
 /// inserts between them: `[node, divider, node, divider, node]`.
-#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Reflect)]
+#[reflect(Component)]
 pub struct Split {
     /// Which way this split divides its children.
     pub axis: Axis,
@@ -58,7 +62,11 @@ pub struct Split {
 /// This is also the persistence key, which is why an unrecognised id is
 /// survivable: a saved layout naming a pane the running build no longer
 /// declares drops that pane rather than failing the load.
-#[derive(Component, Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[derive(
+    Component, Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, Reflect,
+)]
+#[reflect(Component)]
+#[component(immutable)]
 pub struct PaneId(pub String);
 
 impl PaneId {
@@ -88,7 +96,8 @@ impl<T: Into<String>> From<T> for PaneId {
 /// band is a pane whose neighbour cannot absorb the difference, which is the
 /// asymmetry that forces a second resize path to exist. A flex pane is bounded
 /// by its neighbour; that is the whole mechanism.
-#[derive(Component, Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Component, Debug, Clone, Copy, PartialEq, Serialize, Deserialize, Reflect)]
+#[reflect(Component, Default)]
 pub enum PaneSize {
     /// A flex weight, relative to siblings in the same split.
     Flex(f32),
@@ -120,7 +129,8 @@ impl PaneSize {
 ///
 /// An absent component rather than an `Option` field: optional behaviour is
 /// modelled by not being there.
-#[derive(Component, Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Component, Debug, Clone, Copy, PartialEq, Serialize, Deserialize, Reflect)]
+#[reflect(Component)]
 pub struct PaneMinSize(pub f32);
 
 /// Whether a node takes part in layout.
@@ -135,7 +145,10 @@ pub struct PaneMinSize(pub f32);
 ///
 /// [`PaneSize`] is untouched by hiding, so unhiding restores the size the user
 /// last dragged to.
-#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[derive(
+    Component, Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, Reflect,
+)]
+#[reflect(Component, Default)]
 pub enum PaneVisibility {
     /// Takes part in layout.
     #[default]
@@ -160,11 +173,12 @@ impl PaneVisibility {
 /// its index among its parent's children and takes the neighbours on either
 /// side, so reordering children — which is what a future drag-to-rearrange
 /// does — needs no divider bookkeeping at all.
-#[derive(Component, Debug, Clone, Copy, Default)]
+#[derive(Component, Debug, Clone, Copy, Default, Reflect)]
+#[reflect(Component, Default)]
 pub struct Divider;
 
 /// Which way a [`Split`] divides its children.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Reflect)]
 pub enum Axis {
     /// Children sit left-to-right; dividers drag horizontally.
     Row,
