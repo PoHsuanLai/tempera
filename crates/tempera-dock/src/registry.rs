@@ -18,8 +18,12 @@ use crate::node::{Pane, PaneId};
 /// always works. This keeps the poll O(1) instead of O(panes) per panel per
 /// frame, and gives the lookup one obvious name.
 ///
-/// Rebuilt whenever the tree changes structurally.
-#[derive(Resource, Debug, Clone, Default)]
+/// Maintained by observers on [`PaneId`]: a pane is indexed when it gains an
+/// id and dropped when it loses it or is despawned, so it is correct however a
+/// pane came to exist (the dock's build, or a host spawning one itself), and
+/// nothing rebuilds it wholesale.
+#[derive(Resource, Debug, Clone, Default, Reflect)]
+#[reflect(Resource, Default)]
 pub struct PaneRegistry {
     by_id: HashMap<String, Entity>,
 }
@@ -50,12 +54,38 @@ impl PaneRegistry {
         self.by_id.iter().map(|(id, e)| (id.as_str(), *e))
     }
 
-    pub(crate) fn clear(&mut self) {
-        self.by_id.clear();
-    }
-
     pub(crate) fn insert(&mut self, id: &PaneId, entity: Entity) {
         self.by_id.insert(id.0.clone(), entity);
+    }
+
+    /// Drop `id`, but only if `entity` is the one registered under it, so a
+    /// retired pane cannot evict its replacement.
+    pub(crate) fn remove_if_owner(&mut self, id: &PaneId, entity: Entity) {
+        if self.by_id.get(&id.0) == Some(&entity) {
+            self.by_id.remove(&id.0);
+        }
+    }
+}
+
+/// `On<Add<PaneId>>`: index the pane.
+pub(crate) fn register_pane(
+    add: On<Add<PaneId>>,
+    ids: Query<&PaneId>,
+    mut registry: ResMut<PaneRegistry>,
+) {
+    if let Ok(id) = ids.get(add.entity) {
+        registry.insert(id, add.entity);
+    }
+}
+
+/// `On<Remove<PaneId>>`: drop the pane.
+pub(crate) fn unregister_pane(
+    remove: On<Remove<PaneId>>,
+    ids: Query<&PaneId>,
+    mut registry: ResMut<PaneRegistry>,
+) {
+    if let Ok(id) = ids.get(remove.entity) {
+        registry.remove_if_owner(id, remove.entity);
     }
 }
 
@@ -126,12 +156,29 @@ mod tests {
     }
 
     #[test]
-    fn clearing_drops_every_entry() {
+    fn a_retired_pane_does_not_evict_its_replacement() {
         let mut registry = PaneRegistry::default();
-        registry.insert(&PaneId::from("a"), Entity::from_raw_u32(1).unwrap());
-        registry.insert(&PaneId::from("b"), Entity::from_raw_u32(2).unwrap());
-        registry.clear();
+        let old = Entity::from_raw_u32(1).unwrap();
+        let new = Entity::from_raw_u32(2).unwrap();
+        registry.insert(&PaneId::from("a"), new);
+        registry.remove_if_owner(&PaneId::from("a"), old);
+        assert_eq!(registry.get("a"), Some(new));
+        registry.remove_if_owner(&PaneId::from("a"), new);
         assert!(registry.is_empty());
+    }
+
+    #[test]
+    fn the_observers_follow_a_pane_id_through_its_life() {
+        let mut world = World::new();
+        world.init_resource::<PaneRegistry>();
+        world.add_observer(register_pane);
+        world.add_observer(unregister_pane);
+
+        let pane = world.spawn((Pane, PaneId::from("a"))).id();
+        assert_eq!(world.resource::<PaneRegistry>().get("a"), Some(pane));
+
+        world.entity_mut(pane).despawn();
+        assert!(world.resource::<PaneRegistry>().is_empty());
     }
 
     #[test]

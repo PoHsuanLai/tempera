@@ -2,7 +2,7 @@
 
 use bevy::prelude::*;
 
-use crate::build::{DockBuildSet, RebuildRequested, build_dock};
+use crate::build::{DockBuildSet, build_dock};
 use crate::page::apply_active_page;
 use crate::registry::PaneRegistry;
 use crate::resize::DividerStyle;
@@ -33,9 +33,11 @@ impl Plugin for TemperaDockPlugin {
         // No page state is initialized here: `ActivePage` lives on whichever
         // pane holds pages, so an app with none pays nothing.
         app.init_resource::<PaneRegistry>()
-            .init_resource::<crate::boundary::Boundaries>()
-            .init_resource::<RebuildRequested>()
-            .init_resource::<DividerStyle>();
+            .init_resource::<DividerStyle>()
+            // Registry upkeep follows `PaneId`, so a pane is findable the
+            // moment it exists, however it was spawned.
+            .add_observer(crate::registry::register_pane)
+            .add_observer(crate::registry::unregister_pane);
 
         // A host that inserts its own layout wins; this is only so the dock is
         // never in a state with no tree at all.

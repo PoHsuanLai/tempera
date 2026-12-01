@@ -117,7 +117,7 @@ pub use node::{
 pub use page::{ActivePage, Page, PageIcon, PageId, PageLabel, PageOrder, page_is_active};
 pub use page_strip::{PageChip, PageStrip, PageStripStyle};
 pub use plugin::TemperaDockPlugin;
-pub use boundary::{Boundaries, declare_pane_boundaries};
+pub use boundary::{Boundaries, PaneBoundary, declare_pane_boundaries};
 pub use registry::{PaneRegistry, pane_exists};
 pub use resize::{DividerStyle, redistribute_flex};
 pub use section::{
