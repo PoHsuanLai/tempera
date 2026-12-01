@@ -16,7 +16,9 @@ default = []
 widgets = ["dep:tempera"]
 
 [dependencies]
-bevy = { workspace = true, features = ["bevy_log", "bevy_window"] }
+# `bevy_input_focus` + `bevy_text` so dispatch can tell when a text field has
+# keyboard focus (`InputFocus` + `EditableText`).
+bevy = { workspace = true, features = ["bevy_log", "bevy_window", "bevy_input_focus", "bevy_text"] }
 serde.workspace = true
 tracing.workspace = true
 tempera = { workspace = true, optional = true }

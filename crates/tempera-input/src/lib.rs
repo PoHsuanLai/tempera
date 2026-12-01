@@ -68,7 +68,7 @@ pub use command::{
     on_press_held, on_release,
 };
 pub use condition::{Priority, When};
-pub use dispatch::{HeldClaims, dispatch_commands, drain_held_claims};
+pub use dispatch::{DispatchWhileTyping, FiresWhileTyping, HeldClaims, dispatch_commands, drain_held_claims};
 pub use persist::{SavedKeybinds, ScopeOverrides};
 pub use plugin::TemperaInputPlugin;
 

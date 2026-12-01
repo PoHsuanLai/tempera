@@ -36,6 +36,9 @@ use bevy::input::ButtonInput;
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 
+use bevy::input_focus::InputFocus;
+use bevy::text::EditableText;
+
 use crate::chord::Chord;
 use crate::command::{CommandId, HeldPayload, Keybind, OnPress, OnRelease};
 use crate::condition::{Priority, When};
@@ -57,6 +60,21 @@ impl ChordKeys {
     /// Every key of the chord is currently held.
     fn all_held(&self, keys: &ButtonInput<KeyCode>) -> bool {
         !self.0.is_empty() && self.0.iter().all(|k| keys.pressed(*k))
+    }
+
+    /// Ctrl, Cmd (Super) or Alt is part of the chord, so it cannot be text.
+    fn has_command_modifier(&self) -> bool {
+        self.0.iter().any(|k| {
+            matches!(
+                k,
+                KeyCode::ControlLeft
+                    | KeyCode::ControlRight
+                    | KeyCode::SuperLeft
+                    | KeyCode::SuperRight
+                    | KeyCode::AltLeft
+                    | KeyCode::AltRight
+            )
+        })
     }
 
     /// The chord just became fully held — every key down, and the last one
@@ -102,6 +120,17 @@ impl HeldClaims {
     }
 }
 
+/// While a text field has keyboard focus, dispatch bare-key and Shift-only
+/// chords anyway when this is `true`.
+///
+/// Default `false`. See [`dispatch_commands`].
+#[derive(Resource, Default, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DispatchWhileTyping(pub bool);
+
+/// Opt one command in to firing while a text field has focus.
+#[derive(Component, Default, Clone, Copy, Debug)]
+pub struct FiresWhileTyping;
+
 /// A command that might fire, gathered before any handler runs.
 struct Candidate {
     entity: Entity,
@@ -114,6 +143,16 @@ struct Candidate {
 ///
 /// Exclusive because handlers take `&mut World`: they are arbitrary
 /// application code that writes messages, mutates resources, and spawns.
+///
+/// # Typing
+///
+/// While [`InputFocus`] points at a text-editing entity (one with Bevy's
+/// [`EditableText`], which `TextInput` requires), a bare-key or Shift-only
+/// chord is *typing*, not a shortcut, and does not dispatch. Chords with
+/// Ctrl, Cmd (Super) or Alt still dispatch, as in an editor app. Override it
+/// globally with the [`DispatchWhileTyping`] resource, or per command with
+/// [`FiresWhileTyping`] (for example `Escape`). Releases are never suppressed:
+/// a claimed press always gets its release.
 pub fn dispatch_commands(world: &mut World) {
     settle_releases(world);
     run_presses(world);
@@ -189,6 +228,21 @@ fn run_presses(world: &mut World) {
     }
 }
 
+/// Whether a text field has focus and the policy does not allow shortcuts
+/// through.
+fn typing_blocks_shortcuts(world: &World) -> bool {
+    if world
+        .get_resource::<DispatchWhileTyping>()
+        .is_some_and(|d| d.0)
+    {
+        return false;
+    }
+    world
+        .get_resource::<InputFocus>()
+        .and_then(InputFocus::get)
+        .is_some_and(|e| world.get::<EditableText>(e).is_some())
+}
+
 fn collect_candidates(world: &mut World) -> Vec<Candidate> {
     let Some(keys) = world.get_resource::<ButtonInput<KeyCode>>() else {
         return Vec::new();
@@ -196,10 +250,21 @@ fn collect_candidates(world: &mut World) -> Vec<Candidate> {
     // Cloned so the world is free for condition evaluation below.
     let keys = keys.clone();
 
-    let mut q = world.query::<(Entity, &Keybind, Option<&Priority>, Option<&OnRelease>)>();
+    let typing = typing_blocks_shortcuts(world);
+
+    let mut q = world.query::<(
+        Entity,
+        &Keybind,
+        Option<&Priority>,
+        Option<&OnRelease>,
+        Has<FiresWhileTyping>,
+    )>();
     q.iter(world)
-        .filter_map(|(entity, bind, priority, release)| {
+        .filter_map(|(entity, bind, priority, release, opted_in)| {
             let chord = ChordKeys::of(&bind.0);
+            if typing && !opted_in && !chord.has_command_modifier() {
+                return None;
+            }
             chord.just_completed(&keys).then(|| Candidate {
                 entity,
                 chord,
@@ -623,5 +688,112 @@ mod tests {
             vec!["note-on", "note-off:60"],
             "exactly one release"
         );
+    }
+
+    // ---- typing in a text field -------------------------------------------
+
+    use bevy::input_focus::InputFocus;
+    use bevy::text::EditableText;
+
+    fn focus_text_input(app: &mut App) -> Entity {
+        let field = app.world_mut().spawn(EditableText::default()).id();
+        app.world_mut()
+            .insert_resource(InputFocus::from_entity(field));
+        field
+    }
+
+    #[test]
+    fn a_bare_key_command_does_not_fire_while_typing() {
+        let mut app = test_app();
+        app.spawn_command(cmd_bundle::<Split>("split", key(KeyCode::KeyS)));
+        focus_text_input(&mut app);
+
+        press(&mut app, KeyCode::KeyS);
+        frame(&mut app);
+
+        assert!(
+            app.world().resource::<Log>().0.is_empty(),
+            "typing an `s` must not run the `s` command"
+        );
+    }
+
+    #[test]
+    fn a_shift_only_chord_does_not_fire_while_typing() {
+        // Shift+S types a capital S.
+        let mut app = test_app();
+        app.spawn_command(cmd_bundle::<Split>("split", Chord::Shift(KeyCode::KeyS)));
+        focus_text_input(&mut app);
+
+        press(&mut app, KeyCode::ShiftLeft);
+        press(&mut app, KeyCode::KeyS);
+        frame(&mut app);
+
+        assert!(app.world().resource::<Log>().0.is_empty());
+    }
+
+    #[test]
+    fn a_cmd_chord_fires_while_typing() {
+        let mut app = test_app();
+        app.spawn_command(cmd_bundle::<Split>("save", cmd(KeyCode::KeyS)));
+        focus_text_input(&mut app);
+
+        for k in cmd(KeyCode::KeyS).keys() {
+            press(&mut app, k);
+        }
+        frame(&mut app);
+
+        assert_eq!(app.world().resource::<Log>().0, vec!["save"]);
+    }
+
+    #[test]
+    fn with_no_text_focus_both_fire() {
+        let mut app = test_app();
+        app.spawn_command(cmd_bundle::<Split>("split", key(KeyCode::KeyS)));
+        app.spawn_command(cmd_bundle::<DeleteTrack>("save", cmd(KeyCode::KeyW)));
+        // Focus on something that is not a text field.
+        let button = app.world_mut().spawn_empty().id();
+        app.world_mut()
+            .insert_resource(InputFocus::from_entity(button));
+
+        press(&mut app, KeyCode::KeyS);
+        for k in cmd(KeyCode::KeyW).keys() {
+            press(&mut app, k);
+        }
+        frame(&mut app);
+
+        let mut log = app.world().resource::<Log>().0.clone();
+        log.sort();
+        assert_eq!(log, vec!["save", "split"]);
+    }
+
+    #[test]
+    fn dispatch_while_typing_overrides_the_default() {
+        let mut app = test_app();
+        app.spawn_command(cmd_bundle::<Split>("split", key(KeyCode::KeyS)));
+        focus_text_input(&mut app);
+        app.insert_resource(DispatchWhileTyping(true));
+
+        press(&mut app, KeyCode::KeyS);
+        frame(&mut app);
+
+        assert_eq!(app.world().resource::<Log>().0, vec!["split"]);
+    }
+
+    #[test]
+    fn a_command_can_opt_in_to_firing_while_typing() {
+        // Escape should still close the palette from inside its search field.
+        let mut app = test_app();
+        app.spawn_command(crate::command::cmd::<Split>((
+            CommandLabel::new("close"),
+            Keybind(key(KeyCode::Escape)),
+            FiresWhileTyping,
+            on_press(|w: &mut World| log(w, "close")),
+        )));
+        focus_text_input(&mut app);
+
+        press(&mut app, KeyCode::Escape);
+        frame(&mut app);
+
+        assert_eq!(app.world().resource::<Log>().0, vec!["close"]);
     }
 }
