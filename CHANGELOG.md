@@ -1,5 +1,86 @@
 # Changelog
 
+## Unreleased: widgets propose, the app decides (B1)
+
+### Migration notes
+
+tempera's widgets no longer apply their own changes. A click, drag, pick or
+keystroke emits a proposal (`ValueChange<T>`, or `TabsChangeRequested` for
+tabs) and leaves the widget's state alone; the app decides. tempera registers
+no self-update observer globally any more.
+
+**To keep the old behaviour, add `TemperaSelfUpdatePlugin`** (it is not part of
+`TemperaPlugins`). **Or handle `ValueChange` yourself**, for example to confirm
+a change or keep the value in your own model:
+
+```rust
+use tempera::{TemperaPlugins, TemperaSelfUpdatePlugin};
+
+// everything updates itself, as before
+App::new()
+    .add_plugins((TemperaPlugins, TemperaSelfUpdatePlugin));
+
+// or per widget kind
+use tempera::self_update::{checkbox_self_update, slider_self_update};
+app.add_observer(checkbox_self_update).add_observer(slider_self_update);
+
+// or decide yourself
+commands.entity(checkbox).observe(|on: On<ValueChange<bool>>, mut commands: Commands| {
+    if on.value {
+        commands.entity(on.source).insert(Checked);
+    } else {
+        commands.entity(on.source).remove::<Checked>();
+    }
+});
+```
+
+The observers, also re-exported from `tempera::self_update`: `checkbox_self_update`
+(checkbox, switch, multiple toggle group; Bevy's), `radio_self_update` (single
+toggle group; Bevy's), `slider_self_update` (tempera's, see below),
+`number_field_self_update`, `select_self_update`, `tabs_self_update`.
+
+Do not register Bevy's own `bevy::ui_widgets::slider_self_update` next to a
+number field: it inserts `SliderValue` on any entity named by a
+`ValueChange<f32>`. tempera's `slider_self_update` only acts on sliders.
+
+### Removed
+
+- The globally registered `checkbox_self_update` (and the internal
+  `CheckboxBehaviorPlugin`), `slider_self_update`, `radio_group_self_update`
+  and tabs' `trigger_on_activate`. Without an opt-in observer, `Checked`,
+  `SliderValue`, `TabsActive` and the number field and select values never
+  change on user input.
+- `tempera::button::Selected` (and the `prelude` one). Use `bevy::ui::Selected`,
+  which `tempera::button` now re-exports under the same name; it is a unit
+  marker with the same meaning.
+- `tempera::select::ValueChange` (with its `label` field) and
+  `tempera::number_field::NumberFieldValueChange`.
+
+### Changed
+
+- Number field: emits Bevy's `ValueChange<f32>`. Steppers send
+  `is_final = true`; typing sends `is_final = false` per edit that parses to a
+  new value, then `true` on Enter or when the text loses focus. Proposed values
+  are clamped to `NumberFieldRange`. The field no longer writes or clamps
+  `NumberFieldValue` itself. The text buffer shows what was typed; a malformed
+  buffer, and the end of a committed edit, roll it back to the committed
+  value's text.
+- Select: emits `ValueChange<String>` carrying the option id (the label is no
+  longer in the event; look it up in `SelectOptions`). `SelectValue` is no
+  longer written on a pick. The display text now follows `SelectValue`, so
+  writing it from the app updates the label too.
+- Tabs: `TabsChangeRequested { tabs, index }` is the proposal. `TabsChanged` is
+  emitted only by `tabs_self_update`, after it applies the change. Tabs are
+  rebuilt on `TabList` in B2.
+- `tempera::select::ValueChange`, `tempera::number_field::ValueChange`, and the
+  slider, checkbox, switch and toggle group ones are now all
+  `bevy::ui_widgets::ValueChange<T>`, so the `prelude` name clash is gone.
+
+### Added
+
+- `TemperaSelfUpdatePlugin`, `tempera::self_update`, `number_field_self_update`,
+  `select_self_update`, `tabs_self_update`, `TabsChangeRequested`.
+
 ## Unreleased: plugin layout (A2)
 
 ### Migration notes
