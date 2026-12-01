@@ -93,6 +93,10 @@ tempera-theme = { path = "crates/tempera-theme" }
 # could name one `Vec`, and it dragged the whole widget library along.
 tempera-input = { path = "crates/tempera-input" }
 
+# The layout tree, resize, drag, persistence. Behaviour only; `tempera`'s
+# optional `dock` feature paints it.
+tempera-dock = { path = "crates/tempera-dock" }
+
 # Bevy is unusable in pure debug. Optimize third-party deps even in dev so an
 # example stays runnable; workspace crates stay unoptimized for fast
 # incremental builds.

@@ -5,6 +5,5 @@
 
 mod drag_persist;
 mod end_to_end;
-mod section_containment;
 mod strip_axis;
 mod tree_geometry;

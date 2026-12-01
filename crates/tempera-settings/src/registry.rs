@@ -9,6 +9,9 @@
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
+use bevy::ui_widgets::SelectedTab;
+
+use crate::node::{SettingsSidebar, SidebarEntry};
 use crate::tab::{TabBody, TabId};
 
 /// Convenience access to tab bodies for content that parents itself in.
@@ -55,4 +58,66 @@ impl TabBodies<'_, '_> {
 /// every system with the same early return.
 pub fn tab_exists(id: &'static str) -> impl Fn(Query<&TabId, With<TabBody>>) -> bool + Clone {
     move |bodies| bodies.iter().any(|body_id| body_id.as_str() == id)
+}
+
+/// Reading and choosing a dialog's selected tab by id.
+///
+/// The selection itself is Bevy's [`SelectedTab`] on the dialog's
+/// [`SettingsSidebar`]; this maps it to and from [`TabId`]s, which is what a
+/// session save round-trips.
+///
+/// ```ignore
+/// fn restore(mut commands: Commands, tabs: SettingsTabs, dialog: Single<Entity, With<SettingsDialog>>) {
+///     tabs.select(&mut commands, *dialog, "audio"); // an unknown id is ignored
+/// }
+/// ```
+#[derive(SystemParam)]
+pub struct SettingsTabs<'w, 's> {
+    children: Query<'w, 's, &'static Children>,
+    sidebars: Query<'w, 's, &'static SelectedTab, With<SettingsSidebar>>,
+    entries: Query<'w, 's, (Entity, &'static SidebarEntry)>,
+}
+
+impl SettingsTabs<'_, '_> {
+    fn sidebar_of(&self, dialog: Entity) -> Option<Entity> {
+        self.children
+            .iter_descendants(dialog)
+            .find(|e| self.sidebars.contains(*e))
+    }
+
+    /// The id of the tab `dialog` is showing, if one is selected.
+    pub fn selected(&self, dialog: Entity) -> Option<&TabId> {
+        let selected = self.sidebars.get(self.sidebar_of(dialog)?).ok()?.0?;
+        self.entries.get(selected).ok().map(|(_, entry)| &entry.0)
+    }
+
+    /// Whether `id` is the tab `dialog` is showing.
+    pub fn is_selected(&self, dialog: Entity, id: &str) -> bool {
+        self.selected(dialog).is_some_and(|s| s.as_str() == id)
+    }
+
+    /// Select the tab `id` in `dialog`. Returns whether such a tab exists.
+    ///
+    /// An id nothing claims is ignorable, not an error: a saved session naming
+    /// a tab this build no longer ships must not break the dialog (the same
+    /// doctrine as an unknown `PaneId` or saved keybind).
+    ///
+    /// This writes `SelectedTab` directly, as the host's own decision; it does
+    /// not go through the sidebar's proposal event.
+    pub fn select(&self, commands: &mut Commands, dialog: Entity, id: &str) -> bool {
+        let Some(sidebar) = self.sidebar_of(dialog) else {
+            return false;
+        };
+        let Some(entry) = self.children.get(sidebar).ok().and_then(|kids| {
+            kids.iter().find(|kid| {
+                self.entries
+                    .get(*kid)
+                    .is_ok_and(|(_, entry)| entry.0.as_str() == id)
+            })
+        }) else {
+            return false;
+        };
+        commands.entity(sidebar).insert(SelectedTab(Some(entry)));
+        true
+    }
 }

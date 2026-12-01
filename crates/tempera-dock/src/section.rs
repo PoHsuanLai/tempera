@@ -72,7 +72,6 @@
 //! deletes both.
 
 use bevy::prelude::*;
-use tempera_theme::{ColorPalette, ControlSize, Metrics, Step, StyledNode};
 
 /// One section of a stacked panel. Spawn as a child of the pane it belongs to.
 ///
@@ -124,7 +123,7 @@ pub struct SectionOrder(pub i32);
 /// any node that should hold a column of cards.
 #[derive(Component, Debug, Clone, Copy, Default, Reflect)]
 #[reflect(Component, Default)]
-#[require(Node, SectionStyle)]
+#[require(Node)]
 pub struct SectionStack;
 
 /// Marker on the card frame the stack spawns for a section, carrying the id it
@@ -148,9 +147,19 @@ pub struct SectionFrame(pub SectionId);
 pub struct SectionBody(pub SectionId);
 
 /// Marker on a row. The stack owns these; a section never gets one.
-#[derive(Component, Debug, Clone, Copy, Reflect)]
-#[reflect(Component)]
+#[derive(Component, Debug, Clone, Copy, Default, Reflect)]
+#[reflect(Component, Default)]
+#[require(RowHeight)]
 pub struct SectionRow;
+
+/// Height of a [`RowHeight::Control`] row before any styled layer resolves it,
+/// in logical pixels. A fallback, not a token: it keeps the containment
+/// guarantee (a declared height) true with no theme in sight.
+pub const CONTROL_ROW_HEIGHT: f32 = 24.0;
+
+/// Width of a labelled row's label column before any styled layer resolves it,
+/// in logical pixels.
+pub const LABEL_COLUMN_WIDTH: f32 = 88.0;
 
 /// Marker on the clipped cell a section's content lives in. The stack owns
 /// these too.
@@ -158,39 +167,19 @@ pub struct SectionRow;
 #[reflect(Component)]
 pub struct SectionCell;
 
-/// Per-stack geometry. On the stack rather than in a resource, so an inspector
-/// and a browser can size their rows differently.
-#[derive(Component, Debug, Clone, Copy, Reflect)]
+/// The label of a labelled row, spawned by [`add_row`]. Unstyled: a host
+/// that wants colour gives it one (`tempera`'s `dock` feature does).
+#[derive(Component, Debug, Clone, Copy, Default, Reflect)]
 #[reflect(Component, Default)]
-pub struct SectionStyle {
-    /// Width reserved for the label column of a labelled row.
-    pub label_width: f32,
-    /// Height of a [`RowHeight::Control`] row's control.
-    #[reflect(ignore)]
-    pub control: ControlSize,
-    /// Gap between rows.
-    #[reflect(ignore)]
-    pub row_gap: Step,
-    /// Padding inside a card body.
-    #[reflect(ignore)]
-    pub body_padding: Step,
-}
+pub struct SectionRowLabel;
 
-impl Default for SectionStyle {
-    fn default() -> Self {
-        Self {
-            label_width: 88.0,
-            control: ControlSize::Sm,
-            row_gap: Step::new(1),
-            body_padding: Step::new(2),
-        }
-    }
-}
-
-/// How tall a row is.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+/// How tall a row is. A component on the row, so a styled layer can resolve a
+/// [`RowHeight::Control`] row's height from its own tokens.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default, Reflect)]
+#[reflect(Component, Default)]
 pub enum RowHeight {
-    /// A declared height from the theme's control sizes.
+    /// A declared height ([`CONTROL_ROW_HEIGHT`] until a styled layer resolves
+    /// it from its control sizes).
     ///
     /// The row cannot be grown by what goes in it, so the rows below never
     /// shift. This is the containment guarantee, and it is the default.
@@ -247,19 +236,12 @@ impl Row {
 /// The row and its cell are not returned and cannot be reached from what is:
 /// that is what stops a section altering the panel's geometry. Whatever the
 /// caller spawns under the returned entity is its own business.
-pub fn add_row(
-    commands: &mut Commands,
-    metrics: &Metrics,
-    palette: &ColorPalette,
-    style: &SectionStyle,
-    body: Entity,
-    row: Row,
-) -> Entity {
+pub fn add_row(commands: &mut Commands, body: Entity, row: Row) -> Entity {
     let row_node = match row.height {
         // Declared: cannot be grown from inside. See the module docs.
         RowHeight::Control => Node {
             width: Val::Percent(100.0),
-            height: Val::Px(metrics.control(style.control).get()),
+            height: Val::Px(CONTROL_ROW_HEIGHT),
             align_items: AlignItems::Center,
             ..default()
         },
@@ -270,14 +252,16 @@ pub fn add_row(
         },
     };
 
-    let row_entity = commands.spawn((SectionRow, row_node, ChildOf(body))).id();
+    let row_entity = commands
+        .spawn((SectionRow, row.height, row_node, ChildOf(body)))
+        .id();
 
     if let Some(label) = row.label {
         commands.spawn((
+            SectionRowLabel,
             Text::new(label),
-            TextColor(palette.muted_foreground),
             Node {
-                width: Val::Px(style.label_width),
+                width: Val::Px(LABEL_COLUMN_WIDTH),
                 ..default()
             },
             bevy::picking::Pickable::IGNORE,
@@ -321,13 +305,7 @@ pub fn add_row(
 pub(crate) fn sections_need_reconcile(
     stacks: Query<(), With<SectionStack>>,
     gated: Query<(), (With<Section>, With<tempera_input::When>)>,
-    changed_stacks: Query<
-        (),
-        (
-            With<SectionStack>,
-            Or<(Changed<Children>, Changed<SectionStyle>)>,
-        ),
-    >,
+    changed_stacks: Query<(), (With<SectionStack>, Changed<Children>)>,
     changed_sections: Query<
         (),
         (
@@ -356,13 +334,12 @@ pub(crate) fn sections_need_reconcile(
 /// [`sections_need_reconcile`] so a dock with no gated sections is not
 /// serialized every frame.
 pub(crate) fn reconcile_sections(world: &mut World) {
-    let stacks: Vec<(Entity, SectionStyle)> = world
-        .query_filtered::<(Entity, &SectionStyle), With<SectionStack>>()
+    let stacks: Vec<Entity> = world
+        .query_filtered::<Entity, With<SectionStack>>()
         .iter(world)
-        .map(|(e, s)| (e, *s))
         .collect();
 
-    for (stack, _style) in stacks {
+    for stack in stacks {
         let declared: Vec<Entity> = world
             .get::<Children>(stack)
             .map(|kids| kids.iter().collect())
@@ -410,10 +387,6 @@ pub(crate) fn reconcile_sections(world: &mut World) {
 
 /// One card: a heading and an empty body for its owner to fill.
 fn spawn_frame(world: &mut World, stack: Entity, id: SectionId) {
-    let style = world
-        .get::<SectionStyle>(stack)
-        .copied()
-        .unwrap_or_default();
     let label = world
         .query_filtered::<(&SectionId, &SectionLabel), With<Section>>()
         .iter(world)
@@ -444,9 +417,6 @@ fn spawn_frame(world: &mut World, stack: Entity, id: SectionId) {
 
     world.spawn((
         SectionBody(id),
-        StyledNode::new()
-            .padding_x(style.body_padding)
-            .row_gap(style.row_gap),
         Node {
             width: Val::Percent(100.0),
             flex_direction: FlexDirection::Column,

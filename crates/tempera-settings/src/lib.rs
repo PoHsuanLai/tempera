@@ -45,6 +45,25 @@
 //! *ignorable* rather than wrong — the same doctrine `tempera-input`
 //! applies to a saved keybind naming a command that no longer exists.
 //!
+//! # Tabs are Bevy's `TabList`
+//!
+//! The sidebar is a vertical [`TabList`](bevy::ui_widgets::TabList) and each
+//! [`SidebarEntry`] a [`Tab`](bevy::ui_widgets::Tab), so clicks, Enter/Space,
+//! Up/Down/Home/End, roving focus and accessibility roles are Bevy's. The
+//! selection is Bevy's [`SelectedTab`](bevy::ui_widgets::SelectedTab) on the
+//! [`SettingsSidebar`]; read or set it by [`TabId`] with [`SettingsTabs`].
+//!
+//! A user action makes the sidebar *propose* a change
+//! (`ValueChange<Option<Entity>>`). A settings dialog is an app-shell
+//! composition meant to work out of the box, so this plugin applies the
+//! proposal itself: it attaches `tablist_self_update` to **its own sidebar
+//! entity** (never globally: the global observer would stamp every `TabList` in
+//! the app). Insert [`SettingsSelfUpdate`]`(false)` before the dialog builds to
+//! decide yourself, for example to confirm unsaved changes first.
+//!
+//! Entries carry `AutoDirectionalNavigation`; the arrow-key binding is the
+//! host's (`tempera::directional`), and a `Tab` keeps its own list's axis.
+//!
 //! # What it refuses
 //!
 //! | not here | because |
@@ -76,8 +95,9 @@ pub mod tab;
 pub use build::{SettingsBuildSet, SettingsCloseIcon, SettingsStyle, SettingsTitle, ordered_tabs};
 pub use layout::SettingsLayout;
 pub use node::{
-    SettingsBody, SettingsContentRow, SettingsDialog, SettingsOpen, SettingsSidebar, SidebarEntry,
+    SettingsBody, SettingsContentRow, SettingsDialog, SettingsOpen, SettingsSelfUpdate,
+    SettingsSidebar, SidebarEntry,
 };
 pub use plugin::TemperaSettingsPlugin;
-pub use registry::{TabBodies, tab_exists};
-pub use tab::{ActiveTab, SettingsTab, TabBody, TabIcon, TabId, TabLabel, TabOrder};
+pub use registry::{SettingsTabs, TabBodies, tab_exists};
+pub use tab::{SettingsTab, TabBody, TabIcon, TabId, TabLabel, TabOrder};

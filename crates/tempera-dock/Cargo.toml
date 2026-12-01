@@ -16,17 +16,11 @@ bevy_resvg = "3.0"
 # picking event. `bevy_ui` brings `Node`/`ComputedNode`, which is the whole
 # substrate. No `bevy_ui_render` — the dock builds a node tree and never draws
 # it itself, so a headless test can exercise every system in this crate.
-bevy = { workspace = true, features = ["bevy_ui", "bevy_picking", "bevy_log"] }
+# `bevy_input_focus` so a page-strip chip is focusable (`TabIndex`) and takes
+# part in directional navigation.
+bevy = { workspace = true, features = ["bevy_ui", "bevy_picking", "bevy_log", "bevy_input_focus"] }
 serde.workspace = true
 tracing.workspace = true
-# Design tokens only. The dock paints one thing — the divider's hover tint —
-# and takes the color from tempera's palette rather than asking the host for a
-# theme trait to implement.
-#
-# This said "tokens only" while depending on the whole widget library, because
-# the tokens were not separately depend-able. They are now: one import, one
-# `ColorPalette`, and no widget compiled to reach it.
-tempera-theme.workspace = true
 # Gating. A section declares `When` — the same condition a command uses to
 # decide whether it applies, and a menu row to decide whether it shows. One
 # vocabulary, so a host writes a predicate once.

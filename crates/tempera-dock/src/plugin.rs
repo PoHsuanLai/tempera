@@ -2,10 +2,10 @@
 
 use bevy::prelude::*;
 
-use crate::build::{DockBuildSet, build_dock};
+use crate::build::{DockBuildSet, DockChipSet, build_dock};
 use crate::page::apply_active_page;
 use crate::registry::PaneRegistry;
-use crate::resize::DividerStyle;
+use crate::resize::DividerThickness;
 use crate::tree::{DockLayout, DockTree};
 use crate::visibility::apply_visibility;
 
@@ -44,7 +44,7 @@ impl Plugin for TemperaDockPlugin {
             .register_type::<crate::node::Axis>()
             .register_type::<DockLayout>()
             .register_type::<DockTree>()
-            .register_type::<DividerStyle>()
+            .register_type::<DividerThickness>()
             .register_type::<PaneRegistry>()
             .register_type::<crate::boundary::PaneBoundary>()
             .register_type::<crate::page::Page>()
@@ -56,7 +56,7 @@ impl Plugin for TemperaDockPlugin {
             .register_type::<crate::page_strip::PageStrip>()
             .register_type::<crate::page_strip::PageStrips>()
             .register_type::<crate::page_strip::PageChip>()
-            .register_type::<crate::page_strip::PageStripStyle>()
+            .register_type::<crate::page_strip::PageStripLayout>()
             .register_type::<crate::section::Section>()
             .register_type::<crate::section::SectionId>()
             .register_type::<crate::section::SectionLabel>()
@@ -66,9 +66,10 @@ impl Plugin for TemperaDockPlugin {
             .register_type::<crate::section::SectionBody>()
             .register_type::<crate::section::SectionRow>()
             .register_type::<crate::section::SectionCell>()
-            .register_type::<crate::section::SectionStyle>()
+            .register_type::<crate::section::SectionRowLabel>()
+            .register_type::<crate::section::RowHeight>()
             .init_resource::<PaneRegistry>()
-            .init_resource::<DividerStyle>()
+            .init_resource::<DividerThickness>()
             // Registry upkeep follows `PaneId`, so a pane is findable the
             // moment it exists, however it was spawned.
             .add_observer(crate::registry::register_pane)
@@ -117,15 +118,17 @@ impl Plugin for TemperaDockPlugin {
             )
             // Chips after the build, so a strip spawned into a pane on the
             // same frame finds that pane's children already parented; and
-            // reconcile before repaint, so a new chip is painted on the frame
-            // it appears rather than one frame later.
+            // the selection mirrored after the reconcile, so a new chip is
+            // marked on the frame it appears rather than one frame later.
             .add_systems(
                 Update,
                 (
                     crate::page_strip::reconcile_chips,
-                    crate::page_strip::repaint_chips,
+                    crate::page_strip::sync_chip_selection
+                        .run_if(crate::page_strip::chip_selection_stale),
                 )
                     .chain()
+                    .in_set(DockChipSet)
                     .after(DockBuildSet),
             );
     }

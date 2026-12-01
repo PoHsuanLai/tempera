@@ -5,6 +5,8 @@
 
 mod button_alignment;
 mod context_menu_placement;
+#[cfg(feature = "dock")]
+mod dock_section_containment;
 mod layout_containment;
 mod menu_repaint;
 mod palette_repaints;

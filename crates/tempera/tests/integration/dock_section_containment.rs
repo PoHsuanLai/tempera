@@ -29,8 +29,9 @@ use bevy::ui::{
     ComputedUiRenderTargetInfo, ComputedUiTargetCamera, UiGlobalTransform, UiScale,
     ui_layout_system,
 };
-use tempera_dock::section::{Row, SectionCell, SectionRow, SectionStyle, add_row};
-use tempera_theme::{ColorPalette, Metrics, ThemePlugin};
+use tempera::dock::TemperaDockStylePlugin;
+use tempera::theme::ThemePlugin;
+use tempera_dock::section::{Row, SectionCell, SectionRow, add_row};
 
 /// An app that runs a real layout pass, with no renderer.
 ///
@@ -46,6 +47,8 @@ fn layout_app() -> App {
         PostUpdate,
     ));
     app.add_plugins(ThemePlugin);
+    // Resolves row height and the label column from the theme, as an app would.
+    app.add_plugins(TemperaDockStylePlugin);
     app.init_resource::<UiScale>();
     app.init_resource::<UiSurface>();
     app.init_resource::<bevy::text::RemSize>();
@@ -111,13 +114,12 @@ fn body_with_rows(app: &mut App, rows: &[Row], hostile_at: Option<usize>) -> (En
         })
         .id();
 
-    let mut state: bevy::ecs::system::SystemState<(Commands, Metrics, Res<ColorPalette>)> =
+    let mut state: bevy::ecs::system::SystemState<Commands> =
         bevy::ecs::system::SystemState::new(app.world_mut());
     let cells: Vec<Entity> = {
-        let (mut commands, metrics, palette) = state.get(app.world()).expect("theme present");
-        let style = SectionStyle::default();
+        let mut commands = state.get(app.world()).unwrap();
         rows.iter()
-            .map(|row| add_row(&mut commands, &metrics, &palette, &style, body, *row))
+            .map(|row| add_row(&mut commands, body, *row))
             .collect()
     };
     state.apply(app.world_mut());
@@ -280,18 +282,11 @@ fn a_growing_row_is_sized_by_its_content() {
         })
         .id();
 
-    let mut state: bevy::ecs::system::SystemState<(Commands, Metrics, Res<ColorPalette>)> =
+    let mut state: bevy::ecs::system::SystemState<Commands> =
         bevy::ecs::system::SystemState::new(app.world_mut());
     let cell = {
-        let (mut commands, metrics, palette) = state.get(app.world()).expect("theme present");
-        add_row(
-            &mut commands,
-            &metrics,
-            &palette,
-            &SectionStyle::default(),
-            body,
-            Row::full_width().grows(),
-        )
+        let mut commands = state.get(app.world()).unwrap();
+        add_row(&mut commands, body, Row::full_width().grows())
     };
     state.apply(app.world_mut());
 
@@ -327,18 +322,11 @@ fn a_growing_row_still_clips_sideways() {
         })
         .id();
 
-    let mut state: bevy::ecs::system::SystemState<(Commands, Metrics, Res<ColorPalette>)> =
+    let mut state: bevy::ecs::system::SystemState<Commands> =
         bevy::ecs::system::SystemState::new(app.world_mut());
     let cell = {
-        let (mut commands, metrics, palette) = state.get(app.world()).expect("theme present");
-        add_row(
-            &mut commands,
-            &metrics,
-            &palette,
-            &SectionStyle::default(),
-            body,
-            Row::full_width().grows(),
-        )
+        let mut commands = state.get(app.world()).unwrap();
+        add_row(&mut commands, body, Row::full_width().grows())
     };
     state.apply(app.world_mut());
 

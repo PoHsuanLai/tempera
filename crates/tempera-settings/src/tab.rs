@@ -35,7 +35,8 @@ pub struct SettingsTab;
 /// `PageId`: an extension can mint one at runtime.
 ///
 /// This is also what a session save round-trips, which is why an
-/// unrecognised id is *ignorable* — see [`ActiveTab::resolve`].
+/// unrecognised id is *ignorable*: [`SettingsTabs::select`](crate::SettingsTabs::select)
+/// does nothing for an id no tab declares.
 #[derive(Component, Debug, Clone, Default, PartialEq, Eq, Hash, PartialOrd, Ord, Reflect)]
 #[reflect(Component, Default)]
 #[component(immutable)]
@@ -94,64 +95,6 @@ pub struct TabIcon(pub Handle<SvgAsset>);
 #[reflect(Component, Default)]
 pub struct TabBody;
 
-/// Which tab is showing. Lives on the dialog root.
-///
-/// On the dialog rather than in a resource, so two settings dialogs — a
-/// main one and a per-project one, say — do not share a selection. The same
-/// reasoning that put `ActivePage` on the pane rather than in a global.
-///
-/// `None` shows no tab at all, which is the honest state before a host has
-/// chosen or when no tabs are declared yet.
-#[derive(Component, Debug, Clone, Default, PartialEq, Eq, Reflect)]
-#[reflect(Component, Default)]
-pub struct ActiveTab(pub Option<TabId>);
-
-impl ActiveTab {
-    /// Start with `id` showing.
-    pub fn at(id: impl Into<TabId>) -> Self {
-        Self(Some(id.into()))
-    }
-
-    /// Show nothing.
-    pub fn none() -> Self {
-        Self(None)
-    }
-
-    /// Whether `id` is the active tab.
-    pub fn is(&self, id: &str) -> bool {
-        self.0.as_ref().is_some_and(|a| a.as_str() == id)
-    }
-
-    /// Switch to `id`.
-    pub fn set(&mut self, id: impl Into<TabId>) {
-        self.0 = Some(id.into());
-    }
-
-    /// The active id, if any.
-    pub fn id(&self) -> Option<&str> {
-        self.0.as_ref().map(TabId::as_str)
-    }
-
-    /// The active id if `available` contains it, else the first of
-    /// `available`.
-    ///
-    /// The tolerance a restored session needs: a save naming a tab this
-    /// build no longer ships must not leave the dialog blank. Same doctrine
-    /// as an unknown `PaneId` or an unknown saved keybind — an id nothing
-    /// claims is ignorable, not an error.
-    ///
-    /// `available` is expected in sidebar order, so the fallback is the
-    /// first tab rather than an arbitrary one.
-    pub fn resolve<'a>(&self, available: &[&'a str]) -> Option<&'a str> {
-        if let Some(active) = self.id()
-            && let Some(found) = available.iter().find(|id| **id == active)
-        {
-            return Some(found);
-        }
-        available.first().copied()
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -168,34 +111,5 @@ mod tests {
             world.get::<TabIcon>(tab).is_none(),
             "an icon has no sensible default and must stay opt-in"
         );
-    }
-
-    #[test]
-    fn active_tab_matches_by_id() {
-        let active = ActiveTab::at("audio");
-        assert!(active.is("audio"));
-        assert!(!active.is("general"));
-        assert!(!ActiveTab::none().is("audio"));
-        assert_eq!(active.id(), Some("audio"));
-    }
-
-    #[test]
-    fn resolve_falls_back_to_the_first_tab() {
-        // A session naming a tab this build dropped must not blank the
-        // dialog.
-        let saved = ActiveTab::at("retired");
-        assert_eq!(saved.resolve(&["general", "audio"]), Some("general"));
-    }
-
-    #[test]
-    fn resolve_keeps_a_tab_that_still_exists() {
-        let saved = ActiveTab::at("audio");
-        assert_eq!(saved.resolve(&["general", "audio"]), Some("audio"));
-    }
-
-    #[test]
-    fn resolve_of_nothing_is_nothing() {
-        assert_eq!(ActiveTab::at("anything").resolve(&[]), None);
-        assert_eq!(ActiveTab::none().resolve(&[]), None);
     }
 }

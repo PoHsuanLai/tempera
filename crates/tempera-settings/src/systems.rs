@@ -4,10 +4,16 @@ use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 use tempera::theme::ColorPalette;
 
-use crate::node::{SettingsDialog, SettingsOpen, SettingsSidebar, SidebarEntry};
-use crate::tab::{ActiveTab, TabBody, TabId};
+use bevy::ui_widgets::SelectedTab;
 
-/// Show the active tab's body and hide the rest.
+use crate::node::{SettingsDialog, SettingsOpen, SettingsSidebar, SidebarEntry};
+use crate::tab::{TabBody, TabId};
+
+/// Show the selected tab's body and hide the rest.
+///
+/// The selection is the [`SelectedTab`] on the dialog's sidebar, resolved to a
+/// [`TabId`] through the selected entry's [`SidebarEntry`]. A stale or missing
+/// selection shows nothing, as Bevy treats it as no selection.
 ///
 /// **Mutates `node.display` in place.** The implementation this replaces
 /// inserted a whole new `Node` per tab, which silently clobbered any layout
@@ -18,131 +24,115 @@ use crate::tab::{ActiveTab, TabBody, TabId};
 /// zero, or the scroll extent of the visible one is computed against the
 /// sum of all of them.
 ///
-/// Watches `Changed<Children>` alongside `Changed<ActiveTab>` so a body
-/// spawned *after* the dialog settled still gets hidden — `Added<Children>`
-/// fires only on a container's first child ever.
-pub(crate) fn apply_active_tab(
-    dialogs: Query<
-        (&ActiveTab, &Children),
-        (
-            With<SettingsDialog>,
-            Or<(Changed<ActiveTab>, Changed<Children>)>,
-        ),
-    >,
-    all_dialogs: Query<(&ActiveTab, &Children), With<SettingsDialog>>,
-    added_bodies: Query<(), Added<TabBody>>,
+/// Runs when a selection moved, a sidebar gained or lost entries, or a body
+/// appeared (a body spawned after the dialog settled must still be hidden).
+pub(crate) fn show_selected_body(
+    sidebars: Query<(Entity, &SelectedTab), With<SettingsSidebar>>,
+    entries: Query<&SidebarEntry>,
+    parents: Query<&ChildOf>,
+    dialogs: Query<(), With<SettingsDialog>>,
     children: Query<&Children>,
     mut bodies: Query<(&TabId, &mut Node), With<TabBody>>,
 ) {
-    let mut apply = |active: &ActiveTab, root: &Children| {
-        // Bodies are grandchildren of the dialog root, not children, so the
-        // walk is a small descent rather than a direct lookup.
-        let mut stack: Vec<Entity> = root.iter().collect();
-        while let Some(entity) = stack.pop() {
-            if let Ok((id, mut node)) = bodies.get_mut(entity) {
-                let want = if active.is(id.as_str()) {
-                    Display::Flex
-                } else {
-                    Display::None
-                };
-                if node.display != want {
-                    node.display = want;
-                }
+    for (sidebar, selection) in &sidebars {
+        let selected: Option<&TabId> = selection
+            .0
+            .and_then(|entry| entries.get(entry).ok())
+            .map(|entry| &entry.0);
+        let Some(dialog) = parents
+            .iter_ancestors(sidebar)
+            .find(|e| dialogs.contains(*e))
+        else {
+            continue;
+        };
+        for entity in children.iter_descendants(dialog) {
+            let Ok((id, mut node)) = bodies.get_mut(entity) else {
                 continue;
+            };
+            let want = if selected == Some(id) {
+                Display::Flex
+            } else {
+                Display::None
+            };
+            if node.display != want {
+                node.display = want;
             }
-            if let Ok(kids) = children.get(entity) {
-                stack.extend(kids.iter());
-            }
-        }
-    };
-
-    for (active, root) in &dialogs {
-        apply(active, root);
-    }
-    // A body added deeper in the tree does not mark the *root's* `Children`
-    // as changed, so the query above can miss it entirely.
-    if !added_bodies.is_empty() {
-        for (active, root) in &all_dialogs {
-            apply(active, root);
         }
     }
 }
 
-/// Paint the active sidebar entry and dim the rest.
+/// Run condition for [`show_selected_body`].
+pub(crate) fn bodies_need_sync(
+    moved: Query<
+        (),
+        (
+            With<SettingsSidebar>,
+            Or<(Changed<SelectedTab>, Changed<Children>)>,
+        ),
+    >,
+    added: Query<(), Added<TabBody>>,
+) -> bool {
+    !moved.is_empty() || !added.is_empty()
+}
+
+/// Paint the sidebar entries: the selected one in the accent, a hovered one
+/// muted, the rest clear, with the label following.
+///
+/// Reads the selection straight from the entry's parent sidebar
+/// ([`SelectedTab`]) rather than Bevy's derived `Selected` marker, which is
+/// written in `PostUpdate` and would lag a click by a frame. Compares before
+/// writing.
 pub(crate) fn repaint_sidebar(
     palette: Res<ColorPalette>,
-    dialogs: Query<(&ActiveTab, &Children), With<SettingsDialog>>,
-    changed: Query<(), (With<SettingsDialog>, Changed<ActiveTab>)>,
-    added: Query<(), Added<SidebarEntry>>,
-    children: Query<&Children>,
-    mut entries: Query<(&SidebarEntry, &Hovered, &mut BackgroundColor)>,
+    sidebars: Query<(&SelectedTab, &Children), With<SettingsSidebar>>,
+    mut entries: Query<(&Hovered, &mut BackgroundColor, Option<&Children>), With<SidebarEntry>>,
     mut texts: Query<&mut TextColor>,
 ) {
-    // The palette test is not optional bookkeeping. A theme swap makes every
-    // entry stale at once, and that is not a fact about any entity — so it
-    // cannot appear in `changed` or `added`, and without it the sidebar keeps
-    // the old theme's accent until the user happens to click a different tab.
-    if changed.is_empty() && added.is_empty() && !palette.is_changed() {
-        return;
-    }
-
-    for (active, root) in &dialogs {
-        let mut stack: Vec<Entity> = root.iter().collect();
-        while let Some(entity) = stack.pop() {
-            if let Ok((entry, hovered, mut bg)) = entries.get_mut(entity) {
-                let selected = active.is(entry.0.as_str());
-                let hovered = hovered.get();
-                bg.0 = match (selected, hovered) {
-                    (true, _) => palette.accent,
-                    (false, true) => palette.muted,
-                    (false, false) => Color::NONE,
-                };
-                let fg = if selected {
-                    palette.accent_foreground
-                } else {
-                    palette.muted_foreground
-                };
-                if let Ok(kids) = children.get(entity) {
-                    for kid in kids.iter() {
-                        if let Ok(mut color) = texts.get_mut(kid) {
-                            color.0 = fg;
-                        }
-                    }
-                }
+    for (selection, kids) in &sidebars {
+        for entry in kids.iter() {
+            let Ok((hovered, mut bg, entry_children)) = entries.get_mut(entry) else {
                 continue;
+            };
+            let selected = selection.0 == Some(entry);
+            let want_bg = match (selected, hovered.get()) {
+                (true, _) => palette.accent,
+                (false, true) => palette.muted,
+                (false, false) => Color::NONE,
+            };
+            if bg.0 != want_bg {
+                bg.0 = want_bg;
             }
-            if let Ok(kids) = children.get(entity) {
-                stack.extend(kids.iter());
+            let fg = if selected {
+                palette.accent_foreground
+            } else {
+                palette.muted_foreground
+            };
+            for kid in entry_children.into_iter().flat_map(|c| c.iter()) {
+                if let Ok(mut color) = texts.get_mut(kid)
+                    && color.0 != fg
+                {
+                    color.0 = fg;
+                }
             }
         }
     }
 }
 
-/// Repaint a sidebar entry the pointer moved over.
-///
-/// Split from [`repaint_sidebar`] because hover changes far more often than
-/// the active tab, and this one needs no tree walk.
-pub(crate) fn repaint_sidebar_hover(
+/// Run condition for [`repaint_sidebar`]: the theme moved, a selection moved,
+/// an entry appeared, or a pointer entered or left one. Scoped to sidebar
+/// entries so a hover elsewhere repaints nothing.
+pub(crate) fn sidebar_needs_repaint(
     palette: Res<ColorPalette>,
-    mut entries: Query<(&SidebarEntry, &Hovered, &mut BackgroundColor, &ChildOf), Changed<Hovered>>,
-    parents: Query<&ChildOf>,
-    dialogs: Query<&ActiveTab, With<SettingsDialog>>,
-) {
-    for (entry, hovered, mut bg, child_of) in &mut entries {
-        // Find this entry's dialog so a hover cannot un-paint the selection.
-        let active = std::iter::once(child_of.parent())
-            .chain(parents.iter_ancestors(child_of.parent()))
-            .find_map(|e| dialogs.get(e).ok());
-        let selected = active.is_some_and(|a| a.is(entry.0.as_str()));
-        if selected {
-            continue;
-        }
-        bg.0 = if !hovered.get() {
-            Color::NONE
-        } else {
-            palette.muted
-        };
-    }
+    selection: Query<(), (With<SettingsSidebar>, Changed<SelectedTab>)>,
+    entries: Query<
+        (),
+        (
+            With<SidebarEntry>,
+            Or<(Added<SidebarEntry>, Changed<Hovered>)>,
+        ),
+    >,
+) -> bool {
+    palette.is_changed() || !selection.is_empty() || !entries.is_empty()
 }
 
 /// Mirror [`SettingsOpen`] onto the dialog root's `Visibility`.

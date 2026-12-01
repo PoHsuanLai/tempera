@@ -5295,6 +5295,8 @@ version = "0.2.0"
 dependencies = [
  "bevy",
  "bevy_resvg",
+ "tempera-dock",
+ "tempera-input",
  "tempera-theme",
  "tempera-widgets",
 ]
@@ -5308,7 +5310,6 @@ dependencies = [
  "ron",
  "serde",
  "tempera-input",
- "tempera-theme",
  "tracing",
 ]
 
@@ -5317,10 +5318,8 @@ name = "tempera-input"
 version = "0.2.0"
 dependencies = [
  "bevy",
- "bevy_resvg",
  "serde",
  "serde_json",
- "tempera",
  "tracing",
 ]
 

@@ -58,10 +58,6 @@ pub struct TemperaInputPlugin;
 
 impl Plugin for TemperaInputPlugin {
     fn build(&self, app: &mut App) {
-        #[cfg(feature = "widgets")]
-        if !app.is_plugin_added::<crate::widgets::TemperaInputWidgetsPlugin>() {
-            app.add_plugins(crate::widgets::TemperaInputWidgetsPlugin);
-        }
         app.register_type::<crate::chord::Chord>()
             .register_type::<crate::command::CommandId>()
             .register_type::<crate::command::CommandLabel>()

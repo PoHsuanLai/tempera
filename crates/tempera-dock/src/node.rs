@@ -169,12 +169,16 @@ impl PaneVisibility {
 /// Inserted by the builder, never authored by a host: a split with `n` content
 /// children has exactly `n - 1` dividers, interleaved.
 ///
+/// It carries [`Hovered`](bevy::picking::hover::Hovered), which is all a
+/// styled layer needs to tint it; the dock itself never paints.
+///
 /// It deliberately carries no reference to the nodes it separates. Resize reads
 /// its index among its parent's children and takes the neighbours on either
 /// side, so reordering children — which is what a future drag-to-rearrange
 /// does — needs no divider bookkeeping at all.
 #[derive(Component, Debug, Clone, Copy, Default, Reflect)]
 #[reflect(Component, Default)]
+#[require(bevy::picking::hover::Hovered)]
 pub struct Divider;
 
 /// Which way a [`Split`] divides its children.

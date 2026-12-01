@@ -14,9 +14,9 @@ workspace = true
 bevy_resvg = "3.0"
 # `bevy_picking` because a sidebar entry is clicked, and click is a picking
 # event. `bevy_ui` brings `Node`/`ComputedNode`/`ScrollPosition`, which is the
-# substrate. No `bevy_ui_render` — like the dock, this crate builds a node tree
+# substrate. `bevy_ui_widgets` for the sidebar's `TabList`/`Tab`. No `bevy_ui_render` — like the dock, this crate builds a node tree
 # and never draws it, so a headless test exercises every system here.
-bevy = { workspace = true, features = ["bevy_ui", "bevy_picking", "bevy_log"] }
+bevy = { workspace = true, features = ["bevy_ui", "bevy_picking", "bevy_log", "bevy_ui_widgets", "bevy_input_focus"] }
 serde.workspace = true
 tracing.workspace = true
 # More than design tokens, unlike the dock: this crate composes tempera's

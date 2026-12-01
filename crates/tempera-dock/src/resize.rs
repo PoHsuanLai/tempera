@@ -6,34 +6,32 @@
 //! resizes against a sibling and another against the window needs two
 //! implementations and cannot be rearranged; this one needs neither.
 
-use bevy::picking::events::{PointerDrag, PointerOut, PointerOver};
+use bevy::picking::events::PointerDrag;
 use bevy::prelude::*;
-use tempera_theme::ColorPalette;
 
 use crate::node::{Axis, Divider, PaneMinSize, PaneSize, Split};
 
-/// Divider thickness and hover tint.
+/// Divider grab width, in logical pixels.
 ///
 /// One resource rather than per-divider components: a dock with two divider
-/// styles is a dock with a design problem, and the seam between panes is
+/// widths is a dock with a design problem, and the seam between panes is
 /// chrome the *shell* owns, not something a pane should be able to restyle.
-#[derive(Resource, Debug, Clone, Reflect)]
+/// Read when the tree is built, so set it before the layout is first inserted
+/// (or change [`DockLayout`](crate::DockLayout) afterwards to rebuild).
+///
+/// The divider's *colour* is not here: the dock marks a divider
+/// [`Hovered`](bevy::picking::hover::Hovered) and leaves painting to a styled
+/// layer (`tempera`'s `dock` feature).
+#[derive(Resource, Debug, Clone, Copy, PartialEq, Reflect)]
 #[reflect(Resource, Default)]
-pub struct DividerStyle {
-    /// Grab width in logical pixels. Wide enough to hit, narrow enough to read
-    /// as a seam rather than a gap.
-    pub thickness: f32,
-    /// Painted while hovered or dragging. `None` leaves dividers invisible,
-    /// which is the right default over a 3D viewport.
-    pub hover: Option<Color>,
-}
+pub struct DividerThickness(
+    /// Wide enough to hit, narrow enough to read as a seam rather than a gap.
+    pub f32,
+);
 
-impl Default for DividerStyle {
+impl Default for DividerThickness {
     fn default() -> Self {
-        Self {
-            thickness: 8.0,
-            hover: None,
-        }
+        Self(8.0)
     }
 }
 
@@ -234,62 +232,6 @@ fn write_fixed(
     }
 }
 
-/// Tint a divider while the pointer is over it.
-pub(crate) fn on_divider_hover(
-    over: On<PointerOver>,
-    style: Res<DividerStyle>,
-    palette: Option<Res<ColorPalette>>,
-    mut dividers: Query<&mut BackgroundColor, With<Divider>>,
-) {
-    let Ok(mut bg) = dividers.get_mut(over.entity) else {
-        return;
-    };
-    if let Some(color) = hover_tint(&style, palette.as_deref()) {
-        bg.0 = color;
-    }
-}
-
-/// Drop the hover tint when the pointer leaves.
-pub(crate) fn on_divider_out(
-    out: On<PointerOut>,
-    mut dividers: Query<&mut BackgroundColor, With<Divider>>,
-) {
-    if let Ok(mut bg) = dividers.get_mut(out.entity) {
-        bg.0 = Color::NONE;
-    }
-}
-
-/// An explicit tint wins; otherwise step the palette's border colour away from
-/// the surface it is drawn on, enough to read as a seam. With no palette at
-/// all the divider stays invisible, which is correct over a viewport the shell
-/// must not paint over.
-///
-/// The surface is `background`: a divider separates panels, and what it has to
-/// stand out against is the shell behind them.
-///
-/// # Why this is not [`tempera_theme::HOVER`]
-///
-/// Every other hover in tempera moves a colour the user can already see, and
-/// answers "is this visibly different from a moment ago" — 0.08 is that
-/// answer, shared by the button, the input, the checkbox, the switch and the
-/// slider.
-///
-/// A divider rests at [`Color::NONE`]. It is not moving a visible colour; it
-/// is *appearing*, and the question is "can this be seen at all against the
-/// panels beside it". Those are different questions, and the second one wants
-/// a bigger number — 0.08 off `border` produces a seam that is technically
-/// present and practically invisible on a hairline 8px wide.
-///
-/// So the divergence is deliberate and stays. It is recorded here because it
-/// looked like one of the four undocumented hover amounts and is not.
-const DIVIDER_TINT: f32 = 0.15;
-
-fn hover_tint(style: &DividerStyle, palette: Option<&ColorPalette>) -> Option<Color> {
-    style
-        .hover
-        .or_else(|| palette.map(|p| ColorPalette::step(p.border, p.background, DIVIDER_TINT)))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -375,19 +317,5 @@ mod tests {
         assert_eq!(clamp_delta(-500.0, 300.0, 300.0, None, None), -300.0);
         assert_eq!(clamp_delta(500.0, 300.0, 300.0, None, None), 300.0);
         assert_eq!(clamp_delta(25.0, 300.0, 300.0, None, None), 25.0);
-    }
-
-    #[test]
-    fn dividers_are_invisible_without_a_palette_or_an_override() {
-        // The dock sits over a 3D viewport in at least one host; painting a
-        // seam it was never told to paint would occlude it.
-        let style = DividerStyle::default();
-        assert_eq!(hover_tint(&style, None), None);
-
-        let style = DividerStyle {
-            hover: Some(Color::WHITE),
-            ..default()
-        };
-        assert_eq!(hover_tint(&style, None), Some(Color::WHITE));
     }
 }

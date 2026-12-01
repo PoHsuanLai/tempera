@@ -79,7 +79,8 @@ fn strip_key_prefix(s: String) -> String {
 }
 
 /// Display-ready shortcut segments (e.g. `["⌘", "S"]`).
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Reflect)]
+#[reflect(Default)]
 pub struct KbdChord(pub Vec<String>);
 
 impl KbdChord {

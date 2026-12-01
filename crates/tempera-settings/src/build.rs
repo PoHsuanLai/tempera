@@ -1,18 +1,18 @@
 //! Building the dialog, and keeping the sidebar in step with the tabs.
 
 use bevy::ecs::system::SystemParam;
-use bevy::picking::events::PointerClick;
-use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
+use bevy::ui_widgets::{TabActivation, TabList, tablist_self_update};
 use bevy_resvg::prelude::SvgAsset;
 use tempera::dialog::{DialogConfig, DialogStyle, spawn_dialog};
 use tempera::theme::{ColorPalette, FontHandle, Typography};
 
 use crate::layout::SettingsLayout;
 use crate::node::{
-    SettingsBody, SettingsContentRow, SettingsDialog, SettingsOpen, SettingsSidebar, SidebarEntry,
+    SettingsBody, SettingsContentRow, SettingsDialog, SettingsOpen, SettingsSelfUpdate,
+    SettingsSidebar, SidebarEntry,
 };
-use crate::tab::{ActiveTab, SettingsTab, TabBody, TabId, TabLabel, TabOrder};
+use crate::tab::{SettingsTab, TabBody, TabId, TabLabel, TabOrder};
 
 /// The build runs here. A host that parents content into a tab body should
 /// order itself `.after` this — though content that polls for its body by
@@ -94,8 +94,9 @@ pub(crate) fn build_settings(
     style: SettingsStyle,
     title: Res<SettingsTitle>,
     close_icon: Res<SettingsCloseIcon>,
+    self_update: Res<SettingsSelfUpdate>,
     tabs: Query<(&TabId, &TabLabel, &TabOrder), With<SettingsTab>>,
-    dialogs: Query<(Entity, &ActiveTab), With<SettingsDialog>>,
+    dialogs: Query<(), With<SettingsDialog>>,
     sidebars: Query<Entity, With<SettingsSidebar>>,
     bodies: Query<(Entity, &TabId), With<TabBody>>,
     entries: Query<(Entity, &SidebarEntry)>,
@@ -110,7 +111,7 @@ pub(crate) fn build_settings(
             // never re-measure. Wait.
             return;
         }
-        spawn_shell(&mut commands, &style, &title, &close_icon);
+        spawn_shell(&mut commands, &style, &title, &close_icon, *self_update);
         return;
     }
 
@@ -170,6 +171,7 @@ fn spawn_shell(
     style: &SettingsStyle,
     title: &SettingsTitle,
     close_icon: &SettingsCloseIcon,
+    self_update: SettingsSelfUpdate,
 ) {
     let layout = &style.layout;
     let mut config = DialogConfig::new()
@@ -182,7 +184,7 @@ fn spawn_shell(
 
     commands
         .entity(parts.root)
-        .insert((SettingsDialog, ActiveTab::none(), SettingsOpen(false)));
+        .insert((SettingsDialog, SettingsOpen(false)));
 
     // `flex_grow` rather than a hand-computed height: the content row takes
     // whatever the title bar leaves, so this crate never has to know how
@@ -201,21 +203,36 @@ fn spawn_shell(
         ))
         .id();
 
-    commands.spawn((
-        SettingsSidebar,
-        Node {
-            width: Val::Px(layout.sidebar_width),
-            height: Val::Percent(100.0),
-            flex_direction: FlexDirection::Column,
-            padding: UiRect::axes(Val::Px(8.0), Val::Px(12.0)),
-            row_gap: Val::Px(2.0),
-            border: UiRect::right(Val::Px(1.0)),
-            ..default()
-        },
-        BorderColor::all(style.palette.border),
-        BackgroundColor(style.palette.background),
-        ChildOf(row),
-    ));
+    let sidebar = commands
+        .spawn((
+            SettingsSidebar,
+            // Bevy's tab list does the behaviour; up/down move focus and, with
+            // `Automatic`, the selection, so the arrow keys *are* the sidebar's
+            // keyboard navigation.
+            TabList {
+                orientation: bevy::ui_widgets::ControlOrientation::Vertical,
+                activation: TabActivation::Automatic,
+            },
+            Node {
+                width: Val::Px(layout.sidebar_width),
+                height: Val::Percent(100.0),
+                flex_direction: FlexDirection::Column,
+                padding: UiRect::axes(Val::Px(8.0), Val::Px(12.0)),
+                row_gap: Val::Px(2.0),
+                border: UiRect::right(Val::Px(1.0)),
+                ..default()
+            },
+            BorderColor::all(style.palette.border),
+            BackgroundColor(style.palette.background),
+            ChildOf(row),
+        ))
+        .id();
+    if self_update.0 {
+        // Scoped to this entity: `ValueChange` targets its `source`, so an
+        // entity observer sees only this list's proposals. The global
+        // `tablist_self_update` would apply every `TabList` in the app.
+        commands.entity(sidebar).observe(tablist_self_update);
+    }
 
     commands.spawn((
         SettingsBody,
@@ -238,7 +255,6 @@ fn spawn_sidebar_entry(
     id: TabId,
     label: String,
 ) {
-    let click_id = id.clone();
     let entry = commands
         .spawn((
             SidebarEntry(id),
@@ -250,28 +266,8 @@ fn spawn_sidebar_entry(
                 ..default()
             },
             BackgroundColor(Color::NONE),
-            Hovered::default(),
             ChildOf(sidebar),
         ))
-        .observe(
-            move |on: On<PointerClick>,
-                  parents: Query<&ChildOf>,
-                  mut dialogs: Query<&mut ActiveTab>| {
-                // Find *this entry's own* dialog among its ancestors. Writing
-                // every `ActiveTab` would move the selection in a second
-                // settings dialog too — the bug putting state on the entity
-                // rather than in a resource exists to prevent.
-                let Some(dialog) = parents
-                    .iter_ancestors(on.event_target())
-                    .find(|e| dialogs.contains(*e))
-                else {
-                    return;
-                };
-                if let Ok(mut active) = dialogs.get_mut(dialog) {
-                    active.set(click_id.clone());
-                }
-            },
-        )
         .id();
 
     commands.spawn((

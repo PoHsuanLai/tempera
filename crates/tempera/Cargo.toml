@@ -14,6 +14,16 @@ description = "Theme-aware UI widgets for bevy_ui — retained-mode, ECS-native"
 [lib]
 name = "tempera"
 
+[features]
+default = []
+# Integration with `tempera-input` (commands, chords, `When`): command-backed
+# tooltip shortcuts and menu registries, `From<Chord> for KbdChord`. Replaces
+# `tempera-input`'s old `widgets` feature, which pointed the wrong way.
+input = ["dep:tempera-input"]
+# Colours and chrome for `tempera-dock`: divider hover tint, page-strip chips,
+# section cards. The dock itself (layout, resize, persistence) stays unstyled.
+dock = ["dep:tempera-dock"]
+
 [dependencies]
 # The design tokens. Re-exported as `tempera::theme`, so a consumer that wants
 # widgets and tokens together keeps writing one path.
@@ -36,6 +46,8 @@ tempera-widgets.workspace = true
 # a feature is for. If tempera ever needs to accept a bitmap, that is a new
 # arm on an icon enum, not a cfg.
 bevy_resvg = "3.0"
+tempera-input = { workspace = true, optional = true }
+tempera-dock = { workspace = true, optional = true }
 bevy = { version = "0.20", default-features = false, features = [
     "bevy_ui",
     "ui_api",
@@ -56,3 +68,7 @@ bevy = { version = "0.20", features = ["default_font"] }
 
 [lints]
 workspace = true
+
+[[example]]
+name = "menu_registry"
+required-features = ["input"]
