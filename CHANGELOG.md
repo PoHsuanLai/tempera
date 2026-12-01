@@ -1,5 +1,67 @@
 # Changelog
 
+## Unreleased: select and dropdown on `MenuButton` + `MenuPopup` (B5)
+
+### The choice
+
+Both are built the Feathers way (`bevy_feathers` `select.rs` / `menu.rs`), per
+the owner's decision: Bevy `MenuButton` + `MenuPopup`, placed by `Popover`
+against the trigger. A select's options are a Bevy `ListBox` of `ListItem`s; a
+dropdown's rows are the shared menu rows. Neither goes through
+`OpenContextMenu` / `MenuRequest` any more; that stays for cursor-anchored
+context menus with submenus.
+
+### What moved
+
+Behaviour is in `tempera_widgets::select` and `tempera_widgets::dropdown` (no
+theme dependency), re-exported from `tempera::select` / `tempera::dropdown_menu`.
+`tempera` keeps the appearance: trigger, popup surface, rows, highlight.
+
+- **Structure.** The root (`Select` / `Dropdown`) wraps a `SelectButton` /
+  `DropdownButton` (a Bevy `MenuButton`) and, while open, a popup (a Bevy
+  `MenuPopup`, `Popover` child of the root, `OverrideClip`, `GlobalZIndex`).
+  Placement is below the control, flipping above at the render target's edge;
+  there is no anchor arithmetic, no `ComputedUiTargetCamera` passing and no
+  window query. The root, not the button, parents the popup, as in Feathers.
+- **Select.** The options are a `ListBox`; the current value is Bevy's `Selected`
+  on its `ListItem`, and the list box's `ActiveDescendant` starts on it, so it
+  opens with the current value highlighted. Arrow keys, Home, End, Enter, Space
+  and click are the list box's. A pick fires `ValueChange<String>` (the option id,
+  from the `OptionId` on the row) on the select; `SelectValue` is untouched
+  unless the app, or `select_self_update`, writes it. The `✓`/space label hack
+  and `on_menu_item_activated` are gone (the selected row shows a trailing check
+  as its own element).
+- **Dropdown.** Opens against its trigger. Activating a row sends
+  `MenuItemActivated` and closes it.
+- **Accessibility.** `SelectButton` is `Role::ComboBox` (`has_popup = ListBox`,
+  `expanded`, `value` = current label); the popup's list box is `ListBox`, rows
+  are `Role::ListBoxOption` with label and `selected`. `DropdownButton` has
+  `has_popup = Menu` and `expanded`.
+- **Dismissal.** Escape, focus loss (Bevy) and a press of any button outside.
+
+### Bevy gaps
+
+- `ListBox` has no type-ahead, so none here.
+- Bevy's `MenuFocusState::Opening` needs rows to be inherited-visible and closes
+  the popup if that is not yet true; the select takes the focus with `AutoFocus`
+  on the list box and `MenuFocusState::Open` instead.
+- `ListBox` does not handle Escape; `tempera_widgets::select` does.
+
+### Migration notes
+
+- `spawn_select` returns the root as before, but the root is now a frame whose
+  child is the button; the display text and chevron are under the button.
+  `Select`, `SelectValue`, `SelectOptions`, `SelectOption`, `select_self_update`
+  are the same names, now defined in `tempera_widgets::select`.
+- `spawn_dropdown` returns the **root** (`Dropdown` with `DropdownItems`), not
+  the button; the button is its child (`DropdownButton`). `DropdownTrigger` is
+  gone. Listen for `MenuItemActivated` as before.
+- `OpenContextMenu` is no longer how a select or dropdown opens; hosts that
+  opened a dropdown by writing a request should activate the `DropdownButton`
+  (`commands.trigger(Activate { entity })`).
+- New: `SelectPopupOpened`, `DropdownPopupOpened`, `OptionId`, `SelectListBox`,
+  `insert_option_behavior`, `select_placements`, `dropdown_placements`.
+
 ## Unreleased: context menu on `Popover`, submenus in `tempera-widgets` (B4)
 
 ### What moved

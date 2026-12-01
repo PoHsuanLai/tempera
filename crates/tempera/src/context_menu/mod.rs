@@ -56,6 +56,7 @@ use bevy::prelude::*;
 mod components;
 mod request;
 mod systems;
+pub(crate) use systems::dress_popup;
 
 pub use components::{
     DestructiveRow, MenuItemLabel, MenuItemMutedText, MenuPopoverSurface, MenuSeparator,

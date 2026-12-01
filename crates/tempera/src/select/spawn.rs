@@ -2,10 +2,9 @@ use bevy::ecs::system::SystemParam;
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 
-use super::components::{
-    Select, SelectChevron, SelectDisplayText, SelectOption, SelectOptions, SelectValue,
-};
+use super::components::{SelectChevron, SelectDisplayText};
 use crate::theme::{ColorPalette, FontHandle, Step, StyledNode, Typography};
+use tempera_widgets::select::{Select, SelectButton, SelectOption, SelectOptions, SelectValue};
 
 #[derive(SystemParam)]
 pub struct SelectStyle<'w> {
@@ -30,6 +29,10 @@ pub fn spawn_select(
         .map(|o| o.label.clone())
         .unwrap_or_default();
 
+    // The root is the frame (fill, border, hover) and the popup's parent, so
+    // `Popover` places the popup against the whole control. The button inside
+    // fills it and is what takes clicks and focus; its sibling the popup must
+    // not be inside a Bevy `Button`, or a press in the popup would toggle it.
     let root = commands
         .spawn((
             Select,
@@ -39,14 +42,11 @@ pub fn spawn_select(
             // `ControlSize::Sm` (28) deliberately — a select trigger sits
             // inside menu rows, not in a form beside inputs, so it takes the
             // denser figure it always had.
-            StyledNode::new().padding_x(Step::new(2)).radius(Step::BASE),
+            StyledNode::new().radius(Step::BASE),
             Node {
                 width: Val::Px(120.0),
                 height: Val::Px(24.0),
                 border: UiRect::all(Val::Px(1.0)),
-                flex_direction: FlexDirection::Row,
-                align_items: AlignItems::Center,
-                justify_content: JustifyContent::SpaceBetween,
                 ..default()
             },
             BackgroundColor(Color::srgba(1.0, 1.0, 1.0, 0.06)),
@@ -57,13 +57,30 @@ pub fn spawn_select(
         ))
         .id();
 
+    let button = commands
+        .spawn((
+            SelectButton,
+            StyledNode::new().padding_x(Step::new(2)),
+            Node {
+                width: Val::Percent(100.0),
+                height: Val::Percent(100.0),
+                flex_direction: FlexDirection::Row,
+                align_items: AlignItems::Center,
+                justify_content: JustifyContent::SpaceBetween,
+                ..default()
+            },
+            Name::new("tempera::select::button"),
+            ChildOf(root),
+        ))
+        .id();
+
     commands.spawn((
         SelectDisplayText,
         Text::new(display_label),
         style.fonts.text_font(style.typography.xs),
         TextColor(style.palette.foreground),
         bevy::picking::Pickable::IGNORE,
-        ChildOf(root),
+        ChildOf(button),
     ));
 
     commands.spawn((
@@ -76,7 +93,7 @@ pub fn spawn_select(
             margin: UiRect::bottom(Val::Px(2.0)),
             ..default()
         },
-        ChildOf(root),
+        ChildOf(button),
     ));
 
     root

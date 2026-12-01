@@ -1,115 +1,139 @@
-use bevy::picking::events::PointerClick;
+use bevy::input_focus::InputFocus;
 use bevy::prelude::*;
-use bevy::ui::{ComputedNode, ComputedUiTargetCamera, UiGlobalTransform};
+use bevy::ui::Selected;
+use bevy::ui_widgets::ActiveDescendant;
+use tempera_widgets::select::{
+    Select, SelectListBox, SelectOptions, SelectPopupOpened, SelectValue, insert_option_behavior,
+};
 
-use super::components::{Select, SelectChevron, SelectDisplayText, SelectOptions, SelectValue};
-use crate::context_menu::{MenuItemActivated, MenuItemSpec, MenuRequest, OpenContextMenu};
-use bevy::ui_widgets::ValueChange;
+use super::components::{SelectChevron, SelectDisplayText};
+use crate::context_menu::{MenuItemLabel, MenuItemMutedText, MenuPopoverSurface};
+use crate::menu_tokens::MenuStyle;
 
-/// On click of a Select trigger, build MenuItemSpecs from its
-/// options and open a context menu popup anchored below the trigger.
-pub(crate) fn open_on_click(
-    on: On<PointerClick>,
-    selects: Query<
-        (
-            Entity,
-            &SelectOptions,
-            &SelectValue,
-            &ComputedNode,
-            &UiGlobalTransform,
-            Option<&ComputedUiTargetCamera>,
-        ),
-        With<Select>,
-    >,
-    mut writer: MessageWriter<OpenContextMenu>,
-) {
-    let Ok((entity, options, current, node, transform, camera)) = selects.get(on.entity) else {
-        return;
-    };
+/// Padding between the popup's edge and its rows.
+const SURFACE_PADDING: f32 = 4.0;
 
-    let scale = node.inverse_scale_factor();
-    let center = transform.translation * scale;
-    let half = node.size() * scale * 0.5;
-    let anchor = Vec2::new(center.x - half.x, center.y + half.y + 2.0);
+/// How many rows show before the list scrolls.
+const MAX_VISIBLE_ROWS: f32 = 8.0;
 
-    let items: Vec<MenuItemSpec> = options
-        .0
-        .iter()
-        .map(|opt| {
-            let mut spec = MenuItemSpec::new(&opt.id).label(if opt.id == current.0 {
-                format!("✓ {}", opt.label)
-            } else {
-                format!("   {}", opt.label)
-            });
-            spec = spec.origin(entity);
-            spec
-        })
-        .collect();
-
-    let mut request = MenuRequest::new(anchor, items);
-    // Open on the render target the select is on.
-    request.camera = camera.and_then(ComputedUiTargetCamera::get);
-    writer.write(OpenContextMenu(request));
-}
-
-/// When a menu item is activated and its origin points to a Select entity,
-/// propose the pick as a final `ValueChange<String>` carrying the option id.
-/// Does not write [`SelectValue`]; picking the current value proposes nothing.
-pub(crate) fn on_menu_item_activated(
-    mut events: MessageReader<MenuItemActivated>,
-    selects: Query<&SelectValue, With<Select>>,
+/// React to a select's popup opening: give it a surface and spawn one row per
+/// option. `tempera-widgets` spawned the popup (a `Popover` child of the
+/// select, so it is placed against it) and the list box; this is size and
+/// chrome only.
+pub fn dress_popup(
+    on: On<SelectPopupOpened>,
+    mut nodes: Query<&mut Node>,
     mut commands: Commands,
+    style: MenuStyle,
 ) {
-    for ev in events.read() {
-        let Some(origin) = ev.entity else {
-            continue;
-        };
-        let Ok(value) = selects.get(origin) else {
-            continue;
-        };
-        if value.0 == ev.id {
-            continue;
+    if let Ok(mut node) = nodes.get_mut(on.popup) {
+        node.flex_direction = FlexDirection::Column;
+        node.padding = UiRect::all(Val::Px(SURFACE_PADDING));
+        node.border = UiRect::all(Val::Px(style.menu.border_width));
+        node.border_radius = BorderRadius::all(Val::Px(style.menu.corner_radius));
+    }
+    if let Ok(mut node) = nodes.get_mut(on.list_box) {
+        node.max_height = Val::Px(MAX_VISIBLE_ROWS * style.menu.item_height);
+    }
+    commands.entity(on.popup).insert((
+        MenuPopoverSurface,
+        BackgroundColor(style.palette.popover),
+        BorderColor::all(style.palette.border),
+    ));
+
+    for option in &on.options {
+        let selected = option.id == on.value;
+        let mut row = commands.spawn((
+            Node {
+                width: Val::Percent(100.0),
+                height: Val::Px(style.menu.item_height),
+                flex_shrink: 0.0,
+                padding: UiRect::horizontal(Val::Px(style.menu.item_padding_x)),
+                align_items: AlignItems::Center,
+                justify_content: JustifyContent::SpaceBetween,
+                border_radius: BorderRadius::all(Val::Px(4.0)),
+                ..default()
+            },
+            BackgroundColor(Color::NONE),
+            ChildOf(on.list_box),
+        ));
+        // Behaviour, from `tempera-widgets`: `ListItem`, the option id,
+        // `Selected` on the current value, the accessibility node.
+        insert_option_behavior(&mut row, option, selected);
+        let row = row.id();
+
+        commands.spawn((
+            MenuItemLabel,
+            Text::new(option.label.clone()),
+            style.body_font(),
+            TextColor(style.palette.popover_foreground),
+            bevy::picking::Pickable::IGNORE,
+            ChildOf(row),
+        ));
+        if selected {
+            commands.spawn((
+                MenuItemMutedText,
+                Text::new("\u{2713}"),
+                style.body_font(),
+                TextColor(style.palette.muted_foreground),
+                bevy::picking::Pickable::IGNORE,
+                ChildOf(row),
+            ));
         }
-        commands.trigger(ValueChange {
-            source: origin,
-            value: ev.id.clone(),
-            is_final: true,
-        });
     }
 }
 
-/// Opt-in observer: apply a `ValueChange<String>` proposed by a select to its
-/// [`SelectValue`]. The display text follows the value on its own.
-///
-/// Not registered by tempera. Add it with `app.add_observer(select_self_update)`
-/// or through [`crate::TemperaSelfUpdatePlugin`]. Ids that are not one of the
-/// select's options are ignored.
-pub fn select_self_update(
-    on: On<ValueChange<String>>,
-    mut selects: Query<(&mut SelectValue, &SelectOptions), With<Select>>,
+/// Row backgrounds: the active row (hovered, or the list box's active
+/// descendant while it holds the focus) takes the hover fill; the selected row
+/// the stronger one. One system writes `BackgroundColor`, so hover and arrow-key
+/// navigation cannot fight over it.
+pub(crate) fn paint_option_highlight(
+    menu: Res<crate::menu_tokens::MenuTokens>,
+    focus: Res<InputFocus>,
+    list_boxes: Query<&ActiveDescendant, With<SelectListBox>>,
+    mut rows: Query<
+        (
+            Entity,
+            &ChildOf,
+            &bevy::picking::hover::Hovered,
+            Has<Selected>,
+            &mut BackgroundColor,
+        ),
+        With<tempera_widgets::select::OptionId>,
+    >,
 ) {
-    let Ok((mut value, options)) = selects.get_mut(on.source) else {
-        return;
-    };
-    if value.0 != on.value && options.0.iter().any(|o| o.id == on.value) {
-        value.0 = on.value.clone();
+    for (row, parent, hovered, selected, mut bg) in &mut rows {
+        let keyboard_active = list_boxes
+            .get(parent.parent())
+            .is_ok_and(|active| active.0 == Some(row) && focus.get() == Some(parent.parent()));
+        let color = if hovered.get() || keyboard_active {
+            menu.item_hover_bg
+        } else if selected {
+            menu.item_active_bg
+        } else {
+            Color::NONE
+        };
+        if bg.0 != color {
+            bg.0 = color;
+        }
     }
 }
 
 /// Keep the display text showing the label of the current [`SelectValue`],
 /// however the value came to change.
 pub(crate) fn sync_display_text(
-    selects: Query<(&SelectValue, &SelectOptions, &Children), (With<Select>, Changed<SelectValue>)>,
+    selects: Query<(Entity, &SelectValue, &SelectOptions), (With<Select>, Changed<SelectValue>)>,
+    children: Query<&Children>,
     mut texts: Query<&mut Text, With<SelectDisplayText>>,
 ) {
-    for (value, options, children) in &selects {
+    for (select, value, options) in &selects {
         let label = options
             .0
             .iter()
             .find(|o| o.id == value.0)
             .map(|o| o.label.as_str())
             .unwrap_or_default();
-        for child in children.iter() {
+        for child in children.iter_descendants(select) {
             if let Ok(mut text) = texts.get_mut(child)
                 && **text != label
             {

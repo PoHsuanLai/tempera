@@ -121,11 +121,13 @@ mod tests {
 
     use super::*;
     use crate::checkbox::{CheckboxStyle, spawn_checkbox};
-    use crate::context_menu::MenuItemActivated;
     use crate::number_field::{
         NumberFieldKind, NumberFieldRange, NumberFieldValue, spawn_number_field,
     };
-    use crate::select::{SelectDisplayText, SelectOption, SelectStyle, SelectValue, spawn_select};
+    use crate::select::{
+        SelectButton, SelectDisplayText, SelectListBox, SelectOption, SelectStyle, SelectValue,
+        spawn_select,
+    };
     use crate::slider::{SliderStyle, spawn_slider};
     use crate::switch::{SwitchStyle, spawn_switch};
     use crate::tabs::{SelectedTab, Tab, TabsStyle, spawn_tabs};
@@ -523,11 +525,25 @@ mod tests {
                 })
                 .unwrap();
             app.update();
-            app.world_mut().write_message(MenuItemActivated {
-                id: "b".into(),
-                entity: Some(sel),
-            });
+            // Open it as a click would, then pick the next option from the
+            // keyboard: Arrow Down, Enter.
+            let button = {
+                let world = app.world_mut();
+                let kids = world.get::<Children>(sel).unwrap().to_vec();
+                kids.into_iter()
+                    .find(|c| world.get::<SelectButton>(*c).is_some())
+                    .unwrap()
+            };
+            app.world_mut().trigger(Activate { entity: button });
             app.update();
+            app.update();
+            let list = app
+                .world_mut()
+                .query_filtered::<Entity, With<SelectListBox>>()
+                .single(app.world())
+                .expect("the select opened");
+            press(&mut app, list, KeyCode::ArrowDown);
+            press(&mut app, list, KeyCode::Enter);
             app.update();
             assert_eq!(
                 app.world().resource::<Seen<String>>().0,
@@ -541,6 +557,7 @@ mod tests {
                     .get::<Children>(sel)
                     .unwrap()
                     .iter()
+                    .flat_map(|c| world.get::<Children>(c).into_iter().flatten().copied())
                     .find(|c| world.get::<SelectDisplayText>(*c).is_some())
                     .unwrap();
                 world.get::<Text>(kid).unwrap().0.clone()
