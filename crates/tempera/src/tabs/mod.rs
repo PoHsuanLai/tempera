@@ -54,8 +54,9 @@ impl Plugin for TabsPlugin {
             Update,
             (
                 systems::repaint_triggers
-                    .run_if(crate::repaint_needed_on::<TabTrigger, Changed<TabsActive>>),
-                systems::move_indicator,
+                    .run_if(crate::repaint_needed_on::<TabTrigger, Changed<TabsActive>>)
+                    .in_set(crate::TemperaSystems::Repaint),
+                systems::move_indicator.in_set(crate::TemperaSystems::Sync),
             ),
         );
     }

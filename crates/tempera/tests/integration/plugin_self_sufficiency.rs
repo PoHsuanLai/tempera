@@ -85,7 +85,7 @@ fn a_bare_app_survives_frames_with_the_context_menu_plugin() {
 
 #[test]
 fn a_bare_app_survives_frames_with_the_whole_widget_set() {
-    // `TemperaPlugin` is what a consumer actually adds, and it composes ~20
+    // `TemperaPlugins` is what a consumer actually adds, and it composes ~20
     // sub-plugins. Any one of them with a tempera-owned resource it forgot to
     // insert fails here.
     //
@@ -105,7 +105,7 @@ fn a_bare_app_survives_frames_with_the_whole_widget_set() {
     app.add_plugins(bevy::text::TextPlugin)
         .add_plugins(bevy::picking::PickingPlugin)
         .add_plugins(bevy::picking::InteractionPlugin)
-        .add_plugins(tempera::TemperaPlugin);
+        .add_plugins(tempera::TemperaPlugins);
 
     for _ in 0..3 {
         app.update();

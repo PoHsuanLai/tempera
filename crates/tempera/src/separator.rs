@@ -72,7 +72,9 @@ impl Plugin for SeparatorPlugin {
         }
         app.add_systems(
             Update,
-            repaint_separators.run_if(crate::theme::palette_changed),
+            repaint_separators
+                .run_if(crate::theme::palette_changed)
+                .in_set(crate::TemperaSystems::Repaint),
         );
     }
 }

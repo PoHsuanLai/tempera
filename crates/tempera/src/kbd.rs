@@ -378,7 +378,12 @@ impl Plugin for KbdPlugin {
         if !app.is_plugin_added::<ThemePlugin>() {
             app.add_plugins(ThemePlugin);
         }
-        app.add_systems(Update, repaint_kbd.run_if(crate::theme::palette_changed));
+        app.add_systems(
+            Update,
+            repaint_kbd
+                .run_if(crate::theme::palette_changed)
+                .in_set(crate::TemperaSystems::Repaint),
+        );
     }
 }
 

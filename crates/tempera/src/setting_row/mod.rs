@@ -77,7 +77,9 @@ impl Plugin for SettingRowPlugin {
             Update,
             // Only on the frames the theme moved: a row has no per-entity
             // trigger of its own, so staleness lives in the run condition.
-            systems::repaint_text.run_if(crate::theme::palette_changed),
+            systems::repaint_text
+                .run_if(crate::theme::palette_changed)
+                .in_set(crate::TemperaSystems::Repaint),
         );
     }
 }
@@ -230,7 +232,9 @@ mod tests {
             .unwrap();
 
         assert!(
-            app.world().get::<bevy::picking::hover::Hovered>(row).is_none(),
+            app.world()
+                .get::<bevy::picking::hover::Hovered>(row)
+                .is_none(),
             "a form row must not be a pointer target"
         );
         // `Node` requires `BackgroundColor`, so one always exists; what

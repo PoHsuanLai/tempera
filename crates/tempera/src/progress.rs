@@ -134,8 +134,10 @@ impl Plugin for ProgressPlugin {
         app.add_systems(
             Update,
             (
-                resize_progress_fill,
-                repaint_progress.run_if(crate::theme::palette_changed),
+                resize_progress_fill.in_set(crate::TemperaSystems::Sync),
+                repaint_progress
+                    .run_if(crate::theme::palette_changed)
+                    .in_set(crate::TemperaSystems::Repaint),
             ),
         );
     }

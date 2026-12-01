@@ -55,7 +55,7 @@ struct Enabled(HashSet<&'static str>);
 fn main() {
     let mut app = App::new();
     app.add_plugins(DefaultPlugins)
-        .add_plugins(TemperaPlugin)
+        .add_plugins(TemperaPlugins)
         .insert_resource(Enabled(
             ENTRIES.iter().map(|e| e.id).collect::<HashSet<_>>(),
         ))

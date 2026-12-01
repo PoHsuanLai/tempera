@@ -75,8 +75,10 @@ impl Plugin for TreeRowPlugin {
         app.init_resource::<TreeRowTokens>().add_systems(
             Update,
             (
-                systems::repaint_rows.run_if(crate::repaint_needed::<TreeRow>),
-                systems::repaint_chevrons,
+                systems::repaint_rows
+                    .run_if(crate::repaint_needed::<TreeRow>)
+                    .in_set(crate::TemperaSystems::Repaint),
+                systems::repaint_chevrons.in_set(crate::TemperaSystems::Repaint),
             ),
         );
     }

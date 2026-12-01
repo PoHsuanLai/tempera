@@ -89,11 +89,13 @@ impl Plugin for TextInputStylePlugin {
         app.add_systems(
             Update,
             (
-                systems::repaint_text_input.run_if(
-                    crate::repaint_needed::<TextInput>
-                        .or_else(resource_changed::<bevy::input_focus::InputFocus>),
-                ),
-                systems::sync_placeholders,
+                systems::repaint_text_input
+                    .run_if(
+                        crate::repaint_needed::<TextInput>
+                            .or_else(resource_changed::<bevy::input_focus::InputFocus>),
+                    )
+                    .in_set(crate::TemperaSystems::Repaint),
+                systems::sync_placeholders.in_set(crate::TemperaSystems::Sync),
             ),
         );
     }

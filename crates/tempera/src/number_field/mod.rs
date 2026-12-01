@@ -52,7 +52,8 @@ impl Plugin for NumberFieldPlugin {
                 systems::reject_invalid_buffer,
                 systems::sync_value_from_buffer,
             )
-                .chain(),
+                .chain()
+                .in_set(crate::TemperaSystems::Sync),
         );
     }
 }

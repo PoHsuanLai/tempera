@@ -83,7 +83,9 @@ impl Plugin for ListRowPlugin {
         }
         app.init_resource::<ListRowTokens>().add_systems(
             Update,
-            systems::repaint_rows.run_if(crate::repaint_needed::<ListRow>),
+            systems::repaint_rows
+                .run_if(crate::repaint_needed::<ListRow>)
+                .in_set(crate::TemperaSystems::Repaint),
         );
     }
 }

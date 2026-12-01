@@ -15,7 +15,7 @@ use tempera::prelude::*;
 fn main() {
     App::new()
         .add_plugins(DefaultPlugins)
-        .add_plugins(TemperaPlugin)
+        .add_plugins(TemperaPlugins)
         .add_systems(Startup, setup)
         .add_systems(Update, (log_text_contents, log_submits))
         .run();

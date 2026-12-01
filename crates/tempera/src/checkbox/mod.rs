@@ -53,7 +53,8 @@ impl Plugin for CheckboxStylePlugin {
                 ),
                 systems::drive_checkbox,
             )
-                .chain(),
+                .chain()
+                .in_set(crate::TemperaSystems::Repaint),
         );
     }
 }

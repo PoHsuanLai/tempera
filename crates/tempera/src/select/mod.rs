@@ -51,10 +51,12 @@ impl Plugin for SelectPlugin {
             Update,
             (
                 systems::on_menu_item_activated,
-                systems::paint_select_hover.run_if(
-                    crate::repaint_needed::<Select>
-                        .or_else(resource_changed::<crate::menu_tokens::MenuTokens>),
-                ),
+                systems::paint_select_hover
+                    .run_if(
+                        crate::repaint_needed::<Select>
+                            .or_else(resource_changed::<crate::menu_tokens::MenuTokens>),
+                    )
+                    .in_set(crate::TemperaSystems::Repaint),
             ),
         );
     }

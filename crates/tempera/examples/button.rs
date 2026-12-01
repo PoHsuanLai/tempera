@@ -7,7 +7,7 @@ use tempera::prelude::*;
 fn main() {
     App::new()
         .add_plugins(DefaultPlugins)
-        .add_plugins(TemperaPlugin)
+        .add_plugins(TemperaPlugins)
         .add_systems(Startup, setup)
         .run();
 }

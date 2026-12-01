@@ -97,7 +97,7 @@ struct Dirty(bool);
 fn main() {
     let mut app = App::new();
     app.add_plugins(DefaultPlugins)
-        .add_plugins(TemperaPlugin)
+        .add_plugins(TemperaPlugins)
         .init_resource::<Expanded>()
         .insert_resource(Dirty(true))
         .add_systems(Startup, setup)

@@ -81,7 +81,9 @@ impl Plugin for ToastPlugin {
         }
         app.init_resource::<ToastConfig>().add_systems(
             Update,
-            (systems::reconcile_toast_ui, systems::tick_toasts).chain(),
+            (systems::reconcile_toast_ui, systems::tick_toasts)
+                .chain()
+                .in_set(crate::TemperaSystems::Sync),
         );
     }
 }

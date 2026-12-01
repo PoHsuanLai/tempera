@@ -104,7 +104,7 @@ impl Plugin for ContextMenuPlugin {
         // Idempotent — `is_plugin_added` keeps these registrations
         // safe if the consumer has already added the plugins (e.g.
         // because they use other bevy_ui_widgets widgets or
-        // `TemperaPlugin`).
+        // `TemperaPlugins`).
         if !app.is_plugin_added::<ThemePlugin>() {
             app.add_plugins(ThemePlugin);
         }
@@ -140,7 +140,10 @@ impl Plugin for ContextMenuPlugin {
         // them were hardcoded white-alpha lifts that read as white-on-white
         // in a light theme. `sync_menu_tokens` owns keeping them current.
         app.init_resource::<crate::menu_tokens::MenuTokens>()
-            .add_systems(Update, crate::menu_tokens::sync_menu_tokens)
+            .add_systems(
+                Update,
+                crate::menu_tokens::sync_menu_tokens.in_set(crate::TemperaSystems::Tokens),
+            )
             .add_message::<OpenContextMenu>()
             .add_message::<MenuItemActivated>()
             .add_message::<MenuClosed>()
@@ -156,7 +159,8 @@ impl Plugin for ContextMenuPlugin {
                     systems::paint_item_highlight,
                     systems::dismiss_on_outside_right_click,
                 )
-                    .chain(),
+                    .chain()
+                    .in_set(crate::TemperaSystems::ContextMenu),
             )
             // Outside the chain above: that sequence is the open/hover
             // lifecycle and runs every frame, while this is idle until a
@@ -174,7 +178,8 @@ impl Plugin for ContextMenuPlugin {
                 Update,
                 systems::repaint_menu_surfaces
                     .after(crate::menu_tokens::sync_menu_tokens)
-                    .run_if(crate::theme::palette_changed),
+                    .run_if(crate::theme::palette_changed)
+                    .in_set(crate::TemperaSystems::Repaint),
             );
     }
 }

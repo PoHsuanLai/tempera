@@ -94,7 +94,9 @@ impl Plugin for DialogPlugin {
                 // Unfiltered, but only on the frames the palette moved. See
                 // the system's own docs for why staleness cannot live in the
                 // query here.
-                systems::repaint_dialog_surfaces.run_if(crate::theme::palette_changed),
+                systems::repaint_dialog_surfaces
+                    .run_if(crate::theme::palette_changed)
+                    .in_set(crate::TemperaSystems::Repaint),
             );
     }
 }

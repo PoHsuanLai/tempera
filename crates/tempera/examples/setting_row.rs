@@ -40,7 +40,7 @@ struct Form;
 fn main() {
     let mut app = App::new();
     app.add_plugins(DefaultPlugins)
-        .add_plugins(TemperaPlugin)
+        .add_plugins(TemperaPlugins)
         .init_resource::<Prefs>()
         .add_systems(Startup, setup)
         .add_systems(Update, build_once);

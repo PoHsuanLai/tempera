@@ -1,4 +1,4 @@
-//! All integration tests for `tempera-widgets`, linked as one binary.
+//! All integration tests for `tempera`, linked as one binary.
 //!
 //! One test binary per crate keeps `cargo test` to a single Bevy link here
 //! instead of one per file. Add new test files as modules below.

@@ -46,7 +46,7 @@ fn auto_screenshot(
 fn main() {
     let mut app = App::new();
     app.add_plugins(DefaultPlugins)
-        .add_plugins(TemperaPlugin)
+        .add_plugins(TemperaPlugins)
         .add_systems(Startup, setup);
     if let Some(path) = parse_screenshot_arg() {
         app.insert_resource(ScreenshotRequest {
@@ -118,9 +118,10 @@ fn spawn_grid(
         ButtonContent::text("Save"),
         ButtonVariant::Default,
     );
-    commands.entity(save).insert(ChildOf(row)).insert(
-        Tooltip::new("Save Changes").shortcut(["⌘", "S"]),
-    );
+    commands
+        .entity(save)
+        .insert(ChildOf(row))
+        .insert(Tooltip::new("Save Changes").shortcut(["⌘", "S"]));
 
     let undo = spawn_button(
         &mut commands,

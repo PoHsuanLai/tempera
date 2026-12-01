@@ -54,7 +54,8 @@ impl Plugin for SwitchStylePlugin {
                 ),
                 systems::drive_switch,
             )
-                .chain(),
+                .chain()
+                .in_set(crate::TemperaSystems::Repaint),
         );
     }
 }

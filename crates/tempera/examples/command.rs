@@ -48,7 +48,7 @@ fn auto_screenshot(
 fn main() {
     let mut app = App::new();
     app.add_plugins(DefaultPlugins)
-        .add_plugins(TemperaPlugin)
+        .add_plugins(TemperaPlugins)
         .add_systems(Startup, setup);
     if let Some(path) = parse_screenshot_arg() {
         app.insert_resource(ScreenshotRequest {

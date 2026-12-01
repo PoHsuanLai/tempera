@@ -59,9 +59,11 @@ impl Plugin for CardPlugin {
         app.init_resource::<CardTokens>().add_systems(
             Update,
             (
-                systems::apply_card_body,
-                systems::apply_card_chevron,
-                systems::repaint_cards.run_if(crate::theme::palette_changed),
+                systems::apply_card_body.in_set(crate::TemperaSystems::Sync),
+                systems::apply_card_chevron.in_set(crate::TemperaSystems::Sync),
+                systems::repaint_cards
+                    .run_if(crate::theme::palette_changed)
+                    .in_set(crate::TemperaSystems::Repaint),
             ),
         );
     }

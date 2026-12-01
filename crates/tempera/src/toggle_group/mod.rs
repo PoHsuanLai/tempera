@@ -48,6 +48,9 @@ impl Plugin for ToggleGroupStylePlugin {
             app.add_plugins(CheckboxBehaviorPlugin);
         }
         app.add_observer(systems::radio_group_self_update);
-        app.add_systems(Update, systems::repaint_toggle_items);
+        app.add_systems(
+            Update,
+            systems::repaint_toggle_items.in_set(crate::TemperaSystems::Repaint),
+        );
     }
 }

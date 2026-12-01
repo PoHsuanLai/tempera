@@ -1,7 +1,7 @@
 //! Tempera — theme-aware UI widgets for `bevy_ui`.
 //!
 //! Each widget is its own Bevy plugin. Add the widget plugins you want,
-//! or use [`TemperaPlugin`] to add them all.
+//! or use [`TemperaPlugins`] to add them all.
 //!
 //! ## Theme tokens
 //!
@@ -13,13 +13,14 @@
 //!
 //! ```ignore
 //! use bevy::prelude::*;
-//! use tempera::TemperaPlugin;
+//! use tempera::TemperaPlugins;
 //!
 //! App::new()
-//!     .add_plugins((DefaultPlugins, TemperaPlugin))
+//!     .add_plugins((DefaultPlugins, TemperaPlugins))
 //!     .run();
 //! ```
 
+use bevy::app::{PluginGroup, PluginGroupBuilder};
 use bevy::prelude::*;
 
 pub mod anim;
@@ -66,6 +67,7 @@ pub use theme::{
 };
 
 pub mod prelude {
+    #[allow(deprecated)]
     pub use crate::TemperaPlugin;
     pub use crate::anim::{EaseTween, Lerpable, SMOOTH_DURATION_SECS, Spring};
     pub use crate::button::{
@@ -128,6 +130,7 @@ pub mod prelude {
         ChevronState, TreeRow, TreeRowChevron, TreeRowExpanded, TreeRowHeader, TreeRowLabel,
         TreeRowPlugin, TreeRowSpec, TreeRowStyle, TreeRowSuffix, TreeRowTokens, spawn_tree_row,
     };
+    pub use crate::{TemperaPlugins, TemperaSystems};
     // NB: `select::ValueChange` is intentionally not re-exported here — it would
     // clash with `slider::ValueChange`. Import it via `tempera::select::ValueChange`.
     pub use crate::menu_tokens::{MenuStyle, MenuTokens};
@@ -157,50 +160,81 @@ pub mod prelude {
     };
 }
 
-/// Aggregate plugin — registers theme + every widget.
-pub struct TemperaPlugin;
+/// Plugin group that registers the theme and every styled widget.
+///
+/// `ThemePlugin` is added first; the widget plugins follow. Like
+/// `bevy_ui_widgets::UiWidgetsPlugins`, individual plugins can be disabled or
+/// replaced through [`PluginGroup::set`] / `disable`, or the widget plugins can
+/// be added one by one instead.
+///
+/// The host supplies Bevy's own plugins (`DefaultPlugins` already contains the
+/// ones tempera needs).
+#[derive(Default)]
+pub struct TemperaPlugins;
 
-impl Plugin for TemperaPlugin {
-    fn build(&self, app: &mut App) {
-        // Each widget plugin pulls ThemePlugin itself (idempotent via
-        // is_plugin_added). Bevy panics on duplicate plugin add, so we
-        // guard each sub-plugin too — downstream apps may have already
-        // cherry-picked some of these (or another tempera-consuming
-        // dependency may have done so transitively).
-        add_once::<cursor::CursorIconPlugin>(app, || cursor::CursorIconPlugin);
-        add_once::<context_menu::ContextMenuPlugin>(app, || context_menu::ContextMenuPlugin);
-        add_once::<button::ButtonStylePlugin>(app, || button::ButtonStylePlugin);
-        add_once::<slider::SliderStylePlugin>(app, || slider::SliderStylePlugin);
-        add_once::<card::CardPlugin>(app, || card::CardPlugin);
-        add_once::<checkbox::CheckboxStylePlugin>(app, || checkbox::CheckboxStylePlugin);
-        add_once::<switch::SwitchStylePlugin>(app, || switch::SwitchStylePlugin);
-        add_once::<toggle_group::ToggleGroupStylePlugin>(app, || {
-            toggle_group::ToggleGroupStylePlugin
-        });
-        add_once::<separator::SeparatorPlugin>(app, || separator::SeparatorPlugin);
-        add_once::<progress::ProgressPlugin>(app, || progress::ProgressPlugin);
-        add_once::<kbd::KbdPlugin>(app, || kbd::KbdPlugin);
-        add_once::<tabs::TabsPlugin>(app, || tabs::TabsPlugin);
-        add_once::<dialog::DialogPlugin>(app, || dialog::DialogPlugin);
-        add_once::<dropdown_menu::DropdownMenuPlugin>(app, || dropdown_menu::DropdownMenuPlugin);
-        add_once::<text_input::TextInputStylePlugin>(app, || text_input::TextInputStylePlugin);
-        add_once::<number_field::NumberFieldPlugin>(app, || number_field::NumberFieldPlugin);
-        add_once::<tooltip::TooltipPlugin>(app, || tooltip::TooltipPlugin);
-        add_once::<toast::ToastPlugin>(app, || toast::ToastPlugin);
-        add_once::<command::CommandPlugin>(app, || command::CommandPlugin);
-        add_once::<tree_row::TreeRowPlugin>(app, || tree_row::TreeRowPlugin);
-        add_once::<list_row::ListRowPlugin>(app, || list_row::ListRowPlugin);
-        add_once::<setting_row::SettingRowPlugin>(app, || setting_row::SettingRowPlugin);
-        add_once::<select::SelectPlugin>(app, || select::SelectPlugin);
+impl PluginGroup for TemperaPlugins {
+    fn build(self) -> PluginGroupBuilder {
+        PluginGroupBuilder::start::<Self>()
+            .add(theme::ThemePlugin)
+            .add(cursor::CursorIconPlugin)
+            .add(context_menu::ContextMenuPlugin)
+            .add(button::ButtonStylePlugin)
+            .add(slider::SliderStylePlugin)
+            .add(card::CardPlugin)
+            .add(checkbox::CheckboxStylePlugin)
+            .add(switch::SwitchStylePlugin)
+            .add(toggle_group::ToggleGroupStylePlugin)
+            .add(separator::SeparatorPlugin)
+            .add(progress::ProgressPlugin)
+            .add(kbd::KbdPlugin)
+            .add(tabs::TabsPlugin)
+            .add(dialog::DialogPlugin)
+            .add(dropdown_menu::DropdownMenuPlugin)
+            .add(text_input::TextInputStylePlugin)
+            .add(number_field::NumberFieldPlugin)
+            .add(tooltip::TooltipPlugin)
+            .add(toast::ToastPlugin)
+            .add(command::CommandPlugin)
+            .add(tree_row::TreeRowPlugin)
+            .add(list_row::ListRowPlugin)
+            .add(setting_row::SettingRowPlugin)
+            .add(select::SelectPlugin)
     }
 }
 
-/// `app.add_plugins(p)` is fatal on duplicates. This helper skips the
-/// add when the same plugin type has already been registered.
-fn add_once<P: Plugin>(app: &mut App, ctor: impl FnOnce() -> P) {
-    if !app.is_plugin_added::<P>() {
-        app.add_plugins(ctor());
+/// Deprecated alias for [`TemperaPlugins`].
+///
+/// Unlike the group, the old plugin tolerated a host that had already added
+/// some of the widget plugins; the group does not (Bevy panics on a duplicate).
+#[deprecated(since = "0.3.0", note = "use `TemperaPlugins`")]
+pub struct TemperaPlugin;
+
+#[allow(deprecated)]
+impl Plugin for TemperaPlugin {
+    fn build(&self, app: &mut App) {
+        app.add_plugins(TemperaPlugins);
     }
+}
+
+/// System sets for tempera's `Update` systems, so a host can order its own
+/// systems against them.
+///
+/// Membership only: tempera does not configure ordering between these sets,
+/// beyond the ordering its systems already have internally.
+#[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum TemperaSystems {
+    /// Derives theme-dependent resources (for example `MenuTokens`) from the
+    /// palette.
+    Tokens,
+    /// Re-applies colours and other palette- or state-driven styling to nodes.
+    Repaint,
+    /// Keeps a widget's nodes in step with its state: indicator and thumb
+    /// positions, buffers, toast layout.
+    Sync,
+    /// The command palette's filtering and focus systems.
+    Command,
+    /// The context menu's open, hover and dismissal lifecycle.
+    ContextMenu,
 }
 
 /// Run condition for a widget's repaint system: true when [`ColorPalette`](theme::ColorPalette)
@@ -268,7 +302,7 @@ pub fn checked_removed_on<W: Component>(
 mod umbrella_tests {
     use bevy::prelude::*;
 
-    /// `TemperaPlugin` registers every widget plugin the crate ships.
+    /// `TemperaPlugins` registers every widget plugin the crate ships.
     ///
     /// # The bug this exists for
     ///
@@ -288,6 +322,20 @@ mod umbrella_tests {
     /// enumerated at runtime, so this is a checklist, and adding a widget
     /// means adding a line here. That is the point — the line is the thing
     /// that was forgotten.
+    /// The deprecated `TemperaPlugin` still adds the whole group.
+    #[test]
+    #[allow(deprecated)]
+    fn the_deprecated_alias_adds_the_group() {
+        let mut app = App::new();
+        app.add_plugins(MinimalPlugins)
+            .add_plugins(bevy::asset::AssetPlugin::default())
+            .add_plugins(bevy::image::ImagePlugin::default())
+            .add_plugins(bevy::input::InputPlugin)
+            .add_plugins(crate::TemperaPlugin);
+        assert!(app.is_plugin_added::<crate::button::ButtonStylePlugin>());
+        assert!(app.is_plugin_added::<crate::theme::ThemePlugin>());
+    }
+
     #[test]
     fn the_umbrella_registers_every_widget_plugin() {
         let mut app = App::new();
@@ -297,13 +345,13 @@ mod umbrella_tests {
             .add_plugins(bevy::asset::AssetPlugin::default())
             .add_plugins(bevy::image::ImagePlugin::default())
             .add_plugins(bevy::input::InputPlugin)
-            .add_plugins(crate::TemperaPlugin);
+            .add_plugins(crate::TemperaPlugins);
 
         macro_rules! assert_added {
             ($($p:ty),* $(,)?) => {
                 $(assert!(
                     app.is_plugin_added::<$p>(),
-                    "`TemperaPlugin` does not add `{}` — a host that adds only \
+                    "`TemperaPlugins` does not add `{}` — a host that adds only \
                      the umbrella gets the widget's spawn helper but none of \
                      its systems",
                     stringify!($p),

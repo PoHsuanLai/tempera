@@ -79,11 +79,12 @@ impl Plugin for SliderStylePlugin {
         app.add_systems(
             Update,
             (
-                systems::reposition_thumb,
-                systems::repaint_slider.run_if(crate::repaint_needed_on::<
-                    Slider,
-                    Changed<bevy::ui::InteractionDisabled>,
-                >),
+                systems::reposition_thumb.in_set(crate::TemperaSystems::Sync),
+                systems::repaint_slider
+                    .run_if(
+                        crate::repaint_needed_on::<Slider, Changed<bevy::ui::InteractionDisabled>>,
+                    )
+                    .in_set(crate::TemperaSystems::Repaint),
             ),
         );
     }

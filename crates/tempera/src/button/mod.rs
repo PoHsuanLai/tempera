@@ -71,7 +71,10 @@ impl Plugin for ButtonStylePlugin {
 
         app.add_systems(
             Update,
-            (systems::repaint_buttons, systems::repaint_icon_tints),
+            (
+                systems::repaint_buttons.in_set(crate::TemperaSystems::Repaint),
+                systems::repaint_icon_tints.in_set(crate::TemperaSystems::Repaint),
+            ),
         );
     }
 }
