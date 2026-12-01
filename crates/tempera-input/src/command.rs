@@ -55,6 +55,8 @@ use std::any::Any;
 use std::borrow::Cow;
 use std::sync::Arc;
 
+use bevy::ecs::lifecycle::HookContext;
+use bevy::ecs::world::DeferredWorld;
 use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
 
@@ -76,7 +78,16 @@ pub trait Command: 'static {
 ///
 /// A `String` rather than `&'static str` because [`dyn_cmd`]
 /// mints ids at runtime from extension manifests.
+///
+/// Adding a `CommandId` to an entity **registers the command** in
+/// [`CommandRegistry`] (duplicate ids are refused and the newcomer despawned),
+/// and removing it or despawning the entity frees the id. Any way of spawning
+/// a command works: `App::spawn_command`, `Commands::spawn`, `World::spawn`.
+///
+/// Immutable: the registry is keyed by it, so changing the id in place would
+/// strand the entry. Re-insert a new `CommandId` instead (the hooks re-run).
 #[derive(Component, Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[component(immutable, on_add = register_command, on_remove = unregister_command)]
 pub struct CommandId(pub String);
 
 impl CommandId {
@@ -261,15 +272,41 @@ impl CommandRegistry {
     }
 }
 
-/// Keep [`CommandRegistry`] in step with despawned command entities, so a
-/// removed command's id becomes available again.
-pub(crate) fn unregister_despawned_commands(
-    remove: On<Remove<CommandId>>,
-    ids: Query<&CommandId>,
-    mut registry: ResMut<CommandRegistry>,
-) {
-    if let Ok(id) = ids.get(remove.entity) {
-        registry.remove_if_owner(id.as_str(), remove.entity);
+/// `on_add` hook: index the command, refusing a duplicate id.
+///
+/// Queued as a command so it has `&mut World`: it initializes the registry if
+/// the plugin was not added, names the entity, and despawns a refused
+/// duplicate. `World::spawn` and `Commands` both flush it before returning
+/// control, so the registry is current by the time the spawn call returns.
+fn register_command(mut world: DeferredWorld, ctx: HookContext) {
+    let entity = ctx.entity;
+    let Some(id) = world.get::<CommandId>(entity).map(|c| c.0.clone()) else {
+        return;
+    };
+    world.commands().queue(move |world: &mut World| {
+        world.init_resource::<CommandRegistry>();
+        // The entity may have been despawned between the hook and the flush.
+        let Ok(mut entity_mut) = world.get_entity_mut(entity) else {
+            return;
+        };
+        entity_mut.insert(Name::new(format!("cmd:{id}")));
+        if !world.resource_mut::<CommandRegistry>().insert(id, entity) {
+            // Duplicate id — the first registration keeps the name.
+            world.entity_mut(entity).despawn();
+        }
+    });
+}
+
+/// `on_remove` hook: free the id, immediately.
+///
+/// Immediate rather than queued so a remove-then-re-add in one frame does not
+/// trip the duplicate guard.
+fn unregister_command(mut world: DeferredWorld, ctx: HookContext) {
+    let Some(id) = world.get::<CommandId>(ctx.entity).map(|c| c.0.clone()) else {
+        return;
+    };
+    if let Some(mut registry) = world.get_resource_mut::<CommandRegistry>() {
+        registry.remove_if_owner(&id, ctx.entity);
     }
 }
 
@@ -313,6 +350,9 @@ pub fn dyn_cmd(id: impl Into<String>, extra: impl Bundle) -> impl Bundle {
 pub trait AppCommandExt {
     /// Spawn a command entity and index it.
     ///
+    /// Equivalent to `world.spawn(bundle)` for a bundle that carries a
+    /// [`CommandId`], plus an error log and despawn for one that does not.
+    ///
     /// The bundle must carry a [`CommandId`] — use [`cmd`] or [`dyn_cmd`] to
     /// attach one.
     fn spawn_command(&mut self, bundle: impl Bundle) -> &mut Self;
@@ -323,23 +363,16 @@ impl AppCommandExt for App {
         let world = self.world_mut();
         world.init_resource::<CommandRegistry>();
 
+        // Registration is the `CommandId` hook's job, so this is just a spawn
+        // plus the diagnostic for a bundle that forgot the id.
         let entity = world.spawn(bundle).id();
-
-        let Some(id) = world.get::<CommandId>(entity).map(|c| c.0.clone()) else {
+        // A duplicate has already been despawned by the hook, so only an entity
+        // that still exists *without* an id is the forgotten-id mistake.
+        if world.get_entity(entity).is_ok() && world.get::<CommandId>(entity).is_none() {
             error!(
                 "[tempera-input] spawn_command called with a bundle carrying no \
                  CommandId; despawning. Wrap it in cmd::<T>() or dyn_cmd(id, ..)."
             );
-            world.entity_mut(entity).despawn();
-            return self;
-        };
-
-        world
-            .entity_mut(entity)
-            .insert(Name::new(format!("cmd:{id}")));
-
-        if !world.resource_mut::<CommandRegistry>().insert(id, entity) {
-            // Duplicate id — the first registration keeps the name.
             world.entity_mut(entity).despawn();
         }
         self
@@ -399,7 +432,6 @@ mod tests {
         let mut app = App::new();
         app.init_resource::<CommandRegistry>();
         app.init_resource::<Log>();
-        app.add_observer(unregister_despawned_commands);
         app
     }
 
@@ -508,5 +540,49 @@ mod tests {
             .iter(app.world())
             .count();
         assert_eq!(orphans, 0, "the rejected entity must not be left behind");
+    }
+
+    #[test]
+    fn a_command_spawned_through_commands_is_registered() {
+        use bevy::ecs::system::RunSystemOnce;
+        let mut app = app();
+        app.world_mut()
+            .run_system_once(|mut commands: Commands| {
+                commands.spawn(cmd::<Undo>((CommandLabel::new("Undo"), on_press(|_| {}))));
+            })
+            .unwrap();
+
+        assert!(
+            app.world()
+                .resource::<CommandRegistry>()
+                .get("edit.undo")
+                .is_some(),
+            "Commands::spawn must register like spawn_command"
+        );
+    }
+
+    #[test]
+    fn a_command_spawned_on_the_world_is_registered_and_duplicates_are_refused() {
+        let mut app = App::new();
+        // No registry resource and no plugin: the hook must cope.
+        let first = app
+            .world_mut()
+            .spawn(cmd::<Undo>((CommandLabel::new("a"), on_press(|_| {}))))
+            .id();
+        let second = app
+            .world_mut()
+            .spawn(cmd::<Undo>((CommandLabel::new("b"), on_press(|_| {}))))
+            .id();
+
+        let registry = app.world().resource::<CommandRegistry>();
+        assert_eq!(registry.get("edit.undo"), Some(first));
+        assert!(
+            app.world().get_entity(second).is_err(),
+            "the duplicate is despawned"
+        );
+        assert_eq!(
+            app.world().get::<Name>(first).unwrap().as_str(),
+            "cmd:edit.undo"
+        );
     }
 }

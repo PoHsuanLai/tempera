@@ -3,7 +3,7 @@
 use bevy::prelude::*;
 
 use crate::binding::{apply_saved_bindings, strip_unbound_keybinds};
-use crate::command::{CommandRegistry, unregister_despawned_commands};
+use crate::command::CommandRegistry;
 use crate::dispatch::{
     DispatchWhileTyping, HeldClaims, dispatch_commands, dispatch_has_work, drain_held_claims,
     window_lost_focus,
@@ -66,11 +66,10 @@ impl Plugin for TemperaInputPlugin {
             .init_resource::<CommandRegistry>()
             .init_resource::<HeldClaims>()
             .init_resource::<DispatchWhileTyping>()
-            // Registry upkeep is an observer rather than a system so a
+            // Registry upkeep lives in `CommandId`'s add/remove hooks, so a
             // despawned command's id is freed at the despawn, not a frame
             // later — otherwise a remove-then-re-add in one frame trips the
             // duplicate-id guard.
-            .add_observer(unregister_despawned_commands)
             // Overrides land in `PostStartup`, after every plugin has had its
             // `Startup` chance to register commands — an override applied
             // before its command exists would be silently lost.
@@ -161,7 +160,7 @@ mod tests {
                 .resource::<CommandRegistry>()
                 .get("edit.undo")
                 .is_none(),
-            "the plugin must wire the despawn observer"
+            "the plugin must wire the CommandId hooks"
         );
     }
 
