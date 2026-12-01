@@ -8,7 +8,7 @@
 //! hierarchy.
 //!
 //! A condition is an ordinary Bevy run condition: any read-only system
-//! returning `bool`. That buys `.and()`, `.or()` and `not()` for free, plus
+//! returning `bool`. That buys `.and_then()`, `.or_else()` and `not()` for free, plus
 //! `Res<T>` and `Query` injection, and means the application writes plain
 //! typed systems instead of strings in a bespoke expression language:
 //!
@@ -28,7 +28,7 @@
 //! world.init_resource::<Transport>();
 //! world.init_resource::<Selection>();
 //!
-//! let mut when = When::new(is_playing.and(not(has_selection)));
+//! let mut when = When::new(is_playing.and_then(not(has_selection)));
 //! when.initialize(&mut world);
 //! assert!(!when.eval(&world));
 //!

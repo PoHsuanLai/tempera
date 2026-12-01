@@ -1,9 +1,8 @@
 use bevy::prelude::*;
 
-/// Marker on the dialog root entity. Toggle the entity's
-/// [`Visibility`] to show / hide the dialog — the dialog tree (backdrop
-/// + card) is parented to this entity, so hiding the root hides the
-/// whole modal.
+/// Marker on the dialog root entity. Toggle the entity's [`Visibility`] to
+/// show / hide the dialog. The dialog tree (backdrop and card) is parented to
+/// this entity, so hiding the root hides the whole modal.
 #[derive(Component, Debug, Clone, Copy, Default)]
 pub struct Dialog;
 

@@ -1,3 +1,4 @@
+use bevy::input_focus::{FocusCause, InputFocus};
 use bevy::prelude::*;
 use bevy::ui_widgets::RequestClose;
 
@@ -76,6 +77,38 @@ pub(crate) fn repaint_dialog_surfaces(
     for mut color in &mut titles {
         if color.0 != palette.foreground {
             color.0 = palette.foreground;
+        }
+    }
+}
+
+/// Move keyboard focus into a dialog's card when the dialog is spawned
+/// visible or becomes visible.
+///
+/// Bevy's `ModalDialog` closes on Escape only when focus is inside the dialog.
+/// Its own spawn-time focus grab is deferred and fires even for a hidden
+/// dialog, so a dialog that is opened later by flipping `Visibility` would
+/// otherwise leave focus wherever it was and Escape would do nothing.
+pub(crate) fn focus_dialog_on_show(
+    dialogs: Query<
+        (Entity, &Visibility, &Children),
+        (With<Dialog>, Or<(Added<Dialog>, Changed<Visibility>)>),
+    >,
+    cards: Query<(), With<DialogCard>>,
+    parents: Query<&ChildOf>,
+    mut focus: ResMut<InputFocus>,
+) {
+    for (root, visibility, children) in &dialogs {
+        if *visibility == Visibility::Hidden {
+            continue;
+        }
+        let inside = focus
+            .get()
+            .is_some_and(|f| f == root || parents.iter_ancestors(f).any(|a| a == root));
+        if inside {
+            continue;
+        }
+        if let Some(card) = children.iter().find(|c| cards.contains(*c)) {
+            focus.set(card, FocusCause::Navigated);
         }
     }
 }

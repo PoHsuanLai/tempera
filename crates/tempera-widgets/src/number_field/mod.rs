@@ -49,8 +49,10 @@ impl Plugin for NumberFieldPlugin {
             Update,
             (
                 systems::sync_buffer_from_value,
+                systems::reject_invalid_buffer,
                 systems::sync_value_from_buffer,
-            ),
+            )
+                .chain(),
         );
     }
 }

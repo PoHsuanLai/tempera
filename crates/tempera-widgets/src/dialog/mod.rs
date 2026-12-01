@@ -40,9 +40,7 @@
 use bevy::input_focus::tab_navigation::TabNavigationPlugin;
 use bevy::input_focus::{InputDispatchPlugin, InputFocusPlugin};
 use bevy::prelude::*;
-use bevy::ui_widgets::{
-    DialogPlugin as BevyDialogPlugin, ModalDialogPlugin,
-};
+use bevy::ui_widgets::{DialogPlugin as BevyDialogPlugin, ModalDialogPlugin};
 
 use crate::theme::ThemePlugin;
 
@@ -51,9 +49,7 @@ mod messages;
 mod spawn;
 mod systems;
 
-pub use bevy::ui_widgets::{
-    Dialog as BevyDialog, ModalDialog, ModalDialogBarrier, RequestClose,
-};
+pub use bevy::ui_widgets::{Dialog as BevyDialog, ModalDialog, ModalDialogBarrier, RequestClose};
 pub use components::{
     Dialog, DialogBackdrop, DialogCard, DialogClose, DialogContent, DialogTitle, DialogTitleBar,
 };
@@ -92,6 +88,7 @@ impl Plugin for DialogPlugin {
         }
         app.add_message::<DialogDismissed>()
             .add_observer(systems::on_request_close)
+            .add_systems(Update, systems::focus_dialog_on_show)
             .add_systems(
                 Update,
                 // Unfiltered, but only on the frames the palette moved. See

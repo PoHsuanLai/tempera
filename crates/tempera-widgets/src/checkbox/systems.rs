@@ -33,7 +33,13 @@ pub(crate) fn retarget_checkbox(
 pub(crate) fn repaint_checkbox(
     palette: Res<ColorPalette>,
     boxes: Query<
-        (Entity, Has<Checked>, &Hovered, Has<Pressed>, Has<InteractionDisabled>),
+        (
+            Entity,
+            Has<Checked>,
+            &Hovered,
+            Has<Pressed>,
+            Has<InteractionDisabled>,
+        ),
         With<TemperaCheckbox>,
     >,
     mut bg: Query<&mut BackgroundColor, With<TemperaCheckbox>>,

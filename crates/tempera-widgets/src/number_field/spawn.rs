@@ -62,9 +62,7 @@ pub fn spawn_number_field(
     let handle = spawn_text_input(commands, &style.text_input, format!("{initial}"), "0");
     commands
         .entity(handle.inner)
-        .insert(EditableTextFilter::new(|c: char| {
-            c.is_ascii_digit() || c == '.' || c == '-'
-        }));
+        .insert(EditableTextFilter::new(super::systems::number_char));
     // Overriding the text input's own declaration, not adding to it: a
     // number field is narrower and shorter than a bare input, so it
     // re-declares the two theme-derived values it wants different and lets
@@ -199,7 +197,7 @@ pub fn spawn_number_field_configured(
     // Text input — no individual rounding, shared background, centered text.
     let handle = spawn_text_input(commands, &style.text_input, format!("{initial}"), "0");
     commands.entity(handle.inner).insert((
-        EditableTextFilter::new(|c: char| c.is_ascii_digit() || c == '.' || c == '-'),
+        EditableTextFilter::new(super::systems::number_char),
         TextLayout::no_wrap().with_justify(bevy::text::Justify::Center),
     ));
     commands.entity(handle.surround).insert((

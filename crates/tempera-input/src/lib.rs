@@ -38,7 +38,7 @@
 //!
 //! So conditions do the discriminating instead. A condition is an ordinary
 //! Bevy run condition — any read-only system returning `bool` — which means
-//! `.and()`, `.or()` and `not()` compose for free, and the app writes plain
+//! `.and_then()`, `.or_else()` and `not()` compose for free, and the app writes plain
 //! typed systems rather than a string DSL. Focus becomes one condition among
 //! many rather than a privileged mechanism.
 

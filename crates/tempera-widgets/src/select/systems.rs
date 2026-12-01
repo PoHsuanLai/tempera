@@ -78,10 +78,10 @@ pub(crate) fn on_menu_item_activated(
         value.0 = ev.id.clone();
 
         for child in children.iter() {
-            if let Ok(mut text) = texts.get_mut(child) {
-                if **text != label {
-                    **text = label.clone();
-                }
+            if let Ok(mut text) = texts.get_mut(child)
+                && **text != label
+            {
+                **text = label.clone();
             }
         }
 

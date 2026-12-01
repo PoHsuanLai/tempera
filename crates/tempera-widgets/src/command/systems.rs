@@ -1,5 +1,5 @@
 use bevy::input::keyboard::{KeyCode, KeyboardInput};
-use bevy::input_focus::FocusedInput;
+use bevy::input_focus::{FocusCause, FocusedInput, InputFocus};
 use bevy::picking::events::PointerClick;
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
@@ -381,7 +381,58 @@ pub(crate) fn repaint_items(
     }
 }
 
+/// Give the palette's search input keyboard focus whenever the palette is
+/// (or becomes) visible.
+///
+/// Covers both a palette spawned visible and one spawned hidden then shown.
+/// Bevy's `AutoFocus` would fire at spawn regardless of visibility, so a
+/// hidden palette would grab focus before anyone opened it.
+pub(crate) fn focus_input_on_show(
+    palettes: Query<(Entity, &InheritedVisibility), (With<Command>, Changed<InheritedVisibility>)>,
+    children: Query<&Children>,
+    inputs: Query<(), With<EditableText>>,
+    mut focus: ResMut<InputFocus>,
+) {
+    for (palette, visible) in &palettes {
+        if !visible.get() {
+            continue;
+        }
+        if let Some(input) = children
+            .iter_descendants(palette)
+            .find(|e| inputs.contains(*e))
+        {
+            focus.set(input, FocusCause::Navigated);
+        }
+    }
+}
+
 fn with_alpha(c: Color, a: f32) -> Color {
     let s = c.to_srgba();
     Color::srgba(s.red, s.green, s.blue, s.alpha * a)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn showing_the_palette_focuses_its_input() {
+        let mut app = App::new();
+        app.init_resource::<InputFocus>()
+            .add_systems(Update, focus_input_on_show);
+        let input = app.world_mut().spawn(EditableText::default()).id();
+        let palette = app
+            .world_mut()
+            .spawn((Command, InheritedVisibility::HIDDEN))
+            .add_child(input)
+            .id();
+        app.update();
+        assert_eq!(app.world().resource::<InputFocus>().get(), None);
+
+        app.world_mut()
+            .entity_mut(palette)
+            .insert(InheritedVisibility::VISIBLE);
+        app.update();
+        assert_eq!(app.world().resource::<InputFocus>().get(), Some(input));
+    }
 }

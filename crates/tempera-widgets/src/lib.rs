@@ -208,7 +208,17 @@ fn add_once<P: Plugin>(app: &mut App, ctor: impl FnOnce() -> P) {
 /// state changed, or [`Pressed`](bevy::ui::Pressed) was added or removed.
 pub fn repaint_needed<W: Component>(
     palette: Res<theme::ColorPalette>,
-    touched: Query<(), Or<(Changed<bevy::picking::hover::Hovered>, Added<bevy::ui::Pressed>, Added<W>)>>,
+    touched: Query<
+        (),
+        (
+            With<W>,
+            Or<(
+                Changed<bevy::picking::hover::Hovered>,
+                Added<bevy::ui::Pressed>,
+                Added<W>,
+            )>,
+        ),
+    >,
     mut removed_pressed: RemovedComponents<bevy::ui::Pressed>,
 ) -> bool {
     let released = !removed_pressed.is_empty();
@@ -221,7 +231,18 @@ pub fn repaint_needed<W: Component>(
 /// when [`InteractionDisabled`](bevy::ui::InteractionDisabled) is removed.
 pub fn repaint_needed_on<W: Component, F: bevy::ecs::query::QueryFilter + 'static>(
     palette: Res<theme::ColorPalette>,
-    touched: Query<(), Or<(Changed<bevy::picking::hover::Hovered>, Added<bevy::ui::Pressed>, Added<W>, F)>>,
+    touched: Query<
+        (),
+        (
+            With<W>,
+            Or<(
+                Changed<bevy::picking::hover::Hovered>,
+                Added<bevy::ui::Pressed>,
+                Added<W>,
+                F,
+            )>,
+        ),
+    >,
     mut removed_pressed: RemovedComponents<bevy::ui::Pressed>,
     mut removed_disabled: RemovedComponents<bevy::ui::InteractionDisabled>,
 ) -> bool {
@@ -230,6 +251,17 @@ pub fn repaint_needed_on<W: Component, F: bevy::ecs::query::QueryFilter + 'stati
     let reenabled = !removed_disabled.is_empty();
     removed_disabled.clear();
     palette.is_changed() || !touched.is_empty() || released || reenabled
+}
+
+/// True when [`Checked`](bevy::ui::Checked) was removed from a `W`.
+///
+/// `Changed<Checked>` cannot see a removal, so a checkbox or switch unchecked
+/// from code needs this alongside it.
+pub fn checked_removed_on<W: Component>(
+    mut removed: RemovedComponents<bevy::ui::Checked>,
+    widgets: Query<(), With<W>>,
+) -> bool {
+    removed.read().filter(|e| widgets.contains(*e)).count() > 0
 }
 
 #[cfg(test)]

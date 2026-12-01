@@ -49,7 +49,8 @@ impl Plugin for SwitchStylePlugin {
                     crate::repaint_needed_on::<
                         Switch,
                         Or<(Changed<Checked>, Changed<InteractionDisabled>)>,
-                    >,
+                    >
+                        .or_else(crate::checked_removed_on::<Switch>),
                 ),
                 systems::drive_switch,
             )

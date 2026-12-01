@@ -48,11 +48,55 @@ impl Plugin for CheckboxStylePlugin {
                     crate::repaint_needed_on::<
                         TemperaCheckbox,
                         Or<(Changed<Checked>, Changed<InteractionDisabled>)>,
-                    >,
+                    >
+                        .or_else(crate::checked_removed_on::<TemperaCheckbox>),
                 ),
                 systems::drive_checkbox,
             )
                 .chain(),
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bevy::ecs::system::SystemState;
+
+    /// Unchecking from code removes `Checked`, which `Changed<Checked>` cannot
+    /// see; the repaint must still run.
+    #[test]
+    fn unchecking_from_code_repaints() {
+        let mut app = App::new();
+        app.add_plugins(MinimalPlugins)
+            .add_plugins(bevy::asset::AssetPlugin::default())
+            .add_plugins(bevy::image::ImagePlugin::default())
+            .add_plugins(bevy::input::InputPlugin)
+            .add_plugins(bevy::input_focus::InputFocusPlugin)
+            .add_plugins(CheckboxStylePlugin);
+
+        let mut state: SystemState<(Commands, CheckboxStyle)> = SystemState::new(app.world_mut());
+        let e = {
+            let (mut commands, style) = state.get(app.world()).expect("theme present");
+            spawn_checkbox(&mut commands, &style, true)
+        };
+        state.apply(app.world_mut());
+        app.update();
+        app.update();
+
+        let palette = app.world().resource::<crate::theme::ColorPalette>().clone();
+        assert_eq!(
+            app.world().get::<BackgroundColor>(e).unwrap().0,
+            palette.primary
+        );
+
+        app.world_mut().entity_mut(e).remove::<Checked>();
+        app.update();
+
+        assert_eq!(
+            app.world().get::<BackgroundColor>(e).unwrap().0,
+            palette.background,
+            "removing Checked must repaint the checkbox"
         );
     }
 }

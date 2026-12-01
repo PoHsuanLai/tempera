@@ -156,10 +156,10 @@ pub(crate) fn tick_toasts(
 
     // 1. Update message text in place for any toast whose message changed.
     for (nodes, message) in &changed_messages {
-        if let Ok(mut text) = text_q.get_mut(nodes.message_text) {
-            if text.0 != message.0 {
-                text.0 = message.0.clone();
-            }
+        if let Ok(mut text) = text_q.get_mut(nodes.message_text)
+            && text.0 != message.0
+        {
+            text.0 = message.0.clone();
         }
     }
 

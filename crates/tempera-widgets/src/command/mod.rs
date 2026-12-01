@@ -82,6 +82,7 @@ impl Plugin for CommandPlugin {
             (
                 systems::refilter,
                 systems::repaint_items,
+                systems::focus_input_on_show,
             ),
         );
     }

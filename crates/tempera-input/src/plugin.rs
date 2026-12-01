@@ -20,11 +20,45 @@ use crate::persist::SavedKeybinds;
 /// Initializes [`SavedKeybinds`] with defaults only if absent, so a host app
 /// that already loaded overrides from disk and inserted [`SavedKeybinds`]
 /// keeps its loaded bindings.
+///
+/// # Persisting keybinds
+///
+/// The plugin does no file I/O. [`SavedKeybinds`] is a serde `Resource`;
+/// `rebind` / `reset_binding` mutate it through `ResMut`, so Bevy change
+/// detection is the "save now" signal (it also fires once on the first frame
+/// after insertion, which is harmless):
+///
+/// ```no_run
+/// use bevy::prelude::*;
+/// use tempera_input::{SavedKeybinds, TemperaInputPlugin};
+///
+/// fn load() -> SavedKeybinds {
+///     std::fs::read("keybinds.json")
+///         .ok()
+///         .and_then(|b| serde_json::from_slice(&b).ok())
+///         .unwrap_or_default()
+/// }
+///
+/// fn save(saved: Res<SavedKeybinds>) {
+///     if let Ok(bytes) = serde_json::to_vec_pretty(&*saved) {
+///         let _ = std::fs::write("keybinds.json", bytes);
+///     }
+/// }
+///
+/// App::new()
+///     .insert_resource(load())
+///     .add_plugins(TemperaInputPlugin)
+///     .add_systems(Update, save.run_if(resource_changed::<SavedKeybinds>));
+/// ```
 #[derive(Default)]
 pub struct TemperaInputPlugin;
 
 impl Plugin for TemperaInputPlugin {
     fn build(&self, app: &mut App) {
+        #[cfg(feature = "widgets")]
+        if !app.is_plugin_added::<crate::widgets::TemperaInputWidgetsPlugin>() {
+            app.add_plugins(crate::widgets::TemperaInputWidgetsPlugin);
+        }
         app.init_resource::<SavedKeybinds>()
             .init_resource::<CommandRegistry>()
             .init_resource::<HeldClaims>()
@@ -84,6 +118,23 @@ mod tests {
     struct Undo;
     impl Command for Undo {
         const ID: &'static str = "edit.undo";
+    }
+
+    #[test]
+    fn rebinding_marks_saved_keybinds_changed() {
+        use crate::chord::key;
+        let mut app = App::new();
+        app.add_plugins(TemperaInputPlugin);
+        app.spawn_command(cmd::<Undo>((CommandLabel::new("Undo"), on_press(|_| {}))));
+        app.update();
+        app.update();
+        // Clear the first-frame change flag, then observe a rebind.
+        app.world_mut().clear_trackers();
+        crate::binding::rebind(app.world_mut(), "edit.undo", Some(key(KeyCode::KeyU))).unwrap();
+        assert!(
+            app.world().resource_ref::<SavedKeybinds>().is_changed(),
+            "hosts persist on Changed<SavedKeybinds>"
+        );
     }
 
     #[test]

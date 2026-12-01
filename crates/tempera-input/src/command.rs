@@ -21,7 +21,7 @@
 //! # #[derive(Resource, Default)] struct Undos(usize);
 //! let mut app = App::new();
 //! # app.init_resource::<Undos>();
-//! app.add_plugins(TemperaInputPlugin::new("my-app"));
+//! app.add_plugins(TemperaInputPlugin);
 //! app.spawn_command(cmd::<Undo>((
 //!     CommandLabel::new("Undo"),
 //!     Keybind(chord(KeyCode::KeyZ)),
@@ -289,7 +289,7 @@ pub(crate) fn unregister_despawned_commands(
 /// }
 ///
 /// let mut app = App::new();
-/// app.add_plugins(TemperaInputPlugin::new("my-app"));
+/// app.add_plugins(TemperaInputPlugin);
 /// app.spawn_command(cmd::<Save>((
 ///     CommandLabel::new("Save"),
 ///     Keybind(key(KeyCode::F5)),

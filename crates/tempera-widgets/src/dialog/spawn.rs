@@ -200,6 +200,9 @@ pub fn spawn_dialog(
         .spawn((
             DialogCard,
             ModalDialog,
+            // Focusable, so focus can land on the card itself even when the
+            // dialog has no button or input; Escape bubbles up to the barrier.
+            bevy::input_focus::tab_navigation::TabIndex(0),
             Node {
                 position_type: PositionType::Relative,
                 width: Val::Px(cfg.width),
@@ -270,7 +273,9 @@ pub fn spawn_dialog(
                         height: Val::Px(22.0),
                         justify_content: JustifyContent::Center,
                         align_items: AlignItems::Center,
-                        border_radius: BorderRadius::all(Val::from(style.metrics.radius(Step::BASE))),
+                        border_radius: BorderRadius::all(Val::from(
+                            style.metrics.radius(Step::BASE),
+                        )),
                         ..default()
                     },
                     BackgroundColor(Color::NONE),
@@ -497,5 +502,62 @@ mod tests {
             ColorPalette::light().card,
             "an untitled dialog did not repaint"
         );
+    }
+
+    /// Escape right after a dialog is shown (spawned hidden, then toggled)
+    /// reaches the modal barrier and fires `DialogDismissed`.
+    #[test]
+    fn escape_dismisses_a_dialog_opened_after_spawn() {
+        use super::super::{DialogDismissed, DialogPlugin};
+        use bevy::input::keyboard::{Key, KeyboardInput};
+        use bevy::input_focus::InputFocus;
+
+        let mut app = App::new();
+        app.add_plugins(MinimalPlugins)
+            .add_plugins(bevy::asset::AssetPlugin::default())
+            .add_plugins(bevy::image::ImagePlugin::default())
+            .add_plugins(bevy::input::InputPlugin)
+            .add_plugins(DialogPlugin)
+            .insert_resource(ColorPalette::dark());
+
+        let world = app.world_mut();
+        let mut state: SystemState<(Commands, DialogStyle)> = SystemState::new(world);
+        let parts = {
+            let (mut commands, style) = state.get(world).expect("theme resources present");
+            spawn_dialog(&mut commands, &style, DialogConfig::default())
+        };
+        state.apply(world);
+        app.update();
+        app.update();
+
+        app.world_mut()
+            .entity_mut(parts.root)
+            .insert(Visibility::Inherited);
+        app.update();
+
+        assert_eq!(
+            app.world().resource::<InputFocus>().get(),
+            Some(parts.card),
+            "showing a dialog must move focus into it"
+        );
+
+        let window = app.world_mut().spawn(bevy::window::PrimaryWindow).id();
+        app.world_mut().write_message(KeyboardInput {
+            key_code: KeyCode::Escape,
+            logical_key: Key::Escape,
+            state: bevy::input::ButtonState::Pressed,
+            text: None,
+            repeat: false,
+            window,
+        });
+        app.update();
+
+        let fired: Vec<_> = app
+            .world_mut()
+            .resource_mut::<Messages<DialogDismissed>>()
+            .drain()
+            .collect();
+        assert_eq!(fired.len(), 1, "Escape did not dismiss the dialog");
+        assert_eq!(fired[0].dialog, parts.root);
     }
 }

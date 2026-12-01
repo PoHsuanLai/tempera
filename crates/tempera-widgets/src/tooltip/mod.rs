@@ -33,6 +33,13 @@ mod systems;
 
 pub use components::{Tooltip, TooltipArrow, TooltipHover, TooltipPopup, TooltipPosition};
 
+/// Systems that build tooltip popups. Order command-shortcut resolvers
+/// `.before(TooltipSystems::Open)` so a hover shows the current chord.
+#[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum TooltipSystems {
+    Open,
+}
+
 pub struct TooltipPlugin;
 
 impl Plugin for TooltipPlugin {
@@ -44,7 +51,11 @@ impl Plugin for TooltipPlugin {
         app.add_observer(systems::on_hover_end);
         app.add_systems(
             Update,
-            (systems::open_tooltips, systems::sync_popup_positions).chain(),
+            (
+                systems::open_tooltips.in_set(TooltipSystems::Open),
+                systems::sync_popup_positions,
+            )
+                .chain(),
         );
     }
 }
@@ -136,6 +147,8 @@ mod tests {
                 got.min_width, want.min_width,
                 "a tooltip cap missed the alignment floor"
             );
+            assert_eq!(got.border, want.border);
+            assert_eq!(got.border_radius, want.border_radius);
         }
     }
 }

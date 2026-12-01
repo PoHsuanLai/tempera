@@ -123,6 +123,6 @@ fn spawn_palette(mut commands: Commands, command_style: CommandStyle, palette: R
     );
     commands
         .entity(cmd)
-        .insert((bevy::input_focus::AutoFocus, ChildOf(backdrop)))
+        .insert(ChildOf(backdrop))
         .observe(|on: On<CommandActivated>| info!("activated: {}", on.id));
 }
