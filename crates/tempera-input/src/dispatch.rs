@@ -41,7 +41,7 @@ use bevy::text::EditableText;
 
 use crate::chord::Chord;
 use crate::command::{CommandId, HeldPayload, Keybind, OnPress, OnRelease};
-use crate::condition::{Priority, When};
+use crate::condition::{Priority, passes};
 
 /// The keys of a chord, normalized for use as a claim key.
 ///
@@ -280,7 +280,7 @@ fn pick_winners(world: &mut World, candidates: Vec<Candidate>) -> Vec<Candidate>
     let mut passing: Vec<Candidate> = Vec::new();
 
     for candidate in candidates {
-        if !condition_holds(world, candidate.entity) {
+        if !passes(world, candidate.entity) {
             continue;
         }
         match passing.iter_mut().find(|c| c.chord == candidate.chord) {
@@ -290,22 +290,6 @@ fn pick_winners(world: &mut World, candidates: Vec<Candidate>) -> Vec<Candidate>
         }
     }
     passing
-}
-
-/// Evaluate a command's `When`, if it has one. No condition means yes.
-///
-/// The component is temporarily removed so the condition can be run against
-/// `&World` — evaluation needs `&mut When` (conditions may hold `Local` state)
-/// and a shared world at the same time, which the borrow checker will not give
-/// us while the component is in place.
-fn condition_holds(world: &mut World, entity: Entity) -> bool {
-    let Some(mut when) = world.entity_mut(entity).take::<When>() else {
-        return true;
-    };
-    when.initialize(world);
-    let passed = when.eval(world);
-    world.entity_mut(entity).insert(when);
-    passed
 }
 
 /// Release every outstanding claim.
@@ -319,6 +303,20 @@ pub fn drain_held_claims(world: &mut World) {
             release(world, payload);
         }
     }
+}
+
+/// Run condition for [`dispatch_commands`]: cheap enough to run every frame,
+/// and `false` on the common frame where nothing can happen.
+///
+/// Dispatch is exclusive, so merely running it serializes the frame. It has
+/// work only when a key went down (a chord may have completed) or a held
+/// command is waiting for its release.
+pub fn dispatch_has_work(
+    keys: Option<Res<ButtonInput<KeyCode>>>,
+    claims: Option<Res<HeldClaims>>,
+) -> bool {
+    keys.is_some_and(|k| k.get_just_pressed().next().is_some())
+        || claims.is_some_and(|c| !c.is_empty())
 }
 
 /// True when a window exists and none of them has focus.
@@ -339,6 +337,7 @@ mod tests {
     use crate::command::{
         AppCommandExt, Command, CommandLabel, on_press, on_press_held, on_release,
     };
+    use crate::condition::When;
     use crate::plugin::TemperaInputPlugin;
 
     #[derive(Resource, Default, Debug, PartialEq)]
@@ -795,5 +794,22 @@ mod tests {
         frame(&mut app);
 
         assert_eq!(app.world().resource::<Log>().0, vec!["close"]);
+    }
+
+    #[test]
+    fn dispatch_sleeps_until_a_key_goes_down_or_a_claim_is_held() {
+        use bevy::ecs::system::RunSystemOnce;
+        let mut app = test_app();
+        assert!(!app.world_mut().run_system_once(dispatch_has_work).unwrap());
+
+        press(&mut app, KeyCode::KeyS);
+        assert!(app.world_mut().run_system_once(dispatch_has_work).unwrap());
+        app.world_mut()
+            .resource_mut::<ButtonInput<KeyCode>>()
+            .clear();
+        assert!(
+            !app.world_mut().run_system_once(dispatch_has_work).unwrap(),
+            "a held key is not new work"
+        );
     }
 }

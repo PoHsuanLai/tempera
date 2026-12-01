@@ -14,7 +14,7 @@
 //!
 //! ```
 //! use bevy::prelude::*;
-//! use tempera_input::condition::When;
+//! use tempera_input::condition::{When, passes};
 //!
 //! #[derive(Resource, Default)]
 //! struct Transport { playing: bool }
@@ -28,30 +28,29 @@
 //! world.init_resource::<Transport>();
 //! world.init_resource::<Selection>();
 //!
-//! let mut when = When::new(is_playing.and_then(not(has_selection)));
-//! when.initialize(&mut world);
-//! assert!(!when.eval(&world));
+//! let gated = world
+//!     .spawn(When::new(is_playing.and_then(not(has_selection))))
+//!     .id();
+//! assert!(!passes(&mut world, gated));
 //!
 //! world.resource_mut::<Transport>().playing = true;
-//! assert!(when.eval(&world), "playing, nothing selected");
+//! assert!(passes(&mut world, gated), "playing, nothing selected");
 //! ```
 //!
 //! # Evaluating outside the scheduler
 //!
 //! Conditions normally run as part of `run_if`. Dispatch needs them on demand,
-//! which Bevy supports: a `BoxedCondition` is a `ReadOnlySystem<Out = bool>`,
-//! and `ReadOnlySystem::run_readonly(&mut self, input, &World)` is public and
-//! safe. Two obligations come with that:
-//!
-//! - **Initialize before first run.** `System::initialize` resolves the
-//!   system's parameter state; skipping it panics. [`When::initialize`] does
-//!   it at registration, where `&mut World` is available.
-//! - **Prefer plain state reads.** A condition using `Changed<T>` sees a
-//!   different tick window when run on demand than it would inside the
-//!   schedule, because its `last_run` advances on our calls rather than the
-//!   scheduler's. Read the state instead of its change flag.
+//! so a [`When`] is registered as a one-shot system (`World::register_system`)
+//! the first time it is evaluated, and run with `World::run_system`. Bevy owns
+//! the system's parameter state, change ticks and `Local`s, so a condition that
+//! uses `Changed<T>` sees the window between its own runs, and no `Box<dyn
+//! System>` is moved on and off the entity. The one-shot is unregistered when
+//! the `When` is removed, replaced or its entity despawned.
 
+use bevy::ecs::lifecycle::HookContext;
 use bevy::ecs::schedule::{BoxedCondition, SystemCondition};
+use bevy::ecs::system::SystemId;
+use bevy::ecs::world::DeferredWorld;
 use bevy::prelude::*;
 
 /// Gate on application state: this applies only when the condition holds.
@@ -68,76 +67,79 @@ use bevy::prelude::*;
 /// `context_menu::VisibleWhen` was an independent second implementation of
 /// exactly this, down to the field names and the errors-are-false rule. It is
 /// now an alias.
-#[derive(Component)]
+#[derive(Component, Reflect)]
+#[component(on_discard = unregister_condition)]
+#[reflect(Component)]
 pub struct When {
-    condition: BoxedCondition,
-    initialized: bool,
+    /// The condition until it is registered. `When::new` has no `World`, so
+    /// registration happens at the first evaluation.
+    #[reflect(ignore)]
+    pending: Option<BoxedCondition>,
+    /// The registered one-shot system.
+    #[reflect(ignore)]
+    system: Option<SystemId<(), bool>>,
 }
 
 impl When {
     /// Wrap a Bevy run condition.
     pub fn new<M>(condition: impl SystemCondition<M>) -> Self {
         Self {
-            condition: Box::new(IntoSystem::into_system(condition)),
-            initialized: false,
-        }
-    }
-
-    /// Resolve the condition's system parameters. Idempotent.
-    ///
-    /// Must run before [`eval`](Self::eval); doing it at registration keeps
-    /// the per-keypress path free of world-structure mutation.
-    pub fn initialize(&mut self, world: &mut World) {
-        if !self.initialized {
-            self.condition.initialize(world);
-            self.initialized = true;
-        }
-    }
-
-    /// Evaluate against the current world.
-    ///
-    /// Returns `false` if the condition was never initialized or if it errored
-    /// — an unevaluatable gate must not silently behave as "allow".
-    pub fn eval(&mut self, world: &World) -> bool {
-        if !self.initialized {
-            error!(
-                "[tempera-input] condition evaluated before initialize(); \
-                 treating as false"
-            );
-            return false;
-        }
-        match self.condition.run_readonly((), world) {
-            Ok(passed) => passed,
-            Err(e) => {
-                error!("[tempera-input] condition failed to run: {e}; treating as false");
-                false
-            }
+            pending: Some(Box::new(IntoSystem::into_system(condition))),
+            system: None,
         }
     }
 }
 
+/// Free the one-shot system when its `When` goes away.
+///
+/// `on_discard` rather than `on_remove`: it also fires when a new `When` is
+/// inserted over the old one, which would otherwise leak the old system.
+fn unregister_condition(mut world: DeferredWorld, ctx: HookContext) {
+    let Some(id) = world.get::<When>(ctx.entity).and_then(|w| w.system) else {
+        return;
+    };
+    world.commands().queue(move |world: &mut World| {
+        let _ = world.unregister_system(id);
+    });
+}
+
+/// Register `entity`'s condition if it has not been yet, and return its id.
+fn condition_id(world: &mut World, entity: Entity) -> Option<SystemId<(), bool>> {
+    let mut when = world.get_mut::<When>(entity)?;
+    let when = when.bypass_change_detection();
+    if let Some(id) = when.system {
+        return Some(id);
+    }
+    let pending = when.pending.take()?;
+    let id = world.register_boxed_system(pending);
+    world
+        .get_mut::<When>(entity)?
+        .bypass_change_detection()
+        .system = Some(id);
+    Some(id)
+}
+
 /// Evaluate the `When` on `entity`, if it has one. No gate means `true`.
 ///
-/// # Why the component is detached and put back
-///
-/// A condition is a `System`: running it needs `&mut` on the condition and
-/// `&World` at the same moment, and those two borrows cannot both come from
-/// one world. Taking the component out for the duration makes them disjoint.
-///
-/// Both callers arrived at this dance independently and wrote it twice. It
-/// belongs with the type — the borrow problem is a property of `When`, not of
-/// whoever is asking.
-///
-/// Initialization happens here too, so a gate added at runtime works without
-/// its owner remembering to prime it.
+/// Registers the condition on first use, so a gate added at runtime works
+/// without its owner priming it. A condition that cannot run (a missing
+/// resource, say) is `false`: an unevaluatable gate must not silently behave
+/// as "allow".
 pub fn passes(world: &mut World, entity: Entity) -> bool {
-    let Some(mut gate) = world.entity_mut(entity).take::<When>() else {
+    if !world.entity(entity).contains::<When>() {
         return true;
+    }
+    let Some(id) = condition_id(world, entity) else {
+        error!("[tempera-input] condition has nothing to run; treating as false");
+        return false;
     };
-    gate.initialize(world);
-    let passed = gate.eval(world);
-    world.entity_mut(entity).insert(gate);
-    passed
+    match world.run_system(id) {
+        Ok(passed) => passed,
+        Err(e) => {
+            error!("[tempera-input] condition failed to run: {e}; treating as false");
+            false
+        }
+    }
 }
 
 /// Tie-break among commands whose conditions all pass. Higher wins.
@@ -159,54 +161,79 @@ mod tests {
         p.0
     }
 
+    fn gate(world: &mut World, when: When) -> Entity {
+        world.spawn(when).id()
+    }
+
     #[test]
     fn evaluates_against_live_world_state() {
         let mut world = World::new();
         world.init_resource::<Playing>();
+        let e = gate(&mut world, When::new(is_playing));
 
-        let mut when = When::new(is_playing);
-        when.initialize(&mut world);
-
-        assert!(!when.eval(&world), "starts false");
+        assert!(!passes(&mut world, e), "starts false");
         world.resource_mut::<Playing>().0 = true;
-        assert!(when.eval(&world), "follows the resource");
+        assert!(passes(&mut world, e), "follows the resource");
     }
 
     #[test]
     fn composes_with_the_standard_combinators() {
         let mut world = World::new();
         world.init_resource::<Playing>();
+        let e = gate(&mut world, When::new(not(is_playing)));
 
-        let mut when = When::new(not(is_playing));
-        when.initialize(&mut world);
-
-        assert!(when.eval(&world));
+        assert!(passes(&mut world, e));
         world.resource_mut::<Playing>().0 = true;
-        assert!(!when.eval(&world));
+        assert!(!passes(&mut world, e));
     }
 
     #[test]
-    fn initialize_is_idempotent() {
+    fn a_condition_that_cannot_run_denies_rather_than_allows() {
+        // `Playing` was never inserted, so the system's parameter fails.
         let mut world = World::new();
-        world.init_resource::<Playing>();
-        world.resource_mut::<Playing>().0 = true;
-
-        let mut when = When::new(is_playing);
-        when.initialize(&mut world);
-        when.initialize(&mut world);
-
-        assert!(when.eval(&world));
-    }
-
-    #[test]
-    fn an_uninitialized_condition_denies_rather_than_allows() {
-        let world = World::new();
-        let mut when = When::new(|| true);
-        // Deliberately skipping initialize().
+        let e = gate(&mut world, When::new(is_playing));
         assert!(
-            !when.eval(&world),
+            !passes(&mut world, e),
             "a gate that cannot be evaluated must not open"
         );
+    }
+
+    #[test]
+    fn the_one_shot_system_is_registered_once_and_freed_with_the_gate() {
+        let mut world = World::new();
+        world.init_resource::<Playing>();
+        let count = |w: &mut World| {
+            w.query::<&bevy::ecs::system::SystemIdMarker>()
+                .iter(w)
+                .count()
+        };
+
+        let e = gate(&mut world, When::new(is_playing));
+        assert!(!passes(&mut world, e));
+        assert!(!passes(&mut world, e));
+        assert_eq!(count(&mut world), 1, "evaluating twice registers once");
+
+        world.entity_mut(e).despawn();
+        assert_eq!(count(&mut world), 0, "the system goes with its gate");
+    }
+
+    #[test]
+    fn replacing_a_gate_frees_the_old_system() {
+        let mut world = World::new();
+        world.init_resource::<Playing>();
+        let e = gate(&mut world, When::new(is_playing));
+        assert!(!passes(&mut world, e));
+
+        world.entity_mut(e).insert(When::new(not(is_playing)));
+        assert!(
+            passes(&mut world, e),
+            "the new condition is the one that runs"
+        );
+        let n = world
+            .query::<&bevy::ecs::system::SystemIdMarker>()
+            .iter(&world)
+            .count();
+        assert_eq!(n, 1);
     }
 
     #[test]

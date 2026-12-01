@@ -74,7 +74,9 @@ impl Plugin for TemperaDockPlugin {
             // one needs `&mut World`.
             .add_systems(
                 Update,
-                crate::section::reconcile_sections.after(DockBuildSet),
+                crate::section::reconcile_sections
+                    .run_if(crate::section::sections_need_reconcile)
+                    .after(DockBuildSet),
             )
             // Chips after the build, so a strip spawned into a pane on the
             // same frame finds that pane's children already parented; and

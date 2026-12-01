@@ -4,7 +4,10 @@ use bevy::prelude::*;
 
 use crate::binding::{apply_saved_bindings, strip_unbound_keybinds};
 use crate::command::{CommandRegistry, unregister_despawned_commands};
-use crate::dispatch::{HeldClaims, dispatch_commands, drain_held_claims, window_lost_focus};
+use crate::dispatch::{
+    DispatchWhileTyping, HeldClaims, dispatch_commands, dispatch_has_work, drain_held_claims,
+    window_lost_focus,
+};
 use crate::persist::SavedKeybinds;
 
 /// Keybinds and commands.
@@ -62,6 +65,7 @@ impl Plugin for TemperaInputPlugin {
         app.init_resource::<SavedKeybinds>()
             .init_resource::<CommandRegistry>()
             .init_resource::<HeldClaims>()
+            .init_resource::<DispatchWhileTyping>()
             // Registry upkeep is an observer rather than a system so a
             // despawned command's id is freed at the despawn, not a frame
             // later — otherwise a remove-then-re-add in one frame trips the
@@ -90,6 +94,7 @@ impl Plugin for TemperaInputPlugin {
                 Update,
                 dispatch_commands
                     .in_set(CommandDispatch)
+                    .run_if(dispatch_has_work)
                     .run_if(not(resource_exists::<crate::capture::ChordCapture>)),
             )
             // Losing the window is the one way a held command can miss its

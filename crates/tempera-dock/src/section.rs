@@ -297,6 +297,40 @@ pub fn add_row(
         .id()
 }
 
+/// Run condition for [`reconcile_sections`]: is there anything to reconcile?
+///
+/// A section's [`When`](tempera_input::When) reads arbitrary world state, so a
+/// stack with any gated section has to be re-evaluated every frame: there is
+/// no change flag to subscribe to. Everything else is structural, and a stack
+/// whose sections are all ungated only needs reconciling when its children,
+/// or a section's id, order or label, changed.
+pub(crate) fn sections_need_reconcile(
+    stacks: Query<(), With<SectionStack>>,
+    gated: Query<(), (With<Section>, With<tempera_input::When>)>,
+    changed_stacks: Query<
+        (),
+        (
+            With<SectionStack>,
+            Or<(Changed<Children>, Changed<SectionStyle>)>,
+        ),
+    >,
+    changed_sections: Query<
+        (),
+        (
+            With<Section>,
+            Or<(
+                Added<Section>,
+                Changed<SectionId>,
+                Changed<SectionOrder>,
+                Changed<SectionLabel>,
+            )>,
+        ),
+    >,
+) -> bool {
+    !stacks.is_empty()
+        && (!gated.is_empty() || !changed_stacks.is_empty() || !changed_sections.is_empty())
+}
+
 /// Build a card frame per declared section, drop frames whose section is gone,
 /// and keep them ordered.
 ///
@@ -304,7 +338,9 @@ pub fn add_row(
 /// splitting them would let a frame appear at the wrong end and jump.
 ///
 /// Runs as an exclusive system: a section's [`When`](tempera_input::When) is a
-/// `System`, and evaluating one needs `&mut World`.
+/// one-shot system, and running one needs `&mut World`. It is gated by
+/// [`sections_need_reconcile`] so a dock with no gated sections is not
+/// serialized every frame.
 pub(crate) fn reconcile_sections(world: &mut World) {
     let stacks: Vec<(Entity, SectionStyle)> = world
         .query_filtered::<(Entity, &SectionStyle), With<SectionStack>>()
