@@ -1,32 +1,31 @@
 //! Card — a titled panel whose body collapses.
 //!
 //! ```ignore
-//! let parts = spawn_card(&mut commands, &style, parent, "Transport", CardState::Expanded);
+//! let parts = spawn_card(&mut commands, &style, parent, "Transport", true);
 //! commands.entity(parts.body).with_children(|b| { /* section content */ });
 //! ```
 //!
-//! # Collapse is a marker, not a bool
+//! # Collapse is Bevy's `Checked` on a `Checkbox`
 //!
-//! [`CardExpanded`] is present on an open card and absent on a closed one,
-//! matching [`crate::tree_row::TreeRowExpanded`] and Bevy's own `Checked`.
-//! A `CardCollapsed(bool)` field would let a caller write the flag without
-//! the art following, and would name the state negatively — `false` meaning
-//! open has to be read twice.
+//! The behaviour is `tempera_widgets::card`. The header is a Bevy `Checkbox`
+//! and `Checked` on it means *expanded*, as in `bevy_feathers`' disclosure
+//! toggle. A click, Enter or Space on the header **proposes**
+//! `ValueChange<bool>` (the new expanded state) and changes nothing: write
+//! `Checked` yourself, or add `checkbox_self_update` (or
+//! [`TemperaSelfUpdatePlugin`](crate::TemperaSelfUpdatePlugin)). The body's
+//! `Display` and the chevron then follow.
 //!
 //! # It collapses, it does not rebuild
 //!
 //! Collapsing sets the body's `Display` and nothing else, so the body keeps
-//! its children, its layout and any widget state inside across a collapse
-//! and re-expand. A card that despawned its contents would lose scroll
-//! position and every in-progress edit.
+//! its children, its layout and any widget state inside across a collapse and
+//! re-expand.
 //!
 //! # What it does not do
 //!
-//! No accordion behaviour — closing one card never closes another. Which
-//! cards may be open at once is a property of the *panel*, not of any card,
-//! and a widget that enforced it would need to know about its siblings.
-//! A caller wanting an accordion observes [`CardExpanded`] and closes the
-//! rest.
+//! No accordion behaviour: which cards may be open at once is a property of
+//! the *panel*. A caller wanting an accordion observes the header's
+//! `ValueChange<bool>` and closes the rest.
 
 use bevy::prelude::*;
 
@@ -34,24 +33,31 @@ mod components;
 mod spawn;
 mod systems;
 
-pub use components::{Card, CardBody, CardChevron, CardExpanded, CardHeader, CardState, CardTitle};
+pub use components::{CardChevron, CardTitle};
 pub use spawn::{CardParts, CardStyle, CardTokens, spawn_card};
+pub use tempera_widgets::card::{Card, CardBehaviorPlugin, CardBody, CardHeader};
 
-/// Collapse behaviour and chevron art for [`Card`]s.
+/// Chevron art for [`Card`]s, and their repaint. The collapse itself is
+/// `tempera_widgets::card`.
 pub struct CardPlugin;
 
 impl Plugin for CardPlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<CardTokens>().add_systems(
-            Update,
-            (
-                systems::apply_card_body.in_set(crate::TemperaSystems::Sync),
-                systems::apply_card_chevron.in_set(crate::TemperaSystems::Sync),
-                systems::repaint_cards
-                    .run_if(crate::theme::palette_changed)
-                    .in_set(crate::TemperaSystems::Repaint),
-            ),
-        );
+        if !app.is_plugin_added::<tempera_widgets::TemperaWidgetsPlugin>() {
+            app.add_plugins(tempera_widgets::TemperaWidgetsPlugin);
+        }
+        app.init_resource::<CardTokens>()
+            .register_type::<CardTitle>()
+            .register_type::<CardChevron>()
+            .add_systems(
+                Update,
+                (
+                    systems::apply_card_chevron.in_set(crate::TemperaSystems::Sync),
+                    systems::repaint_cards
+                        .run_if(crate::theme::palette_changed)
+                        .in_set(crate::TemperaSystems::Repaint),
+                ),
+            );
     }
 }
 
@@ -59,31 +65,23 @@ impl Plugin for CardPlugin {
 mod tests {
     use super::*;
     use crate::theme::{ColorPalette, Tokens};
+    use bevy::ui::Checked;
     use bevy_resvg::prelude::{SvgAsset, SvgColor, UiSvg};
 
     fn test_app() -> App {
-        let mut app = App::new();
-        app.add_plugins(crate::theme::ThemePlugin)
-            .init_resource::<CardTokens>()
-            .init_resource::<Assets<SvgAsset>>()
-            .add_systems(
-                Update,
-                (
-                    systems::apply_card_body,
-                    systems::apply_card_chevron,
-                    systems::repaint_cards.run_if(crate::theme::palette_changed),
-                ),
-            );
+        let mut app = crate::test_support::host_app();
+        app.add_plugins((crate::theme::ThemePlugin, CardPlugin))
+            .init_resource::<Assets<SvgAsset>>();
         app
     }
 
-    fn spawn(app: &mut App, state: CardState) -> CardParts {
+    fn spawn(app: &mut App, expanded: bool) -> CardParts {
         let parent = app.world_mut().spawn(Node::default()).id();
         let mut sys: bevy::ecs::system::SystemState<(Commands, CardStyle)> =
             bevy::ecs::system::SystemState::new(app.world_mut());
         let parts = {
             let (mut commands, style) = sys.get(app.world()).expect("theme present");
-            spawn_card(&mut commands, &style, parent, "Section", state)
+            spawn_card(&mut commands, &style, parent, "Section", expanded)
         };
         sys.apply(app.world_mut());
         parts
@@ -93,53 +91,45 @@ mod tests {
         app.world().get::<Node>(body).unwrap().display
     }
 
-    fn chevron_of(app: &App, card: Entity) -> Entity {
-        for child in app.world().get::<Children>(card).unwrap().iter() {
-            let Some(kids) = app.world().get::<Children>(child) else {
-                continue;
-            };
-            for grand in kids.iter() {
-                if app.world().get::<CardChevron>(grand).is_some() {
-                    return grand;
-                }
-            }
-        }
-        panic!("a card has a chevron");
+    fn chevron_of(app: &mut App, _card: Entity) -> Entity {
+        app.world_mut()
+            .query_filtered::<Entity, With<CardChevron>>()
+            .iter(app.world())
+            .next()
+            .expect("a card has a chevron")
     }
 
     #[test]
     fn a_collapsed_card_hides_its_body_and_an_expanded_one_shows_it() {
         let mut app = test_app();
-        let open = spawn(&mut app, CardState::Expanded);
-        let shut = spawn(&mut app, CardState::Collapsed);
+        let open = spawn(&mut app, true);
+        let shut = spawn(&mut app, false);
         app.update();
 
         assert_eq!(display(&app, open.body), Display::Flex);
         assert_eq!(display(&app, shut.body), Display::None);
-        assert!(app.world().get::<CardExpanded>(open.card).is_some());
-        assert!(app.world().get::<CardExpanded>(shut.card).is_none());
+        assert!(app.world().get::<Checked>(open.header).is_some());
+        assert!(app.world().get::<Checked>(shut.header).is_none());
     }
 
     #[test]
     fn collapsing_a_card_reaches_its_body() {
         // `Changed<T>` does not fire on removal, and collapsing *is* a
-        // removal — so a system filtered on `Changed<CardExpanded>` leaves
+        // removal — so a system filtered on `Changed<Checked>` leaves
         // the body visible after the first collapse and the click reads as
         // ignored. dawai's version stored a `CardCollapsed(bool)` partly to
         // dodge this; a marker plus an unfiltered compare-first system is
         // the fix `tree_row` already uses.
         let mut app = test_app();
-        let parts = spawn(&mut app, CardState::Expanded);
+        let parts = spawn(&mut app, true);
         app.update();
         assert_eq!(display(&app, parts.body), Display::Flex);
 
-        app.world_mut()
-            .entity_mut(parts.card)
-            .remove::<CardExpanded>();
+        app.world_mut().entity_mut(parts.header).remove::<Checked>();
         app.update();
         assert_eq!(display(&app, parts.body), Display::None);
 
-        app.world_mut().entity_mut(parts.card).insert(CardExpanded);
+        app.world_mut().entity_mut(parts.header).insert(Checked);
         app.update();
         assert_eq!(display(&app, parts.body), Display::Flex);
     }
@@ -160,14 +150,12 @@ mod tests {
             tokens.chevron_collapsed = Some(right.clone());
         }
 
-        let parts = spawn(&mut app, CardState::Expanded);
+        let parts = spawn(&mut app, true);
         app.update();
-        let chevron = chevron_of(&app, parts.card);
+        let chevron = chevron_of(&mut app, parts.card);
         assert_eq!(app.world().get::<UiSvg>(chevron).unwrap().0, down);
 
-        app.world_mut()
-            .entity_mut(parts.card)
-            .remove::<CardExpanded>();
+        app.world_mut().entity_mut(parts.header).remove::<Checked>();
         app.update();
         assert_eq!(app.world().get::<UiSvg>(chevron).unwrap().0, right);
     }
@@ -177,10 +165,10 @@ mod tests {
         // Handles load asynchronously. Without a reserved box the title
         // shifts sideways the frame the image lands.
         let mut app = test_app();
-        let parts = spawn(&mut app, CardState::Expanded);
+        let parts = spawn(&mut app, true);
         app.update();
 
-        let chevron = chevron_of(&app, parts.card);
+        let chevron = chevron_of(&mut app, parts.card);
         assert!(
             app.world().get::<UiSvg>(chevron).is_none(),
             "no art was supplied"
@@ -197,18 +185,16 @@ mod tests {
         // its body would lose scroll position and every in-progress edit
         // inside it.
         let mut app = test_app();
-        let parts = spawn(&mut app, CardState::Expanded);
+        let parts = spawn(&mut app, true);
         let content = app
             .world_mut()
             .spawn((Node::default(), ChildOf(parts.body)))
             .id();
         app.update();
 
-        app.world_mut()
-            .entity_mut(parts.card)
-            .remove::<CardExpanded>();
+        app.world_mut().entity_mut(parts.header).remove::<Checked>();
         app.update();
-        app.world_mut().entity_mut(parts.card).insert(CardExpanded);
+        app.world_mut().entity_mut(parts.header).insert(Checked);
         app.update();
 
         assert!(app.world().get_entity(content).is_ok(), "content survived");
@@ -223,7 +209,7 @@ mod tests {
     fn a_card_reads_its_geometry_from_the_theme() {
         // The values dawai hardcoded — CARD_BG, CARD_RADIUS, HEADER_HEIGHT.
         let mut app = test_app();
-        let parts = spawn(&mut app, CardState::Expanded);
+        let parts = spawn(&mut app, true);
         app.update();
 
         let tokens = *app.world().resource::<Tokens>();
@@ -250,7 +236,7 @@ mod tests {
         app.world_mut()
             .resource_mut::<CardTokens>()
             .chevron_expanded = Some(handle);
-        let parts = spawn(&mut app, CardState::Expanded);
+        let parts = spawn(&mut app, true);
         app.update();
 
         let recoloured = Color::srgb(0.2, 0.9, 0.4);
@@ -259,7 +245,7 @@ mod tests {
             .muted_foreground = recoloured;
         app.update();
 
-        let chevron = chevron_of(&app, parts.card);
+        let chevron = chevron_of(&mut app, parts.card);
         assert_eq!(app.world().get::<SvgColor>(chevron).unwrap().0, recoloured);
     }
 
@@ -285,11 +271,11 @@ mod tests {
         app.world_mut()
             .resource_mut::<CardTokens>()
             .chevron_expanded = Some(handle);
-        let parts = spawn(&mut app, CardState::Expanded);
+        let parts = spawn(&mut app, true);
         app.update();
         app.update();
 
-        let chevron = chevron_of(&app, parts.card);
+        let chevron = chevron_of(&mut app, parts.card);
         assert!(
             app.world().get::<UiSvg>(chevron).is_some(),
             "the chevron should carry the art tempera declared"
@@ -309,7 +295,7 @@ mod tests {
         // is invisible until something actually changes the theme, which is
         // why it survived until scenes forced the question.
         let mut app = test_app();
-        let parts = spawn(&mut app, CardState::Expanded);
+        let parts = spawn(&mut app, true);
         app.update();
 
         let header = app.world().get::<Children>(parts.card).unwrap()[0];
@@ -343,7 +329,7 @@ mod tests {
         // `DerefMut` sets that flag whether or not the value actually
         // changed.)
         let mut app = test_app();
-        spawn(&mut app, CardState::Expanded);
+        spawn(&mut app, true);
         app.update();
 
         // Re-insert an identical `Tokens`. `apply_styled_nodes` sees the

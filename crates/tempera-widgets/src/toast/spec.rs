@@ -1,43 +1,26 @@
-//! Toast spawn API.
-//!
-//! Spawning a toast is just spawning an entity. The [`ToastSpec`]
-//! builder is sugar for the common cases (title, message, variant,
-//! progress, custom duration); the free [`spawn`] / [`spawn_error`]
-//! helpers cover the one-liners.
+//! Spawning toasts: the [`ToastSpec`] builder, the one-liners and the
+//! progress-by-id API.
 //!
 //! ```ignore
 //! // One-shot.
-//! tempera::toast::spawn(&mut commands, "Project saved");
+//! toast::spawn(&mut commands, "Project saved");
 //!
 //! // Destructive variant.
-//! tempera::toast::spawn_error(&mut commands, "Save failed");
+//! toast::spawn_error(&mut commands, "Save failed");
 //!
-//! // Progress toast — caller keeps the Entity to update later.
-//! let e = tempera::toast::ToastSpec::new("Rendering audio…")
-//!     .title("Exporting")
-//!     .progress(0.0)
-//!     .spawn(&mut commands);
-//!
-//! // Later: update the message + progress.
-//! commands.entity(e)
-//!     .insert(ToastMessage("Halfway".into()))
-//!     .insert(ToastExternalProgress(0.5));
-//!
-//! // Finish + start the timed countdown back up.
-//! commands.entity(e)
-//!     .insert(ToastMessage("Done!".into()))
-//!     .remove::<ToastExternalProgress>();
+//! // Progress toast, by id: created on first sight, updated after.
+//! toast::progress(&mut commands, "export", "Rendering audio…", Some(0.4));
+//! toast::complete(&mut commands, "export", "Exported", true);
 //! ```
 
 use std::time::Duration;
 
 use bevy::prelude::*;
 
-use super::components::{
+use super::{
     ProgressToast, Toast, ToastDismissible, ToastDuration, ToastMessage, ToastShowProgress,
     ToastState, ToastTitle, ToastVariant,
 };
-use crate::anim::Spring;
 
 /// Builder for a toast entity. Spawn with [`ToastSpec::spawn`].
 #[derive(Clone, Debug)]
@@ -94,19 +77,20 @@ impl ToastSpec {
         self
     }
 
+    /// Whether the toast can be dismissed explicitly (the close button).
     #[must_use]
     pub fn dismissible(mut self, dismissible: bool) -> Self {
         self.dismissible = dismissible;
         self
     }
 
-    /// Track work at `progress` (0.0..=1.0). The toast will not auto-dismiss
-    /// until something moves it out of [`ToastState::Working`]. Implies
+    /// Track work at `progress` (0.0..=1.0). The toast will not expire until
+    /// something moves it out of [`ToastState::Working`]. Implies
     /// [`Self::show_progress`].
     ///
-    /// For work identified by an id, prefer [`progress`](super::progress) — it
-    /// creates and updates the same toast without the caller holding an
-    /// `Entity` across frames.
+    /// For work identified by an id, prefer [`progress`] — it creates and
+    /// updates the same toast without the caller holding an `Entity` across
+    /// frames.
     #[must_use]
     pub fn progress(mut self, progress: f32) -> Self {
         self.state = ToastState::Working {
@@ -125,15 +109,14 @@ impl ToastSpec {
         self
     }
 
-    /// Show the auto-dismiss countdown as a progress bar. Off by default.
+    /// Show the countdown as a progress bar. Off by default.
     #[must_use]
     pub fn show_progress(mut self, show: bool) -> Self {
         self.show_progress = show;
         self
     }
 
-    /// Spawn the toast entity. Returns its [`Entity`] for follow-up
-    /// mutations.
+    /// Spawn the toast entity. Returns its [`Entity`] for follow-up mutations.
     pub fn spawn(self, commands: &mut Commands) -> Entity {
         let mut e = commands.spawn((
             Toast,
@@ -141,8 +124,6 @@ impl ToastSpec {
             ToastMessage(self.message),
             ToastDuration(self.duration),
             self.state,
-            // Starts fully off-edge; `drive_toasts` targets 1.0.
-            Spring::<f32>::new(0.0),
             Name::new("tempera::toast"),
         ));
         if let Some(title) = self.title {
@@ -175,9 +156,8 @@ pub fn spawn_error(commands: &mut Commands, message: impl Into<String>) -> Entit
 /// to say about how far along it is.
 ///
 /// The caller holds no `Entity` between calls, which is the point: a long job
-/// reports against an id it already has, from wherever it happens to be, and
-/// nothing has to be threaded through in between. A toast tracking work does
-/// not auto-dismiss; finish it with [`complete`].
+/// reports against an id it already has, from wherever it happens to be. A
+/// toast tracking work does not expire; finish it with [`complete`].
 pub fn progress(
     commands: &mut Commands,
     op_id: impl Into<String>,
@@ -199,28 +179,24 @@ pub fn progress(
                     .insert((ToastMessage(message), state));
             }
             None => {
-                let entity = world
-                    .spawn((
-                        Toast,
-                        ToastVariant::Default,
-                        ToastMessage(message),
-                        ToastDuration::default(),
-                        state,
-                        ToastShowProgress,
-                        ToastDismissible,
-                        Spring::<f32>::new(0.0),
-                        ProgressToast(op_id),
-                        Name::new("tempera::toast"),
-                    ))
-                    .id();
-                let _ = entity;
+                world.spawn((
+                    Toast,
+                    ToastVariant::Default,
+                    ToastMessage(message),
+                    ToastDuration::default(),
+                    state,
+                    ToastShowProgress,
+                    ToastDismissible,
+                    ProgressToast(op_id),
+                    Name::new("tempera::toast"),
+                ));
             }
         }
     });
 }
 
 /// Finish the operation called `op_id`: show `message`, stop holding the toast
-/// open, and start its dismissal countdown from now.
+/// open, and start its countdown from now.
 ///
 /// `success = false` switches it to the destructive variant first.
 ///
@@ -260,7 +236,6 @@ pub fn complete(
                     ToastDuration::default(),
                     ToastState::Timed,
                     ToastDismissible,
-                    Spring::<f32>::new(0.0),
                     Name::new("tempera::toast"),
                 ));
             }

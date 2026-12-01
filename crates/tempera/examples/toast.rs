@@ -1,5 +1,5 @@
 //! Toast demo. Click the buttons to fire toasts of different
-//! variants. The "Export…" button enqueues an external-progress
+//! variants (each has a close button). The "Export…" button enqueues an external-progress
 //! toast and ticks it forward over several seconds, then switches
 //! to auto-dismiss.
 //!
@@ -84,6 +84,10 @@ fn main() {
         bevy_resvg::plugin::SvgPlugin,
     ))
     .add_plugins(TemperaPlugins)
+    // Toasts do not remove themselves: this despawns them when they expire or
+    // are dismissed. Handle `ToastExpired` / `ToastDismissed` yourself instead
+    // to fade them out, keep a history, and so on.
+    .add_plugins(tempera::TemperaSelfUpdatePlugin)
     .init_resource::<ExportState>()
     .add_systems(Startup, setup)
     .add_systems(Update, (drive_progress_toast, maybe_auto_fire));

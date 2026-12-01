@@ -1,49 +1,19 @@
-//! Mirror [`CardExpanded`] onto the body's `Display` and the chevron's art.
+//! Mirror the header's `Checked` onto the chevron's art. (The body's `Display`
+//! is `tempera_widgets::card`'s.)
 
 use bevy::prelude::*;
 use bevy_resvg::prelude::{SvgColor, UiSvg};
 
-use super::components::{Card, CardBody, CardChevron, CardExpanded};
+use super::components::CardChevron;
 use super::spawn::CardTokens;
 use crate::theme::ColorPalette;
-
-/// Show or hide each card's body to match [`CardExpanded`].
-///
-/// Runs unfiltered rather than on `Changed<CardExpanded>`, because
-/// **`Changed` does not fire when a component is removed** — and collapsing
-/// a card *is* a removal. A filtered version leaves the body visible after
-/// the first collapse, which reads as the click being ignored. `tree_row`
-/// learned the same thing; its test says so explicitly.
-///
-/// Affordable because the write compares first, so a settled card costs one
-/// comparison and marks nothing dirty. That matters for `Node` especially:
-/// `bevy_ui` gates its taffy upload on `Ref<Node>::is_changed()`, and a
-/// `DerefMut` sets that flag whether or not the value moved.
-pub(crate) fn apply_card_body(
-    cards: Query<(Has<CardExpanded>, &Children), With<Card>>,
-    mut bodies: Query<&mut Node, With<CardBody>>,
-) {
-    for (expanded, kids) in &cards {
-        let want = if expanded {
-            Display::Flex
-        } else {
-            Display::None
-        };
-        for child in kids.iter() {
-            if let Ok(mut node) = bodies.get_mut(child)
-                && node.display != want
-            {
-                node.display = want;
-            }
-        }
-    }
-}
+use bevy::ui::Checked;
+use tempera_widgets::card::CardHeader;
 
 /// Point each chevron the way its card is facing, and tint it.
 ///
-/// Separate from [`apply_card_body`] because they answer different
-/// questions — one is layout, one is art — and because a chevron names its
-/// own card, so this needs no tree walking at all.
+/// A chevron is a child of its header, so the header's `Checked` is one parent
+/// hop away.
 /// Both the art and the tint are *declared* here — `UiSvg` for which glyph,
 /// `SvgColor` for what colour — and `bevy_resvg` applies them to the
 /// `ImageNode` it owns. The slot is still reserved at spawn without art, so
@@ -51,12 +21,12 @@ pub(crate) fn apply_card_body(
 pub(crate) fn apply_card_chevron(
     tokens: Res<CardTokens>,
     palette: Res<ColorPalette>,
-    open: Query<Has<CardExpanded>, With<Card>>,
-    chevrons: Query<(Entity, &CardChevron, Option<&UiSvg>, Option<&SvgColor>)>,
+    open: Query<Has<Checked>, With<CardHeader>>,
+    chevrons: Query<(Entity, &ChildOf, Option<&UiSvg>, Option<&SvgColor>), With<CardChevron>>,
     mut commands: Commands,
 ) {
-    for (entity, chevron, current_art, current_tint) in &chevrons {
-        let Ok(expanded) = open.get(chevron.0) else {
+    for (entity, parent, current_art, current_tint) in &chevrons {
+        let Ok(expanded) = open.get(parent.0) else {
             continue;
         };
         let art = if expanded {

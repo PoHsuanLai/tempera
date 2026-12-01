@@ -11,5 +11,6 @@ mod palette_repaints;
 mod plugin_self_sufficiency;
 mod select_dropdown;
 mod support;
+mod toast_layout;
 mod tooltip_placement;
 mod tree_row_dimmed;

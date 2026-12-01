@@ -1,14 +1,13 @@
 //! Spawn helper, tokens, and the `CardStyle` bundle.
 
 use bevy::ecs::system::SystemParam;
-use bevy::picking::events::PointerClick;
 use bevy::prelude::*;
+use bevy::ui::Checked;
 use bevy_resvg::prelude::SvgAsset;
 
-use super::components::{
-    Card, CardBody, CardChevron, CardExpanded, CardHeader, CardState, CardTitle,
-};
+use super::components::{CardChevron, CardTitle};
 use crate::theme::{ColorPalette, ControlSize, FontHandle, Step, StyledNode, Typography};
+use tempera_widgets::card::{Card, CardBody, CardHeader};
 
 /// Sizing and art for [`Card`]s.
 #[derive(Resource, Clone, Debug, Default)]
@@ -34,21 +33,25 @@ pub struct CardStyle<'w> {
 /// The two entities a caller needs after spawning.
 #[derive(Clone, Copy, Debug)]
 pub struct CardParts {
-    /// The card root — carries [`Card`] and, when open, [`CardExpanded`].
-    /// Attach observers here.
+    /// The card root. Parent the card's own observers here.
     pub card: Entity,
+    /// The header: a Bevy `Checkbox`, `Checked` while the card is expanded.
+    /// Observe its `ValueChange<bool>` here.
+    pub header: Entity,
     /// The body. Parent content into this.
     pub body: Entity,
 }
 
 /// Spawn a titled card with a collapsible body.
 ///
-/// The header toggles [`CardExpanded`] on click; a paint system mirrors that
-/// onto the body's `Display` and swaps the chevron. Content goes into
+/// The header is a Bevy `Checkbox` (`Checked` = expanded). A click proposes
+/// `ValueChange<bool>` and changes nothing; the app writes `Checked`, or adds
+/// `checkbox_self_update` (part of `TemperaSelfUpdatePlugin`). The body's
+/// `Display` and the chevron follow `Checked`. Content goes into
 /// [`CardParts::body`].
 ///
 /// ```ignore
-/// let parts = spawn_card(&mut commands, &style, parent, "Transport", CardState::Expanded);
+/// let parts = spawn_card(&mut commands, &style, parent, "Transport", true);
 /// commands.entity(parts.body).with_children(|b| { /* … */ });
 /// ```
 pub fn spawn_card(
@@ -56,7 +59,7 @@ pub fn spawn_card(
     style: &CardStyle,
     parent: Entity,
     title: impl Into<String>,
-    state: CardState,
+    expanded: bool,
 ) -> CardParts {
     // `Node` carries structure — flex direction, 100% widths — and
     // `StyledNode` *declares* the theme-derived half. One system in the
@@ -83,9 +86,6 @@ pub fn spawn_card(
             Name::new("tempera::card"),
         ))
         .id();
-    if state.is_expanded() {
-        commands.entity(card).insert(CardExpanded);
-    }
 
     let header = commands
         .spawn((
@@ -101,16 +101,6 @@ pub fn spawn_card(
             crate::cursor::pointer(),
             ChildOf(card),
         ))
-        .observe(
-            move |mut on: On<PointerClick>, mut commands: Commands, open: Query<&CardExpanded>| {
-                if open.get(card).is_ok() {
-                    commands.entity(card).remove::<CardExpanded>();
-                } else {
-                    commands.entity(card).insert(CardExpanded);
-                }
-                on.propagate(false);
-            },
-        )
         .id();
 
     commands.spawn((
@@ -127,7 +117,7 @@ pub fn spawn_card(
     // from shifting when the handle arrives — the same reason `tree_row`
     // reserves its chevron slot.
     commands.spawn((
-        CardChevron(card),
+        CardChevron,
         StyledNode::new().square(Step::new(3)),
         Node::default(),
         bevy::picking::Pickable::IGNORE,
@@ -141,7 +131,7 @@ pub fn spawn_card(
             Node {
                 width: Val::Percent(100.0),
                 flex_direction: FlexDirection::Column,
-                display: if state.is_expanded() {
+                display: if expanded {
                     Display::Flex
                 } else {
                     Display::None
@@ -152,5 +142,9 @@ pub fn spawn_card(
         ))
         .id();
 
-    CardParts { card, body }
+    if expanded {
+        commands.entity(header).insert(Checked);
+    }
+
+    CardParts { card, header, body }
 }
