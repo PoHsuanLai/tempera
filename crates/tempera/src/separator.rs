@@ -5,7 +5,7 @@
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
-use crate::theme::{ColorPalette, ThemePlugin};
+use crate::theme::ColorPalette;
 
 #[derive(SystemParam)]
 pub struct SeparatorStyle<'w> {
@@ -67,9 +67,6 @@ pub struct SeparatorPlugin;
 
 impl Plugin for SeparatorPlugin {
     fn build(&self, app: &mut App) {
-        if !app.is_plugin_added::<ThemePlugin>() {
-            app.add_plugins(ThemePlugin);
-        }
         app.add_systems(
             Update,
             repaint_separators

@@ -18,6 +18,11 @@
 //! ));
 //! ```
 //!
+//! The host supplies Bevy's plugins: this crate adds none. It needs
+//! `ScrollAreaPlugin` (in `DefaultPlugins`) and `tempera::TemperaPlugins`
+//! (itself asserting `DefaultPlugins` and the host-owned plugins), and panics
+//! at startup naming what is missing.
+//!
 //! # Why tabs are declared, not enumerated
 //!
 //! The dialog this was extracted from had a closed six-variant enum, and

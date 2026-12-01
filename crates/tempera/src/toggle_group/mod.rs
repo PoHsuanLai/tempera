@@ -21,7 +21,6 @@
 use bevy::prelude::*;
 
 use crate::checkbox_behavior::CheckboxBehaviorPlugin;
-use crate::theme::ThemePlugin;
 
 mod components;
 mod spawn;
@@ -36,14 +35,8 @@ pub struct ToggleGroupStylePlugin;
 
 impl Plugin for ToggleGroupStylePlugin {
     fn build(&self, app: &mut App) {
-        if !app.is_plugin_added::<ThemePlugin>() {
-            app.add_plugins(ThemePlugin);
-        }
-        // Bevy 0.18's RadioGroupPlugin handles single-mode behavior;
-        // CheckboxBehaviorPlugin handles multi-mode.
-        if !app.is_plugin_added::<bevy::ui_widgets::RadioGroupPlugin>() {
-            app.add_plugins(bevy::ui_widgets::RadioGroupPlugin);
-        }
+        // Bevy's `RadioGroupPlugin` (host-added) handles single mode;
+        // `CheckboxBehaviorPlugin` handles multi mode.
         if !app.is_plugin_added::<CheckboxBehaviorPlugin>() {
             app.add_plugins(CheckboxBehaviorPlugin);
         }

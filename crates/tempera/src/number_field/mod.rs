@@ -18,7 +18,6 @@ use bevy::prelude::*;
 
 use crate::button::ButtonStylePlugin;
 use crate::text_input::TextInputStylePlugin;
-use crate::theme::ThemePlugin;
 
 mod components;
 mod spawn;
@@ -35,9 +34,6 @@ pub struct NumberFieldPlugin;
 
 impl Plugin for NumberFieldPlugin {
     fn build(&self, app: &mut App) {
-        if !app.is_plugin_added::<ThemePlugin>() {
-            app.add_plugins(ThemePlugin);
-        }
         if !app.is_plugin_added::<ButtonStylePlugin>() {
             app.add_plugins(ButtonStylePlugin);
         }

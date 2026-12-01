@@ -32,12 +32,7 @@
 //! commands.entity(id).observe(|_: On<Activate>| info!("clicked!"));
 //! ```
 
-use bevy::input_focus::InputDispatchPlugin;
-use bevy::input_focus::tab_navigation::TabNavigationPlugin;
 use bevy::prelude::*;
-use bevy::ui_widgets::ButtonPlugin as BevyButtonPlugin;
-
-use crate::theme::ThemePlugin;
 
 mod components;
 mod spawn;
@@ -51,24 +46,6 @@ pub struct ButtonStylePlugin;
 
 impl Plugin for ButtonStylePlugin {
     fn build(&self, app: &mut App) {
-        if !app.is_plugin_added::<ThemePlugin>() {
-            app.add_plugins(ThemePlugin);
-        }
-        if !app.is_plugin_added::<InputDispatchPlugin>() {
-            app.add_plugins(InputDispatchPlugin);
-        }
-        if !app.is_plugin_added::<TabNavigationPlugin>() {
-            app.add_plugins(TabNavigationPlugin);
-        }
-        if !app.is_plugin_added::<BevyButtonPlugin>() {
-            app.add_plugins(BevyButtonPlugin);
-        }
-        // Owns the SVG asset loader and the `UiSvg` → `ImageNode` step that
-        // makes an icon child visible at all.
-        if !app.is_plugin_added::<bevy_resvg::plugin::SvgPlugin>() {
-            app.add_plugins(bevy_resvg::plugin::SvgPlugin);
-        }
-
         app.add_systems(
             Update,
             (

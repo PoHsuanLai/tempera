@@ -129,7 +129,13 @@ fn with_alpha(c: Color, a: f32) -> Color {
 pub fn repaint_icon_tints(
     mut commands: Commands,
     buttons: Query<
-        (&IconTint, &Hovered, Has<Pressed>, Has<InteractionDisabled>, &Children),
+        (
+            &IconTint,
+            &Hovered,
+            Has<Pressed>,
+            Has<InteractionDisabled>,
+            &Children,
+        ),
         With<super::TemperaButton>,
     >,
     mut icons: Query<(Option<&SvgColor>, Option<&mut ImageNode>), With<UiSvg>>,

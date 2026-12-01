@@ -12,7 +12,7 @@
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
-use crate::theme::{ColorPalette, Metrics, Step, ThemePlugin};
+use crate::theme::{ColorPalette, Metrics, Step};
 
 #[derive(Component, Default, Debug)]
 pub struct Progress;
@@ -128,9 +128,6 @@ pub struct ProgressPlugin;
 
 impl Plugin for ProgressPlugin {
     fn build(&self, app: &mut App) {
-        if !app.is_plugin_added::<ThemePlugin>() {
-            app.add_plugins(ThemePlugin);
-        }
         app.add_systems(
             Update,
             (

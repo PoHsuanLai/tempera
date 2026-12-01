@@ -25,7 +25,11 @@ type RowPaint<'a> = (&'a Hovered, &'a mut BackgroundColor);
 /// costs one `Color` comparison and marks nothing.
 pub(crate) fn repaint_rows(palette: Res<ColorPalette>, rows: Query<RowPaint, With<ListRow>>) {
     for (hovered, mut bg) in rows {
-        let want = if hovered.get() { palette.muted } else { Color::NONE };
+        let want = if hovered.get() {
+            palette.muted
+        } else {
+            Color::NONE
+        };
         if bg.0 != want {
             bg.0 = want;
         }

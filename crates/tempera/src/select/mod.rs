@@ -25,7 +25,6 @@
 use bevy::prelude::*;
 
 use crate::context_menu::ContextMenuPlugin;
-use crate::theme::ThemePlugin;
 
 mod components;
 mod spawn;
@@ -41,9 +40,6 @@ pub struct SelectPlugin;
 impl Plugin for SelectPlugin {
     fn build(&self, app: &mut App) {
         info!("[SelectPlugin] registering");
-        if !app.is_plugin_added::<ThemePlugin>() {
-            app.add_plugins(ThemePlugin);
-        }
         if !app.is_plugin_added::<ContextMenuPlugin>() {
             app.add_plugins(ContextMenuPlugin);
         }

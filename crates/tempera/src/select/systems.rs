@@ -103,7 +103,14 @@ pub(crate) fn on_menu_item_activated(
 pub(crate) fn paint_select_hover(
     menu: Res<crate::menu_tokens::MenuTokens>,
     palette: Res<crate::theme::ColorPalette>,
-    mut selects: Query<(&bevy::picking::hover::Hovered, &mut BackgroundColor, &mut BorderColor), With<Select>>,
+    mut selects: Query<
+        (
+            &bevy::picking::hover::Hovered,
+            &mut BackgroundColor,
+            &mut BorderColor,
+        ),
+        With<Select>,
+    >,
     mut display: Query<&mut TextColor, (With<SelectDisplayText>, Without<SelectChevron>)>,
     mut chevrons: Query<&mut TextColor, With<SelectChevron>>,
 ) {

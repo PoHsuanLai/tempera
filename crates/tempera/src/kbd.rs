@@ -9,7 +9,7 @@ use bevy::ecs::system::SystemParam;
 use bevy::input::keyboard::KeyCode;
 use bevy::prelude::*;
 
-use crate::theme::{ColorPalette, FontHandle, Step, StyledNode, ThemePlugin, Typography};
+use crate::theme::{ColorPalette, FontHandle, Step, StyledNode, Typography};
 
 /// Whether a [`KeyCode`] is a modifier key (`Super`, `Shift`, `Alt`, `Control`).
 pub fn is_modifier(k: KeyCode) -> bool {
@@ -375,9 +375,6 @@ pub struct KbdPlugin;
 
 impl Plugin for KbdPlugin {
     fn build(&self, app: &mut App) {
-        if !app.is_plugin_added::<ThemePlugin>() {
-            app.add_plugins(ThemePlugin);
-        }
         app.add_systems(
             Update,
             repaint_kbd
@@ -397,6 +394,7 @@ mod tests {
         app.add_plugins(MinimalPlugins)
             .add_plugins(bevy::asset::AssetPlugin::default())
             .add_plugins(bevy::text::TextPlugin)
+            .add_plugins(crate::theme::ThemePlugin)
             .add_plugins(KbdPlugin);
         app.update();
         app
@@ -480,6 +478,7 @@ mod shared_style_tests {
         app.add_plugins(MinimalPlugins)
             .add_plugins(bevy::asset::AssetPlugin::default())
             .add_plugins(bevy::text::TextPlugin)
+            .add_plugins(crate::theme::ThemePlugin)
             .add_plugins(KbdPlugin);
         app.update();
         app

@@ -102,9 +102,7 @@ pub fn spawn_card(
             ChildOf(card),
         ))
         .observe(
-            move |mut on: On<PointerClick>,
-                  mut commands: Commands,
-                  open: Query<&CardExpanded>| {
+            move |mut on: On<PointerClick>, mut commands: Commands, open: Query<&CardExpanded>| {
                 if open.get(card).is_ok() {
                     commands.entity(card).remove::<CardExpanded>();
                 } else {

@@ -25,8 +25,6 @@
 
 use bevy::prelude::*;
 
-use crate::theme::ThemePlugin;
-
 mod components;
 mod spawn;
 mod systems;
@@ -44,9 +42,6 @@ pub struct TooltipPlugin;
 
 impl Plugin for TooltipPlugin {
     fn build(&self, app: &mut App) {
-        if !app.is_plugin_added::<ThemePlugin>() {
-            app.add_plugins(ThemePlugin);
-        }
         app.add_observer(systems::on_hover_start);
         app.add_observer(systems::on_hover_end);
         app.add_systems(
@@ -70,6 +65,7 @@ mod tests {
         app.add_plugins(MinimalPlugins)
             .add_plugins(bevy::asset::AssetPlugin::default())
             .add_plugins(bevy::text::TextPlugin)
+            .add_plugins(crate::theme::ThemePlugin)
             .add_plugins(crate::kbd::KbdPlugin);
         app.update();
 

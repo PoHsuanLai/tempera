@@ -67,20 +67,11 @@ pub use components::{
 };
 pub use spawn::{ListRowParts, ListRowSpec, ListRowStyle, ListRowTokens, spawn_list_row};
 
-use crate::cursor::CursorIconPlugin;
-use crate::theme::ThemePlugin;
-
 /// Hover painting for [`ListRow`]s.
 pub struct ListRowPlugin;
 
 impl Plugin for ListRowPlugin {
     fn build(&self, app: &mut App) {
-        if !app.is_plugin_added::<ThemePlugin>() {
-            app.add_plugins(ThemePlugin);
-        }
-        if !app.is_plugin_added::<CursorIconPlugin>() {
-            app.add_plugins(CursorIconPlugin);
-        }
         app.init_resource::<ListRowTokens>().add_systems(
             Update,
             systems::repaint_rows

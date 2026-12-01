@@ -37,12 +37,7 @@
 //! }
 //! ```
 
-use bevy::input_focus::tab_navigation::TabNavigationPlugin;
-use bevy::input_focus::{InputDispatchPlugin, InputFocusPlugin};
 use bevy::prelude::*;
-use bevy::ui_widgets::{DialogPlugin as BevyDialogPlugin, ModalDialogPlugin};
-
-use crate::theme::ThemePlugin;
 
 mod components;
 mod messages;
@@ -63,29 +58,6 @@ pub struct DialogPlugin;
 
 impl Plugin for DialogPlugin {
     fn build(&self, app: &mut App) {
-        if !app.is_plugin_added::<ThemePlugin>() {
-            app.add_plugins(ThemePlugin);
-        }
-        if !app.is_plugin_added::<InputDispatchPlugin>() {
-            app.add_plugins(InputDispatchPlugin);
-        }
-        if !app.is_plugin_added::<InputFocusPlugin>() {
-            app.add_plugins(InputFocusPlugin);
-        }
-        if !app.is_plugin_added::<TabNavigationPlugin>() {
-            app.add_plugins(TabNavigationPlugin);
-        }
-        if !app.is_plugin_added::<BevyDialogPlugin>() {
-            app.add_plugins(BevyDialogPlugin);
-        }
-        if !app.is_plugin_added::<ModalDialogPlugin>() {
-            app.add_plugins(ModalDialogPlugin);
-        }
-        // Owns the SVG asset loader and the `UiSvg` → `ImageNode` step that
-        // makes an icon child visible at all.
-        if !app.is_plugin_added::<bevy_resvg::plugin::SvgPlugin>() {
-            app.add_plugins(bevy_resvg::plugin::SvgPlugin);
-        }
         app.add_message::<DialogDismissed>()
             .add_observer(systems::on_request_close)
             .add_systems(Update, systems::focus_dialog_on_show)

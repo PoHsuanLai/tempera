@@ -377,18 +377,12 @@ mod tests {
     fn a_palette_swap_repaints_every_dialog_surface() {
         use super::super::{DialogPlugin, DialogTitle, DialogTitleBar};
 
-        let mut app = App::new();
-        // `DialogPlugin` brings `SvgPlugin`, whose loader needs `Assets<_>`.
+        // The host's Bevy plugins come from `test_support`; `DialogPlugin` adds none.
         // Added here rather than reaching for a bare `ThemePlugin`, because
         // the run condition that gates the repaint is part of what is under
         // test and only the real plugin registers it.
-        app.add_plugins(MinimalPlugins)
-            .add_plugins(bevy::asset::AssetPlugin::default())
-            .add_plugins(bevy::image::ImagePlugin::default())
-            // `dismiss_on_escape` reads `KeyboardInput`, and an unregistered
-            // message fails system-param validation outright rather than
-            // reading empty.
-            .add_plugins(bevy::input::InputPlugin)
+        let mut app = crate::test_support::host_app();
+        app.add_plugins(crate::theme::ThemePlugin)
             .add_plugins(DialogPlugin)
             .insert_resource(ColorPalette::dark());
 
@@ -462,18 +456,12 @@ mod tests {
     fn repainting_an_untitled_dialog_touches_only_what_exists() {
         use super::super::DialogPlugin;
 
-        let mut app = App::new();
-        // `DialogPlugin` brings `SvgPlugin`, whose loader needs `Assets<_>`.
+        // The host's Bevy plugins come from `test_support`; `DialogPlugin` adds none.
         // Added here rather than reaching for a bare `ThemePlugin`, because
         // the run condition that gates the repaint is part of what is under
         // test and only the real plugin registers it.
-        app.add_plugins(MinimalPlugins)
-            .add_plugins(bevy::asset::AssetPlugin::default())
-            .add_plugins(bevy::image::ImagePlugin::default())
-            // `dismiss_on_escape` reads `KeyboardInput`, and an unregistered
-            // message fails system-param validation outright rather than
-            // reading empty.
-            .add_plugins(bevy::input::InputPlugin)
+        let mut app = crate::test_support::host_app();
+        app.add_plugins(crate::theme::ThemePlugin)
             .add_plugins(DialogPlugin)
             .insert_resource(ColorPalette::dark());
 
@@ -512,11 +500,8 @@ mod tests {
         use bevy::input::keyboard::{Key, KeyboardInput};
         use bevy::input_focus::InputFocus;
 
-        let mut app = App::new();
-        app.add_plugins(MinimalPlugins)
-            .add_plugins(bevy::asset::AssetPlugin::default())
-            .add_plugins(bevy::image::ImagePlugin::default())
-            .add_plugins(bevy::input::InputPlugin)
+        let mut app = crate::test_support::host_app();
+        app.add_plugins(crate::theme::ThemePlugin)
             .add_plugins(DialogPlugin)
             .insert_resource(ColorPalette::dark());
 
@@ -541,7 +526,12 @@ mod tests {
             "showing a dialog must move focus into it"
         );
 
-        let window = app.world_mut().spawn(bevy::window::PrimaryWindow).id();
+        // `WindowPlugin` (in `host_app`) already spawned the primary window.
+        let window = app
+            .world_mut()
+            .query_filtered::<Entity, With<bevy::window::PrimaryWindow>>()
+            .single(app.world())
+            .expect("one primary window");
         app.world_mut().write_message(KeyboardInput {
             key_code: KeyCode::Escape,
             logical_key: Key::Escape,

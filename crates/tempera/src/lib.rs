@@ -12,18 +12,29 @@
 //! visible.
 //!
 //! ```ignore
+//! use bevy::input_focus::tab_navigation::TabNavigationPlugin;
+//! use bevy::picking::cursor::CursorIconPlugin;
 //! use bevy::prelude::*;
+//! use bevy_resvg::plugin::SvgPlugin;
 //! use tempera::TemperaPlugins;
 //!
 //! App::new()
-//!     .add_plugins((DefaultPlugins, TemperaPlugins))
+//!     .add_plugins((DefaultPlugins, TabNavigationPlugin, CursorIconPlugin, SvgPlugin))
+//!     .add_plugins(TemperaPlugins)
 //!     .run();
 //! ```
+//!
+//! tempera never adds a Bevy plugin for you. [`TemperaPlugins`] asserts the
+//! prerequisites at startup and names what is missing; see
+//! [`TemperaCorePlugin`].
 
 use bevy::app::{PluginGroup, PluginGroupBuilder};
 use bevy::prelude::*;
 
 pub mod anim;
+
+#[cfg(test)]
+mod test_support;
 
 /// Design tokens — re-exported from the [`tempera_theme`] crate.
 ///
@@ -67,8 +78,6 @@ pub use theme::{
 };
 
 pub mod prelude {
-    #[allow(deprecated)]
-    pub use crate::TemperaPlugin;
     pub use crate::anim::{EaseTween, Lerpable, SMOOTH_DURATION_SECS, Spring};
     pub use crate::button::{
         Activate, Button, ButtonContent, ButtonSize, ButtonStyle, ButtonStylePlugin, ButtonVariant,
@@ -160,23 +169,120 @@ pub mod prelude {
     };
 }
 
+/// Asserts that the host supplied what tempera does not add on its behalf.
+///
+/// tempera never adds a Bevy plugin for you (see
+/// `docs/design/002-bevy-native-architecture.md`). This plugin is the first in
+/// [`TemperaPlugins`]; it adds nothing, and checks in [`Plugin::finish`] —
+/// after every plugin has been built, so the order the host called
+/// `add_plugins` in does not matter — that these are present:
+///
+/// - `InputFocusPlugin`, `InputDispatchPlugin` and the members of
+///   `UiWidgetsPlugins` that tempera's widgets are built on (`Button`,
+///   `Checkbox`, `RadioGroup`, `Slider`, `TextInput`, `Menu`, `Popover`,
+///   `Dialog`, `ModalDialog`, `PointerFocus`). `DefaultPlugins` has them all.
+/// - `bevy_resvg::plugin::SvgPlugin`: icons are SVG, and without the loader
+///   every icon silently stays blank.
+///
+/// Two more are the host's to add but are deliberately **not** asserted,
+/// because nothing breaks without them:
+///
+/// - `TabNavigationPlugin`: without it Tab / Shift+Tab do not move focus.
+/// - `CursorIconPlugin` (`bevy::picking::cursor`): without it the pointer
+///   cursor never changes over a widget.
+///
+/// Add them for a complete keyboard and pointer experience. Bevy's own
+/// `FeathersPlugins` adds the first two unguarded, so tempera adding them
+/// would panic in an app that also uses Feathers.
+pub struct TemperaCorePlugin;
+
+impl Plugin for TemperaCorePlugin {
+    fn build(&self, _app: &mut App) {}
+
+    fn finish(&self, app: &mut App) {
+        use bevy::input_focus::{InputDispatchPlugin, InputFocusPlugin};
+        use bevy::ui_widgets as w;
+
+        let mut missing: Vec<&'static str> = Vec::new();
+        macro_rules! need {
+            ($($p:ty => $name:expr),* $(,)?) => {
+                $(if !app.is_plugin_added::<$p>() { missing.push($name); })*
+            };
+        }
+        need!(
+            InputFocusPlugin => "InputFocusPlugin",
+            InputDispatchPlugin => "InputDispatchPlugin",
+            bevy::input_focus::pointer_focus::PointerFocusPlugin => "PointerFocusPlugin",
+            w::ButtonPlugin => "ButtonPlugin",
+            w::CheckboxPlugin => "CheckboxPlugin",
+            w::RadioGroupPlugin => "RadioGroupPlugin",
+            w::SliderPlugin => "SliderPlugin",
+            w::TextInputPlugin => "TextInputPlugin",
+            w::MenuPlugin => "MenuPlugin",
+            w::popover::PopoverPlugin => "PopoverPlugin",
+            w::DialogPlugin => "DialogPlugin",
+            w::ModalDialogPlugin => "ModalDialogPlugin",
+        );
+        let bevy_missing = !missing.is_empty();
+        let svg_missing = !app.is_plugin_added::<bevy_resvg::plugin::SvgPlugin>();
+
+        assert!(
+            !bevy_missing && !svg_missing,
+            "TemperaPlugins requires DefaultPlugins (or UiWidgetsPlugins + \
+             InputFocusPlugin + InputDispatchPlugin) and the host must add \
+             SvgPlugin (bevy_resvg::plugin::SvgPlugin); also add \
+             TabNavigationPlugin and CursorIconPlugin for keyboard focus \
+             traversal and cursor changes. Missing: {}{}",
+            missing.join(", "),
+            if svg_missing {
+                if bevy_missing {
+                    ", SvgPlugin"
+                } else {
+                    "SvgPlugin"
+                }
+            } else {
+                ""
+            },
+        );
+    }
+}
+
 /// Plugin group that registers the theme and every styled widget.
 ///
-/// `ThemePlugin` is added first; the widget plugins follow. Like
+/// [`TemperaCorePlugin`] (which asserts the host's prerequisites) and
+/// `ThemePlugin` come first; the widget plugins follow. Like
 /// `bevy_ui_widgets::UiWidgetsPlugins`, individual plugins can be disabled or
 /// replaced through [`PluginGroup::set`] / `disable`, or the widget plugins can
 /// be added one by one instead.
 ///
-/// The host supplies Bevy's own plugins (`DefaultPlugins` already contains the
-/// ones tempera needs).
+/// `ThemePlugin` is added here and nowhere else; a widget plugin added on its
+/// own expects the host to have added `ThemePlugin`.
+///
+/// The host supplies Bevy's own plugins: `DefaultPlugins` already contains the
+/// ones tempera needs, and the host adds `TabNavigationPlugin`,
+/// `CursorIconPlugin` and `bevy_resvg`'s `SvgPlugin`. See
+/// [`TemperaCorePlugin`] for what is checked and what happens without each.
+///
+/// ```ignore
+/// use bevy::input_focus::tab_navigation::TabNavigationPlugin;
+/// use bevy::picking::cursor::CursorIconPlugin;
+/// use bevy::prelude::*;
+/// use bevy_resvg::plugin::SvgPlugin;
+/// use tempera::TemperaPlugins;
+///
+/// App::new()
+///     .add_plugins((DefaultPlugins, TabNavigationPlugin, CursorIconPlugin, SvgPlugin))
+///     .add_plugins(TemperaPlugins)
+///     .run();
+/// ```
 #[derive(Default)]
 pub struct TemperaPlugins;
 
 impl PluginGroup for TemperaPlugins {
     fn build(self) -> PluginGroupBuilder {
         PluginGroupBuilder::start::<Self>()
+            .add(TemperaCorePlugin)
             .add(theme::ThemePlugin)
-            .add(cursor::CursorIconPlugin)
             .add(context_menu::ContextMenuPlugin)
             .add(button::ButtonStylePlugin)
             .add(slider::SliderStylePlugin)
@@ -199,20 +305,6 @@ impl PluginGroup for TemperaPlugins {
             .add(list_row::ListRowPlugin)
             .add(setting_row::SettingRowPlugin)
             .add(select::SelectPlugin)
-    }
-}
-
-/// Deprecated alias for [`TemperaPlugins`].
-///
-/// Unlike the group, the old plugin tolerated a host that had already added
-/// some of the widget plugins; the group does not (Bevy panics on a duplicate).
-#[deprecated(since = "0.3.0", note = "use `TemperaPlugins`")]
-pub struct TemperaPlugin;
-
-#[allow(deprecated)]
-impl Plugin for TemperaPlugin {
-    fn build(&self, app: &mut App) {
-        app.add_plugins(TemperaPlugins);
     }
 }
 
@@ -300,8 +392,6 @@ pub fn checked_removed_on<W: Component>(
 
 #[cfg(test)]
 mod umbrella_tests {
-    use bevy::prelude::*;
-
     /// `TemperaPlugins` registers every widget plugin the crate ships.
     ///
     /// # The bug this exists for
@@ -322,30 +412,12 @@ mod umbrella_tests {
     /// enumerated at runtime, so this is a checklist, and adding a widget
     /// means adding a line here. That is the point — the line is the thing
     /// that was forgotten.
-    /// The deprecated `TemperaPlugin` still adds the whole group.
-    #[test]
-    #[allow(deprecated)]
-    fn the_deprecated_alias_adds_the_group() {
-        let mut app = App::new();
-        app.add_plugins(MinimalPlugins)
-            .add_plugins(bevy::asset::AssetPlugin::default())
-            .add_plugins(bevy::image::ImagePlugin::default())
-            .add_plugins(bevy::input::InputPlugin)
-            .add_plugins(crate::TemperaPlugin);
-        assert!(app.is_plugin_added::<crate::button::ButtonStylePlugin>());
-        assert!(app.is_plugin_added::<crate::theme::ThemePlugin>());
-    }
-
     #[test]
     fn the_umbrella_registers_every_widget_plugin() {
-        let mut app = App::new();
         // The umbrella's sub-plugins reach for assets and messages at build
         // time, so the bevy floor has to be under it before it is added.
-        app.add_plugins(MinimalPlugins)
-            .add_plugins(bevy::asset::AssetPlugin::default())
-            .add_plugins(bevy::image::ImagePlugin::default())
-            .add_plugins(bevy::input::InputPlugin)
-            .add_plugins(crate::TemperaPlugins);
+        let mut app = crate::test_support::host_app();
+        app.add_plugins(crate::TemperaPlugins);
 
         macro_rules! assert_added {
             ($($p:ty),* $(,)?) => {
@@ -360,13 +432,13 @@ mod umbrella_tests {
         }
 
         assert_added!(
+            crate::TemperaCorePlugin,
             crate::button::ButtonStylePlugin,
             crate::card::CardPlugin,
             crate::checkbox::CheckboxStylePlugin,
             crate::checkbox_behavior::CheckboxBehaviorPlugin,
             crate::command::CommandPlugin,
             crate::context_menu::ContextMenuPlugin,
-            crate::cursor::CursorIconPlugin,
             crate::dialog::DialogPlugin,
             crate::dropdown_menu::DropdownMenuPlugin,
             crate::kbd::KbdPlugin,

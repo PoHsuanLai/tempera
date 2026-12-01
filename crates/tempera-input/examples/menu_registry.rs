@@ -30,20 +30,26 @@ fn has_selection(s: Res<HasSelection>) -> bool {
 
 fn main() {
     let mut app = App::new();
-    app.add_plugins(DefaultPlugins)
-        .add_plugins(TemperaPlugins)
-        .init_resource::<HasSelection>()
-        .add_systems(Startup, setup)
-        .add_systems(
-            Update,
-            (
-                open_on_right_click,
-                toggle_selection,
-                log_activation,
-                log_close,
-                update_banner,
-            ),
-        );
+    app.add_plugins((
+        DefaultPlugins,
+        // Host-owned: tempera adds no Bevy plugin on your behalf.
+        bevy::input_focus::tab_navigation::TabNavigationPlugin,
+        bevy::picking::cursor::CursorIconPlugin,
+        bevy_resvg::plugin::SvgPlugin,
+    ))
+    .add_plugins(TemperaPlugins)
+    .init_resource::<HasSelection>()
+    .add_systems(Startup, setup)
+    .add_systems(
+        Update,
+        (
+            open_on_right_click,
+            toggle_selection,
+            log_activation,
+            log_close,
+            update_banner,
+        ),
+    );
 
     // Declared once, at startup. In a real app each of these lives in
     // the crate that owns the feature, and none of them knows about the

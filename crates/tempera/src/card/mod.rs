@@ -37,25 +37,11 @@ mod systems;
 pub use components::{Card, CardBody, CardChevron, CardExpanded, CardHeader, CardState, CardTitle};
 pub use spawn::{CardParts, CardStyle, CardTokens, spawn_card};
 
-use crate::cursor::CursorIconPlugin;
-use crate::theme::ThemePlugin;
-
 /// Collapse behaviour and chevron art for [`Card`]s.
 pub struct CardPlugin;
 
 impl Plugin for CardPlugin {
     fn build(&self, app: &mut App) {
-        if !app.is_plugin_added::<ThemePlugin>() {
-            app.add_plugins(ThemePlugin);
-        }
-        if !app.is_plugin_added::<CursorIconPlugin>() {
-            app.add_plugins(CursorIconPlugin);
-        }
-        // Owns the SVG asset loader and the `UiSvg` → `ImageNode` step that
-        // makes an icon child visible at all.
-        if !app.is_plugin_added::<bevy_resvg::plugin::SvgPlugin>() {
-            app.add_plugins(bevy_resvg::plugin::SvgPlugin);
-        }
         app.init_resource::<CardTokens>().add_systems(
             Update,
             (
@@ -77,7 +63,7 @@ mod tests {
 
     fn test_app() -> App {
         let mut app = App::new();
-        app.add_plugins(ThemePlugin)
+        app.add_plugins(crate::theme::ThemePlugin)
             .init_resource::<CardTokens>()
             .init_resource::<Assets<SvgAsset>>()
             .add_systems(

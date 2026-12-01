@@ -63,16 +63,11 @@ pub use spawn::{
     SettingRowSpec, SettingRowStyle, SettingRowTokens, spawn_section_header, spawn_setting_row,
 };
 
-use crate::theme::ThemePlugin;
-
 /// Registers [`SettingRowTokens`] and one repaint system.
 pub struct SettingRowPlugin;
 
 impl Plugin for SettingRowPlugin {
     fn build(&self, app: &mut App) {
-        if !app.is_plugin_added::<ThemePlugin>() {
-            app.add_plugins(ThemePlugin);
-        }
         app.init_resource::<SettingRowTokens>().add_systems(
             Update,
             // Only on the frames the theme moved: a row has no per-entity
