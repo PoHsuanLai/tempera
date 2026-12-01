@@ -105,6 +105,7 @@ pub mod boundary;
 pub mod registry;
 pub mod resize;
 pub mod section;
+pub(crate) mod sync;
 pub mod tree;
 pub mod visibility;
 

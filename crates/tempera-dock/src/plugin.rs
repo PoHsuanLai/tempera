@@ -61,6 +61,12 @@ impl Plugin for TemperaDockPlugin {
                 Update,
                 (apply_visibility, apply_active_page).after(DockBuildSet),
             )
+            // After the build, so a rebuild this frame is not overwritten by
+            // the stale live tree; see `sync`.
+            .add_systems(
+                Update,
+                crate::sync::sync_layout_from_live.after(DockBuildSet),
+            )
             // Sections after the build, so a stack declared in the same frame
             // as its pane finds that pane's children already parented.
             //
