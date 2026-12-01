@@ -35,20 +35,15 @@ tempera-theme.workspace = true
 bevy_resvg = "3.0"
 bevy = { version = "0.20", default-features = false, features = [
     "bevy_ui",
-    "ui",
+    "ui_api",
     "ui_picking",
     "bevy_picking",
     "bevy_window",
-    "bevy_winit",
     "bevy_text",
     "bevy_color",
     "bevy_curve",
     "bevy_log",
-    "bevy_render",
     "default_font",
-    "system_clipboard",
-    "x11",
-    "wayland",
     # Headless menu / popover / focus / dialog / tab / scroll widgets.
     "bevy_ui_widgets",
 ] }

@@ -23,8 +23,12 @@ tempera = { workspace = true, optional = true }
 
 [dev-dependencies]
 # Tests drive a real `App`, so they need the ECS + scheduling internals that
-# the lean default feature set leaves out.
-bevy = { workspace = true, features = ["bevy_log", "bevy_window"] }
+# the lean library feature set leaves out. Default features bring windowing
+# (`bevy_winit`, x11, wayland) for the `menu_registry` example, which runs under
+# `DefaultPlugins`; a library never enables those, the host does.
+bevy = { version = "0.20", features = ["default_font"] }
+# The example adds `SvgPlugin` itself: tempera adds no Bevy plugin for the host.
+bevy_resvg = "3.0"
 serde_json = "1.0"
 
 [[example]]
