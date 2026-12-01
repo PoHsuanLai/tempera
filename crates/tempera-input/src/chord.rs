@@ -1,24 +1,20 @@
 //! Declarative chord spelling, and its serialized form.
 //!
-//! [`Chord`] is the vocabulary bindings are *written* in. It exists because
-//! leafwing's `ButtonlikeChord` requires naming a concrete modifier key, and
-//! the concrete key differs per platform: `ButtonlikeChord::new([SuperLeft,
-//! KeyS])` is Cmd+S on macOS and a broken binding everywhere else.
-//! `Chord::Cmd(KeyS)` is written once and resolves at use.
+//! [`Chord`] is the vocabulary bindings are *written* in: `Chord::Cmd(KeyS)`
+//! resolves to `SuperLeft` on macOS and `ControlLeft` elsewhere, so bindings
+//! are written once.
 //!
-//! A chord lowers three ways:
+//! A chord lowers two ways:
 //!
-//! - [`Chord::as_input`] → leafwing `ButtonlikeChord`, for matching.
 //! - `From<Chord> for KbdChord` → tempera keycaps, for display.
 //! - [`Chord::serialize`] / [`Chord::deserialize`] → [`SerializedChord`], a
 //!   list of stable key *names* for the on-disk format.
 //!
-//! The serialized form deliberately stores names rather than leafwing or Bevy
+//! The serialized form deliberately stores names rather than Bevy
 //! enum values: a user's saved keybinds must survive a dependency bump that
 //! renumbers a `KeyCode`.
 
 use bevy::prelude::*;
-use leafwing_input_manager::user_input::ButtonlikeChord;
 
 /// A chord as a list of stable key names, e.g. `["Cmd", "S"]`.
 ///
@@ -59,8 +55,8 @@ impl Chord {
     /// The keys this chord requires, in modifier-then-key order.
     ///
     /// This is the single place the variant → keys mapping lives; every other
-    /// lowering ([`as_input`](Self::as_input), display, serialization) goes
-    /// through it, so they cannot disagree.
+    /// lowering (display, serialization) goes through it, so they cannot
+    /// disagree.
     pub fn keys(&self) -> Vec<KeyCode> {
         match self {
             Chord::Key(k) => vec![*k],
@@ -71,11 +67,6 @@ impl Chord {
             Chord::Multi(keys) => keys.to_vec(),
             Chord::Custom(keys) => keys.clone(),
         }
-    }
-
-    /// Lower to a leafwing chord for matching.
-    pub fn as_input(&self) -> ButtonlikeChord {
-        ButtonlikeChord::new(self.keys())
     }
 
     /// Lower to the on-disk name list.
@@ -111,7 +102,7 @@ impl Chord {
     ///
     /// The result is always [`Chord::Multi`]-shaped in spirit — we cannot know
     /// whether the user meant `Cmd(S)` or `Multi([Super, S])`, and it does not
-    /// matter: both produce the same `ButtonlikeChord`. The one thing that
+    /// matter: both produce the same key list. The one thing that
     /// *does* matter is that this returns a `Chord` at all, so a rebound key
     /// can still be *displayed*. (Returning nothing here is what made custom
     /// binds render blank in the original implementation.)
@@ -289,11 +280,11 @@ pub fn name_to_keycode(name: &str) -> Option<KeyCode> {
 /// `Cmd(KeyS)` reads `⌘ S` on macOS and `⌃ S` elsewhere.
 impl From<Chord> for crate::kbd::KbdChord {
     fn from(chord: Chord) -> Self {
-        use crate::kbd::{KbdChord, KbdKey};
+        use crate::kbd::KbdChord;
         chord
             .keys()
             .into_iter()
-            .fold(KbdChord::new(), |acc, k| acc.with(KbdKey::Key(k)))
+            .fold(KbdChord::new(), |acc, k| acc.with(k))
     }
 }
 

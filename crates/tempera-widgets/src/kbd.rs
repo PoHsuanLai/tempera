@@ -1,6 +1,6 @@
 //! Keyboard-shortcut chips — the drawn half.
 //!
-//! The chord *vocabulary* ([`KbdChord`], [`KbdKey`], the glyph tables) lives in
+//! The chord *vocabulary* ([`KbdChord`], the glyph tables) lives in
 //! `tempera-input`, because `⌘` for Super is keyboard knowledge and nothing
 //! about it depends on a palette or a font. This module is what turns one into
 //! nodes: [`spawn_kbd`] for bordered chips, [`spawn_chord_inline`] for flat
@@ -9,7 +9,7 @@
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
-pub use tempera_input::kbd::{KbdChord, KbdKey, key_glyph, modifier_glyph};
+pub use tempera_input::kbd::{KbdChord, key_glyph};
 
 use crate::theme::{ColorPalette, FontHandle, Step, StyledNode, ThemePlugin, Typography};
 
@@ -52,7 +52,7 @@ pub fn spawn_chord_inline(
             // repainted would otherwise have to reach across the widget
             // boundary to tag children it did not spawn.
             KbdCapText,
-            Text::new(segment.glyph()),
+            Text::new(key_glyph(*segment)),
             font.text_font(typography.xs),
             TextColor(color),
             bevy::picking::Pickable::IGNORE,
@@ -178,7 +178,7 @@ pub fn spawn_kbd_in(
         .id();
 
     for segment in chord.render_order() {
-        let display = segment.glyph();
+        let display = key_glyph(*segment);
         let mut cap = commands.spawn((
             Node {
                 padding: UiRect::axes(Val::Px(6.0), Val::Px(2.0)),

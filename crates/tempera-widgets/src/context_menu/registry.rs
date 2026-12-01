@@ -723,9 +723,12 @@ mod tests {
     }
 
     fn shortcut_glyphs(spec: &MenuItemSpec) -> Option<Vec<String>> {
-        spec.shortcut
-            .as_ref()
-            .map(|chord| chord.render_order().map(|k| k.glyph()).collect())
+        spec.shortcut.as_ref().map(|chord| {
+            chord
+                .render_order()
+                .map(|k| crate::kbd::key_glyph(*k))
+                .collect()
+        })
     }
 
     #[test]

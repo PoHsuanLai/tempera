@@ -53,8 +53,8 @@ pub struct Tooltip {
     /// Optional keyboard shortcut. Rendered as a row of `kbd` chips
     /// to the right of the text inside the popup — matches shadcn's
     /// `<TooltipContent>Save Changes <Kbd>S</Kbd></TooltipContent>`
-    /// pattern. Typed via [`KbdChord`]; pass a `KeyCode`, a
-    /// `ModifierKey`, or a leafwing `ButtonlikeChord`.
+    /// pattern. Typed via [`KbdChord`]; pass a `KeyCode`, `Chord`, or
+    /// `KbdChord`.
     ///
     /// For a chord the user can rebind, add [`TooltipShortcutFor`] instead of
     /// setting this — it is then written for you on each hover.
@@ -83,9 +83,8 @@ impl Tooltip {
     }
 
     /// Show a fixed chord. Accepts anything that lowers into a
-    /// [`KbdChord`] — a [`bevy::input::keyboard::KeyCode`], a leafwing
-    /// [`leafwing_input_manager::user_input::keyboard::ModifierKey`], a
-    /// `KbdChord` built with `.with(...)`, or a leafwing `ButtonlikeChord`.
+    /// [`KbdChord`] — a [`bevy::input::keyboard::KeyCode`], a
+    /// `KbdChord` built with `.with(...)`, or a `tempera_input::Chord`.
     ///
     /// For a chord the user can rebind, spawn [`TooltipShortcutFor`] beside the
     /// tooltip instead — this one is what the caller wrote and never changes.

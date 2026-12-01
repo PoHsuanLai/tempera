@@ -121,7 +121,12 @@ mod tests {
             .expect("button exists")
             .shortcut
             .as_ref()
-            .map(|chord| chord.render_order().map(|k| k.glyph()).collect())
+            .map(|chord| {
+                chord
+                    .render_order()
+                    .map(|k| crate::kbd::key_glyph(*k))
+                    .collect()
+            })
     }
 
     #[test]

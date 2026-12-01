@@ -9,7 +9,6 @@ use std::path::PathBuf;
 use bevy::input::keyboard::KeyCode;
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, save_to_disk};
-use leafwing_input_manager::user_input::keyboard::ModifierKey;
 use tempera::kbd::KbdChord;
 use tempera::prelude::*;
 
@@ -98,7 +97,7 @@ fn spawn_palette(mut commands: Commands, command_style: CommandStyle, palette: R
                 .item(
                     CommandItemSpec::new("calendar")
                         .label("Calendar")
-                        .shortcut(KbdChord::from(ModifierKey::Super).with(KeyCode::KeyC)),
+                        .shortcut(KbdChord::from(KeyCode::SuperLeft).with(KeyCode::KeyC)),
                 )
                 .item(CommandItemSpec::new("emoji").label("Search Emoji"))
                 .item(
@@ -110,17 +109,17 @@ fn spawn_palette(mut commands: Commands, command_style: CommandStyle, palette: R
                 .item(
                     CommandItemSpec::new("profile")
                         .label("Profile")
-                        .shortcut(KbdChord::from(ModifierKey::Super).with(KeyCode::KeyP)),
+                        .shortcut(KbdChord::from(KeyCode::SuperLeft).with(KeyCode::KeyP)),
                 )
                 .item(
                     CommandItemSpec::new("billing")
                         .label("Billing")
-                        .shortcut(KbdChord::from(ModifierKey::Super).with(KeyCode::KeyB)),
+                        .shortcut(KbdChord::from(KeyCode::SuperLeft).with(KeyCode::KeyB)),
                 )
                 .item(
                     CommandItemSpec::new("settings")
                         .label("Settings")
-                        .shortcut(KbdChord::from(ModifierKey::Super).with(KeyCode::KeyS)),
+                        .shortcut(KbdChord::from(KeyCode::SuperLeft).with(KeyCode::KeyS)),
                 ),
         ],
     );

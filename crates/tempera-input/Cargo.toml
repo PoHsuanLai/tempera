@@ -11,7 +11,6 @@ workspace = true
 
 [dependencies]
 bevy = { workspace = true, features = ["bevy_log", "bevy_window"] }
-leafwing-input-manager.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 # Keybind persistence writes to the platform config dir. The app name is a
