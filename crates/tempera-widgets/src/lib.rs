@@ -90,8 +90,9 @@ pub mod prelude {
         CursorIconPlugin, DefaultCursor, EntityCursor, OverrideCursor, SystemCursorIcon,
     };
     pub use crate::dialog::{
-        Dialog, DialogBackdrop, DialogCard, DialogClose, DialogConfig, DialogContent,
-        DialogDismissed, DialogParts, DialogPlugin, DialogStyle, spawn_dialog,
+        DEFAULT_DIALOG_Z, Dialog, DialogBackdrop, DialogCard, DialogClose, DialogConfig,
+        DialogContent, DialogDismissed, DialogParts, DialogPlugin, DialogStyle, ModalDialog,
+        ModalDialogBarrier, RequestClose, spawn_dialog,
     };
     pub use crate::dropdown_menu::{
         DropdownMenuPlugin, DropdownStyle, DropdownTrigger, spawn_dropdown,

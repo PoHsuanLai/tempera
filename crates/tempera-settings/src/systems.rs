@@ -1,12 +1,10 @@
 //! Keeping the dialog's appearance in step with its state.
 
-use bevy::input::mouse::{MouseScrollUnit, MouseWheel};
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 use tempera::theme::ColorPalette;
 
-use crate::layout::SettingsLayout;
-use crate::node::{SettingsBody, SettingsDialog, SettingsOpen, SettingsSidebar, SidebarEntry};
+use crate::node::{SettingsDialog, SettingsOpen, SettingsSidebar, SidebarEntry};
 use crate::tab::{ActiveTab, TabBody, TabId};
 
 /// Show the active tab's body and hide the rest.
@@ -174,48 +172,6 @@ pub(crate) fn sync_visibility(
         } else {
             Visibility::Hidden
         };
-    }
-}
-
-/// Scroll the body of any open dialog under the wheel.
-///
-/// `MouseWheel` is `Option`al because a host may not have registered it —
-/// a headless test, or an app built without `InputPlugin`. A hard
-/// `MessageReader` panics the schedule in that case, which is a poor trade
-/// for a feature that is only ever a convenience.
-pub(crate) fn scroll_body(
-    layout: Res<SettingsLayout>,
-    wheel: Option<MessageReader<MouseWheel>>,
-    dialogs: Query<(&SettingsOpen, &Children), With<SettingsDialog>>,
-    children: Query<&Children>,
-    mut bodies: Query<&mut ScrollPosition, With<SettingsBody>>,
-) {
-    let Some(mut wheel) = wheel else { return };
-    let mut delta = 0.0;
-    for ev in wheel.read() {
-        delta += match ev.unit {
-            MouseScrollUnit::Line => -ev.y * layout.scroll_speed,
-            MouseScrollUnit::Pixel => -ev.y,
-        };
-    }
-    if delta == 0.0 {
-        return;
-    }
-
-    for (open, root) in &dialogs {
-        if !open.0 {
-            continue;
-        }
-        let mut stack: Vec<Entity> = root.iter().collect();
-        while let Some(entity) = stack.pop() {
-            if let Ok(mut scroll) = bodies.get_mut(entity) {
-                scroll.0.y = (scroll.0.y + delta).max(0.0);
-                continue;
-            }
-            if let Ok(kids) = children.get(entity) {
-                stack.extend(kids.iter());
-            }
-        }
     }
 }
 

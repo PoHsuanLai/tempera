@@ -21,8 +21,6 @@ pub struct SettingsLayout {
     pub height: f32,
     /// Sidebar width. Fixed — the sidebar holds labels, not content.
     pub sidebar_width: f32,
-    /// Logical pixels scrolled per wheel line.
-    pub scroll_speed: f32,
 }
 
 impl Default for SettingsLayout {
@@ -31,7 +29,6 @@ impl Default for SettingsLayout {
             width: 720.0,
             height: 480.0,
             sidebar_width: 160.0,
-            scroll_speed: 40.0,
         }
     }
 }

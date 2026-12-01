@@ -1,36 +1,29 @@
-use bevy::input::ButtonState;
-use bevy::input::keyboard::KeyboardInput;
 use bevy::prelude::*;
+use bevy::ui_widgets::RequestClose;
 
 use super::components::{Dialog, DialogBackdrop, DialogCard, DialogTitle, DialogTitleBar};
 use super::messages::DialogDismissed;
 use crate::theme::ColorPalette;
 
-/// Z-order for dialog modals. Above tooltips and menus, below toasts
-/// (toasts use `Z_TOAST = 3000`).
-pub(crate) const Z_DIALOG: i32 = 2500;
-
-/// Press Escape → fire [`DialogDismissed`] for every currently-visible
-/// dialog. Consumers decide whether to hide.
-///
-/// Reads `KeyboardInput` messages directly (not `ButtonInput<KeyCode>`)
-/// so that key-edge events are caught even when other systems consume
-/// the focused-input state.
-pub(crate) fn dismiss_on_escape(
-    mut keys: MessageReader<KeyboardInput>,
-    dialogs: Query<(Entity, &Visibility), With<Dialog>>,
+/// Bridge Bevy's [`RequestClose`] entity event (emitted on barrier click,
+/// Escape inside the modal, or close button click) into [`DialogDismissed`]
+/// targeting the ancestor [`Dialog`] root.
+pub(crate) fn on_request_close(
+    on: On<RequestClose>,
+    dialogs: Query<(), With<Dialog>>,
+    parents: Query<&ChildOf>,
     mut writer: MessageWriter<DialogDismissed>,
 ) {
-    let escape_pressed = keys
-        .read()
-        .any(|k| k.state == ButtonState::Pressed && k.key_code == KeyCode::Escape);
-    if !escape_pressed {
-        return;
-    }
-    for (entity, visibility) in &dialogs {
-        if *visibility != Visibility::Hidden {
-            writer.write(DialogDismissed { dialog: entity });
+    let mut cur = on.source;
+    loop {
+        if dialogs.contains(cur) {
+            writer.write(DialogDismissed { dialog: cur });
+            return;
         }
+        let Ok(parent) = parents.get(cur) else {
+            return;
+        };
+        cur = parent.parent();
     }
 }
 

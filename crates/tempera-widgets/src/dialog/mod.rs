@@ -37,7 +37,12 @@
 //! }
 //! ```
 
+use bevy::input_focus::tab_navigation::TabNavigationPlugin;
+use bevy::input_focus::{InputDispatchPlugin, InputFocusPlugin};
 use bevy::prelude::*;
+use bevy::ui_widgets::{
+    DialogPlugin as BevyDialogPlugin, ModalDialogPlugin,
+};
 
 use crate::theme::ThemePlugin;
 
@@ -46,13 +51,16 @@ mod messages;
 mod spawn;
 mod systems;
 
+pub use bevy::ui_widgets::{
+    Dialog as BevyDialog, ModalDialog, ModalDialogBarrier, RequestClose,
+};
 pub use components::{
     Dialog, DialogBackdrop, DialogCard, DialogClose, DialogContent, DialogTitle, DialogTitleBar,
 };
 pub use messages::DialogDismissed;
 pub use spawn::{
-    CARD_HEIGHT, CARD_PADDING, CARD_RADIUS, CARD_WIDTH, DialogConfig, DialogParts, DialogStyle,
-    TITLE_BAR_HEIGHT, TITLE_BAR_PADDING_X, spawn_dialog,
+    CARD_HEIGHT, CARD_PADDING, CARD_RADIUS, CARD_WIDTH, DEFAULT_DIALOG_Z, DialogConfig,
+    DialogParts, DialogStyle, TITLE_BAR_HEIGHT, TITLE_BAR_PADDING_X, spawn_dialog,
 };
 
 pub struct DialogPlugin;
@@ -62,20 +70,34 @@ impl Plugin for DialogPlugin {
         if !app.is_plugin_added::<ThemePlugin>() {
             app.add_plugins(ThemePlugin);
         }
+        if !app.is_plugin_added::<InputDispatchPlugin>() {
+            app.add_plugins(InputDispatchPlugin);
+        }
+        if !app.is_plugin_added::<InputFocusPlugin>() {
+            app.add_plugins(InputFocusPlugin);
+        }
+        if !app.is_plugin_added::<TabNavigationPlugin>() {
+            app.add_plugins(TabNavigationPlugin);
+        }
+        if !app.is_plugin_added::<BevyDialogPlugin>() {
+            app.add_plugins(BevyDialogPlugin);
+        }
+        if !app.is_plugin_added::<ModalDialogPlugin>() {
+            app.add_plugins(ModalDialogPlugin);
+        }
         // Owns the SVG asset loader and the `UiSvg` → `ImageNode` step that
         // makes an icon child visible at all.
         if !app.is_plugin_added::<bevy_resvg::plugin::SvgPlugin>() {
             app.add_plugins(bevy_resvg::plugin::SvgPlugin);
         }
-        app.add_message::<DialogDismissed>().add_systems(
-            Update,
-            (
-                systems::dismiss_on_escape,
+        app.add_message::<DialogDismissed>()
+            .add_observer(systems::on_request_close)
+            .add_systems(
+                Update,
                 // Unfiltered, but only on the frames the palette moved. See
                 // the system's own docs for why staleness cannot live in the
                 // query here.
                 systems::repaint_dialog_surfaces.run_if(crate::theme::palette_changed),
-            ),
-        );
+            );
     }
 }

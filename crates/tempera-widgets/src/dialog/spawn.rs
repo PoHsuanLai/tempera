@@ -1,14 +1,17 @@
 use bevy::ecs::system::SystemParam;
 use bevy::picking::events::PointerClick;
 use bevy::prelude::*;
+use bevy::ui_widgets::{ModalDialog, ModalDialogBarrier, RequestClose};
 use bevy_resvg::prelude::{SvgAsset, SvgColor, UiSvg};
 
 use super::components::{
     Dialog, DialogBackdrop, DialogCard, DialogClose, DialogContent, DialogTitle, DialogTitleBar,
 };
-use super::messages::DialogDismissed;
-use super::systems::Z_DIALOG;
 use crate::theme::{ColorPalette, ControlSize, FontHandle, Metrics, Step, Typography};
+
+/// Default `GlobalZIndex` for modal dialogs (above tooltips and menus,
+/// below toasts). Override per-dialog via [`DialogConfig::z_index`].
+pub const DEFAULT_DIALOG_Z: i32 = 2500;
 
 /// Default card width / height — sized for a settings-style modal.
 pub const CARD_WIDTH: f32 = 720.0;
@@ -60,6 +63,8 @@ pub struct DialogConfig {
     /// (`Visibility::Hidden`). Default: hidden — toggle to inherited
     /// when ready to show.
     pub start_visible: bool,
+    /// `GlobalZIndex` assigned to the dialog root.
+    pub z_index: i32,
 }
 
 impl Default for DialogConfig {
@@ -71,6 +76,7 @@ impl Default for DialogConfig {
             closable: false,
             close_icon: None,
             start_visible: false,
+            z_index: DEFAULT_DIALOG_Z,
         }
     }
 }
@@ -106,6 +112,12 @@ impl DialogConfig {
     #[must_use]
     pub fn start_visible(mut self, v: bool) -> Self {
         self.start_visible = v;
+        self
+    }
+
+    #[must_use]
+    pub fn z_index(mut self, z: i32) -> Self {
+        self.z_index = z;
         self
     }
 }
@@ -150,6 +162,7 @@ pub fn spawn_dialog(
     let root = commands
         .spawn((
             Dialog,
+            ModalDialogBarrier,
             Node {
                 position_type: PositionType::Absolute,
                 left: Val::Px(0.0),
@@ -161,7 +174,7 @@ pub fn spawn_dialog(
                 ..default()
             },
             visibility,
-            GlobalZIndex(Z_DIALOG),
+            GlobalZIndex(cfg.z_index),
             Name::new("tempera::dialog"),
         ))
         .id();
@@ -181,24 +194,12 @@ pub fn spawn_dialog(
             ChildOf(root),
             Name::new("tempera::dialog::backdrop"),
         ))
-        .observe(
-            move |on: On<PointerClick>,
-                  mut writer: MessageWriter<DialogDismissed>,
-                  card_q: Query<&ChildOf, With<DialogCard>>,
-                  parent_q: Query<&ChildOf, With<DialogBackdrop>>| {
-                // Only fire when the click landed on the backdrop
-                // itself, not bubbled up from the card.
-                if let Ok(parent) = parent_q.get(on.entity) {
-                    let _ = card_q;
-                    writer.write(DialogDismissed { dialog: parent.0 });
-                }
-            },
-        )
         .id();
 
     let card = commands
         .spawn((
             DialogCard,
+            ModalDialog,
             Node {
                 position_type: PositionType::Relative,
                 width: Val::Px(cfg.width),
@@ -275,24 +276,9 @@ pub fn spawn_dialog(
                     BackgroundColor(Color::NONE),
                     ChildOf(title_bar),
                 ))
-                .observe(
-                    move |on: On<PointerClick>,
-                          parent_q: Query<&ChildOf, With<DialogClose>>,
-                          title_parent_q: Query<&ChildOf>,
-                          mut writer: MessageWriter<DialogDismissed>| {
-                        // close button -> title bar -> card -> root
-                        let Ok(p1) = parent_q.get(on.entity) else {
-                            return;
-                        };
-                        let Ok(p2) = title_parent_q.get(p1.0) else {
-                            return;
-                        };
-                        let Ok(p3) = title_parent_q.get(p2.0) else {
-                            return;
-                        };
-                        writer.write(DialogDismissed { dialog: p3.0 });
-                    },
-                )
+                .observe(move |on: On<PointerClick>, mut commands: Commands| {
+                    commands.trigger(RequestClose { source: on.entity });
+                })
                 .id();
             commands.spawn((
                 UiSvg(icon),

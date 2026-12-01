@@ -196,6 +196,7 @@ fn spawn_shell(
 
     commands.spawn((
         SettingsBody,
+        bevy::ui_widgets::ScrollArea,
         Node {
             flex_grow: 1.0,
             height: Val::Percent(100.0),
