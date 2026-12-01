@@ -32,11 +32,11 @@ fn auto_open_dropdown(mut writer: MessageWriter<OpenContextMenu>, mut done: Loca
         return;
     }
     *done = true;
-    writer.write(OpenContextMenu(MenuRequest {
+    writer.write(OpenContextMenu(MenuRequest::new(
         // Tuck the menu under where the "File" button renders.
         // Approximate; tweak if the screenshot misframes.
-        anchor: Vec2::new(40.0, 200.0),
-        items: vec![
+        Vec2::new(40.0, 200.0),
+        vec![
             MenuItemSpec::new("new").label("New File").shortcut("⌘N"),
             MenuItemSpec::new("open").label("Open…").shortcut("⌘O"),
             MenuItemSpec::new("save").label("Save").shortcut("⌘S"),
@@ -46,7 +46,7 @@ fn auto_open_dropdown(mut writer: MessageWriter<OpenContextMenu>, mut done: Loca
                 .destructive()
                 .separator_before(),
         ],
-    }));
+    )));
 }
 
 #[derive(Resource)]

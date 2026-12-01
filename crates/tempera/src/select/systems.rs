@@ -1,6 +1,6 @@
 use bevy::picking::events::PointerClick;
 use bevy::prelude::*;
-use bevy::ui::{ComputedNode, UiGlobalTransform};
+use bevy::ui::{ComputedNode, ComputedUiTargetCamera, UiGlobalTransform};
 
 use super::components::{Select, SelectChevron, SelectDisplayText, SelectOptions, SelectValue};
 use crate::context_menu::{MenuItemActivated, MenuItemSpec, MenuRequest, OpenContextMenu};
@@ -17,12 +17,13 @@ pub(crate) fn open_on_click(
             &SelectValue,
             &ComputedNode,
             &UiGlobalTransform,
+            Option<&ComputedUiTargetCamera>,
         ),
         With<Select>,
     >,
     mut writer: MessageWriter<OpenContextMenu>,
 ) {
-    let Ok((entity, options, current, node, transform)) = selects.get(on.entity) else {
+    let Ok((entity, options, current, node, transform, camera)) = selects.get(on.entity) else {
         return;
     };
 
@@ -45,7 +46,10 @@ pub(crate) fn open_on_click(
         })
         .collect();
 
-    writer.write(OpenContextMenu(MenuRequest { anchor, items }));
+    let mut request = MenuRequest::new(anchor, items);
+    // Open on the render target the select is on.
+    request.camera = camera.and_then(ComputedUiTargetCamera::get);
+    writer.write(OpenContextMenu(request));
 }
 
 /// When a menu item is activated and its origin points to a Select entity,
