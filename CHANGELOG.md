@@ -1,5 +1,59 @@
 # Changelog
 
+## Unreleased: tabs on Bevy's `TabList` / `Tab` (B2)
+
+### Migration notes
+
+`tempera::tabs` no longer has its own selection state or activation plumbing.
+Behaviour (click, Enter / Space, arrow keys, Home / End, roving tab index,
+`InteractionDisabled`, accessibility roles) is Bevy's `bevy_ui_widgets`
+`TabPlugin`, already part of `UiWidgetsPlugins` / `DefaultPlugins`.
+`TemperaPlugins` now asserts it is present (it is not added for you).
+
+- `spawn_tabs(commands, &style, labels, active)` keeps its signature and
+  returns the `TabList` entity. Each tab is a direct child of it.
+- The selection is Bevy's `SelectedTab(Option<Entity>)` on the strip, and Bevy
+  marks the selected tab with `bevy::ui::Selected`. It is an entity, not an
+  index. To get an index, find the tab among the strip's children that carry
+  `Tab` (the indicator is also a child, so do not index `Children` directly).
+- A user action emits `ValueChange<Option<Entity>>` from the strip (source =
+  the strip, value = the tab). Activating the selected tab does not re-emit.
+  It is applied by your code, or by `tablist_self_update`, which
+  `TemperaSelfUpdatePlugin` now registers.
+
+| Before | After |
+|---|---|
+| `TabsActive(i)` | `SelectedTab(Some(tab_entity))` |
+| `TabTrigger { index }` (a `Button`) | `bevy::ui_widgets::Tab` |
+| `TabsChangeRequested { tabs, index }` | `ValueChange<Option<Entity>>` (`source`, `value`) |
+| `TabsChanged { tabs, active }` | none; observe `SelectedTab` changes |
+| `tabs_self_update` | `tablist_self_update` (Bevy's) |
+
+```rust
+// opt in (or add TemperaSelfUpdatePlugin)
+app.add_observer(tempera::self_update::tablist_self_update);
+
+// or decide yourself
+commands.entity(strip).observe(
+    |on: On<ValueChange<Option<Entity>>>, mut commands: Commands| {
+        commands.entity(on.source).insert(SelectedTab(on.value));
+    },
+);
+```
+
+### Removed
+
+- `TabsActive`, `TabTrigger`, `TabsChangeRequested`, `TabsChanged` and
+  `tempera::tabs::tabs_self_update`. Tabs are no longer `Button`s, so they no
+  longer carry `Pressed`.
+
+### Added
+
+- Re-exports of Bevy's `TabList`, `Tab`, `SelectedTab`, `TabActivation` and
+  `tablist_self_update` from `tempera::tabs` (and `TabList`, `Tab`,
+  `SelectedTab` in the prelude). Set `TabList { activation: Automatic, .. }`
+  for select-on-arrow-key.
+
 ## Unreleased: widgets propose, the app decides (B1)
 
 ### Migration notes

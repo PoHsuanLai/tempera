@@ -1,8 +1,8 @@
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
-use bevy::ui_widgets::Button;
+use bevy::ui_widgets::{SelectedTab, Tab, TabList};
 
-use super::components::{TabIndicator, TabTrigger, Tabs, TabsActive};
+use super::components::{TabIndicator, Tabs};
 use crate::theme::{
     ColorPalette, ControlSize, FontHandle, Metrics, Spacing, Step, StyledNode, Typography,
 };
@@ -33,8 +33,14 @@ pub struct TabsStyle<'w> {
     pub font: Res<'w, FontHandle>,
 }
 
-/// Spawn a tabs row. `labels` are the visible trigger names; `active`
-/// is the initial selected index (clamped to `0..labels.len()`).
+/// Spawn a tabs row on Bevy's `TabList` / `Tab`. `labels` are the visible tab
+/// names; `active` is the initial selected index (clamped to
+/// `0..labels.len()`).
+///
+/// Every tab is a direct child of the returned `TabList`, as Bevy requires;
+/// the indicator is a non-`Tab` sibling, which `TabList` ignores. The strip
+/// proposes changes through `ValueChange<Option<Entity>>`; opt in to
+/// `tablist_self_update` to have it apply them.
 pub fn spawn_tabs(
     commands: &mut Commands,
     style: &TabsStyle,
@@ -45,11 +51,11 @@ pub fn spawn_tabs(
 
     let root = commands
         .spawn((
+            TabList::default(),
             Tabs,
             StyledNode::new()
                 .height(ControlSize::Sm)
                 .radius(Step::new(1)),
-            TabsActive(active),
             Node {
                 flex_direction: FlexDirection::Row,
                 padding: UiRect::all(Val::Px(INDICATOR_INSET)),
@@ -88,11 +94,11 @@ pub fn spawn_tabs(
         ChildOf(root),
     ));
 
+    let mut selected = None;
     for (index, label) in labels.into_iter().enumerate() {
         let trigger = commands
             .spawn((
-                Button,
-                TabTrigger { index },
+                Tab,
                 Node {
                     // Each trigger grows to share the row's width
                     // evenly. Container padding (INDICATOR_INSET) is
@@ -114,6 +120,9 @@ pub fn spawn_tabs(
                 ChildOf(root),
             ))
             .id();
+        if index == active {
+            selected = Some(trigger);
+        }
 
         commands.spawn((
             Text::new(label),
@@ -128,5 +137,6 @@ pub fn spawn_tabs(
         ));
     }
 
+    commands.entity(root).insert(SelectedTab(selected));
     root
 }

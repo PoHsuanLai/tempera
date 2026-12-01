@@ -1,109 +1,39 @@
+use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 use bevy::ui::ComputedNode;
-use bevy::ui_widgets::Activate;
+use bevy::ui_widgets::{SelectedTab, Tab};
 
-use super::components::{TabIndicator, TabTrigger, Tabs, TabsActive};
+use super::components::{TabIndicator, Tabs};
 use super::spawn::INDICATOR_INSET;
 use crate::theme::ColorPalette;
 
-/// Proposed by the tabs when the user activates a trigger that is not the
-/// active one. Listen on the tabs root entity.
+/// Run condition for [`repaint_triggers`]: the palette moved, a strip's
+/// selection changed, or a tab was added or hovered.
+pub(crate) fn tabs_need_repaint(
+    palette: Res<ColorPalette>,
+    strips: Query<(), (With<Tabs>, Changed<SelectedTab>)>,
+    tabs: Query<(), (With<Tab>, Or<(Changed<Hovered>, Added<Tab>)>)>,
+) -> bool {
+    palette.is_changed() || !strips.is_empty() || !tabs.is_empty()
+}
+
+/// Retint tab text on selection / hover / palette changes.
 ///
-/// The tabs do not change [`TabsActive`] themselves: the app decides. Either
-/// write `TabsActive(on.index)` in response, or opt in to
-/// [`tabs_self_update`] (added by [`crate::TemperaSelfUpdatePlugin`]).
-#[derive(bevy::ecs::event::EntityEvent, Clone, Copy, Debug, PartialEq, Eq)]
-pub struct TabsChangeRequested {
-    #[event_target]
-    pub tabs: Entity,
-    pub index: usize,
-}
-
-/// Emitted by [`tabs_self_update`] after it applies a requested change, so
-/// code written against the old self-applying tabs keeps working. A host that
-/// applies [`TabsChangeRequested`] itself does not get this event; it already
-/// knows. Listen on the tabs root entity.
-#[derive(bevy::ecs::event::EntityEvent, Clone, Copy, Debug)]
-pub struct TabsChanged {
-    #[event_target]
-    pub tabs: Entity,
-    pub active: usize,
-}
-
-/// Translate `Activate` on a `TabTrigger` into a [`TabsChangeRequested`]
-/// proposal. Does not touch `TabsActive`.
-pub(crate) fn propose_on_activate(
-    on: On<Activate>,
-    triggers: Query<(&TabTrigger, &ChildOf)>,
-    tabs: Query<&TabsActive, With<Tabs>>,
-    mut commands: Commands,
-) {
-    let Ok((trigger, parent)) = triggers.get(on.entity) else {
-        return;
-    };
-    let Ok(active) = tabs.get(parent.0) else {
-        return;
-    };
-    if active.0 != trigger.index {
-        commands.trigger(TabsChangeRequested {
-            tabs: parent.0,
-            index: trigger.index,
-        });
-    }
-}
-
-/// Opt-in observer: apply a [`TabsChangeRequested`] to [`TabsActive`] and emit
-/// [`TabsChanged`]. Not registered by tempera unless the host adds it, either
-/// directly or through [`crate::TemperaSelfUpdatePlugin`].
-pub fn tabs_self_update(
-    on: On<TabsChangeRequested>,
-    mut tabs: Query<&mut TabsActive, With<Tabs>>,
-    mut commands: Commands,
-) {
-    let Ok(mut active) = tabs.get_mut(on.tabs) else {
-        return;
-    };
-    if active.0 != on.index {
-        active.0 = on.index;
-        commands.trigger(TabsChanged {
-            tabs: on.tabs,
-            active: on.index,
-        });
-    }
-}
-
-/// Retint trigger text on selection / hover / palette changes.
-///
-/// One unfiltered pass. There used to be a `Changed<Interaction>` query, a
-/// `Changed<TabsActive>` query and a `handled` vec to stop them
-/// double-painting — the second existed because when the active tab flips,
-/// the *previously* active trigger has to dim, and that entity's own
-/// components did not change. A palette swap is the same shape, one level
-/// wider. Both are in the run condition now, and the write compares first.
+/// One unfiltered pass over every tab. When the selection flips, the
+/// *previously* selected tab has to dim and its own components did not change,
+/// so the run condition watches the strip's `SelectedTab` (and the palette)
+/// too, and the write compares first.
 pub(crate) fn repaint_triggers(
     palette: Res<ColorPalette>,
-    tabs: Query<(&TabsActive, &Children), With<Tabs>>,
-    triggers: Query<
-        (
-            &TabTrigger,
-            &bevy::picking::hover::Hovered,
-            Has<bevy::ui::Pressed>,
-            &Children,
-            &ChildOf,
-        ),
-        With<TabTrigger>,
-    >,
+    strips: Query<&SelectedTab, With<Tabs>>,
+    tabs: Query<(Entity, &Hovered, &Children, &ChildOf), With<Tab>>,
     mut texts: Query<&mut TextColor>,
 ) {
-    for (trigger, hovered, pressed, kids, parent) in &triggers {
-        let Ok((active, _)) = tabs.get(parent.0) else {
+    for (tab, hovered, kids, parent) in &tabs {
+        let Ok(selected) = strips.get(parent.0) else {
             continue;
         };
-        let color = trigger_text_color(
-            &palette,
-            trigger.index == active.0,
-            hovered.get() || pressed,
-        );
+        let color = trigger_text_color(&palette, selected.0 == Some(tab), hovered.get());
         for child in kids.iter() {
             if let Ok(mut tc) = texts.get_mut(child)
                 && tc.0 != color
@@ -122,7 +52,7 @@ fn trigger_text_color(palette: &ColorPalette, is_active: bool, hovered: bool) ->
     }
 }
 
-/// Move the indicator to the active trigger's measured bounds.
+/// Move the indicator to the selected tab's measured bounds.
 /// Lerps to the target each frame for a smooth slide.
 ///
 /// `ComputedNode::size` returns **physical** pixels (per its docstring,
@@ -130,16 +60,16 @@ fn trigger_text_color(palette: &ColorPalette, is_active: bool, hovered: bool) ->
 /// size=226 on a 2× retina display). We position the indicator with
 /// `Val::Px(...)` which is logical, so multiply by
 /// `inverse_scale_factor` to convert. Without this, the indicator
-/// renders at 2× its intended width and covers the active trigger
+/// renders at 2× its intended width and covers the selected tab
 /// plus its neighbours.
 pub(crate) fn move_indicator(
     time: Res<Time>,
-    tabs: Query<(&TabsActive, &Children), With<Tabs>>,
-    triggers: Query<(&TabTrigger, &ComputedNode, &Node)>,
-    mut indicator: Query<(&mut Node, &ChildOf), (With<TabIndicator>, Without<TabTrigger>)>,
+    strips: Query<(&SelectedTab, &Children), With<Tabs>>,
+    tabs: Query<&ComputedNode, With<Tab>>,
+    mut indicator: Query<(&mut Node, &ChildOf), (With<TabIndicator>, Without<Tab>)>,
 ) {
     for (mut node, parent) in &mut indicator {
-        let Ok((active, kids)) = tabs.get(parent.0) else {
+        let Ok((selected, kids)) = strips.get(parent.0) else {
             continue;
         };
 
@@ -147,11 +77,11 @@ pub(crate) fn move_indicator(
         let mut target_width = 0.0;
         let mut found = false;
         for child in kids.iter() {
-            let Ok((trigger, computed, _)) = triggers.get(child) else {
+            let Ok(computed) = tabs.get(child) else {
                 continue;
             };
             let logical_width = computed.size().x * computed.inverse_scale_factor();
-            if trigger.index == active.0 {
+            if selected.0 == Some(child) {
                 target_width = logical_width;
                 found = true;
             } else if !found {

@@ -147,8 +147,7 @@ pub mod prelude {
         Switch, SwitchSize, SwitchStyle, SwitchStylePlugin, SwitchThumb, spawn_switch,
     };
     pub use crate::tabs::{
-        TabIndicator, TabTrigger, Tabs, TabsActive, TabsChangeRequested, TabsChanged, TabsPlugin,
-        TabsStyle, spawn_tabs,
+        SelectedTab, Tab, TabIndicator, TabList, Tabs, TabsPlugin, TabsStyle, spawn_tabs,
     };
     pub use crate::text_input::{
         BevyTextInput, EditableText, EditableTextFilter, SubmitText, TextCursorStyle, TextEdit,
@@ -224,6 +223,7 @@ impl Plugin for TemperaCorePlugin {
             w::CheckboxPlugin => "CheckboxPlugin",
             w::RadioGroupPlugin => "RadioGroupPlugin",
             w::SliderPlugin => "SliderPlugin",
+            w::TabPlugin => "TabPlugin",
             w::TextInputPlugin => "TextInputPlugin",
             w::MenuPlugin => "MenuPlugin",
             w::popover::PopoverPlugin => "PopoverPlugin",
