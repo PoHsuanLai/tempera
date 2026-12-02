@@ -7,6 +7,8 @@ mod adversarial_menus;
 mod adversarial_widgets;
 mod button_alignment;
 mod command_keyboard;
+#[cfg(feature = "input")]
+mod command_palette_input;
 mod context_menu_placement;
 #[cfg(feature = "dock")]
 mod dock_section_containment;
