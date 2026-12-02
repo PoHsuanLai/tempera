@@ -1,0 +1,24 @@
+# Dev-machine build settings, same template as the owner's other repos.
+# Needs clang and mold on Linux; delete this file to use the default linker.
+
+[target.x86_64-unknown-linux-gnu]
+linker = "clang"
+rustflags = ["-C", "link-arg=-fuse-ld=mold"]
+
+[profile.dev]
+opt-level = 0
+debug = "line-tables-only"
+split-debuginfo = "unpacked"
+incremental = true
+
+# Dependencies (all of Bevy) without debug info: much smaller test binaries,
+# so links write far less to disk. Backtraces still show our own file:line.
+[profile.dev.package."*"]
+debug = false
+
+[net]
+git-fetch-with-cli = true
+
+# One mold link at a time machine-wide (the compiler hands this to the linker).
+[env]
+MOLD_JOBS = "1"
