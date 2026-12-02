@@ -361,6 +361,36 @@ fn moving_to_another_row_closes_the_submenu_at_once() {
 }
 
 #[test]
+fn clicking_a_disabled_submenu_row_opens_no_submenu() {
+    let mut app = app();
+    app.world_mut()
+        .write_message(OpenContextMenu(MenuRequest::new(
+            Vec2::ZERO,
+            vec![
+                MenuItemSpec::new("more")
+                    .disabled()
+                    .children(vec![MenuItemSpec::new("deep")]),
+                MenuItemSpec::new("b"),
+            ],
+        )));
+    step(&mut app, 2);
+    let more = row(&mut app, "more");
+    app.world_mut().trigger(PointerClick {
+        entity: more,
+        pointer: pointer(),
+        button: PointerButton::Primary,
+        hit: HitData::new(Entity::PLACEHOLDER, 0.0, None, None),
+        duration: Duration::ZERO,
+        count: 1,
+    });
+    // Not hovered, so an open submenu would close again after the close delay:
+    // look right after the click, not at the end.
+    step(&mut app, 2);
+    assert!(is_open(&mut app), "the menu itself must survive the click");
+    assert!(submenu_of(&app, more).is_none(), "a click opened it");
+}
+
+#[test]
 fn a_disabled_row_does_not_open_its_submenu() {
     let mut app = app();
     app.world_mut()
