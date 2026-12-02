@@ -96,18 +96,9 @@ fn spec() -> TreeRowSpec {
         .icon(Handle::<SvgAsset>::default())
 }
 
-/// Relative luminance — the same comparison `contrast.rs` uses internally,
-/// restated here because it is not public.
+/// Relative luminance (WCAG), via `bevy_color`.
 fn luminance(c: Color) -> f32 {
-    let s = c.to_srgba();
-    let lin = |u: f32| {
-        if u <= 0.040_45 {
-            u / 12.92
-        } else {
-            ((u + 0.055) / 1.055).powf(2.4)
-        }
-    };
-    0.2126 * lin(s.red) + 0.7152 * lin(s.green) + 0.0722 * lin(s.blue)
+    c.to_linear().luminance()
 }
 
 #[test]

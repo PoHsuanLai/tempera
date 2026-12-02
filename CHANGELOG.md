@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased: relative luminance from `bevy_color` (S2)
+
+- `tempera-theme`'s hand-rolled sRGB linearisation is replaced by
+  `Color::to_linear().luminance()`; Bevy's `LinearRgba` luminance is the WCAG
+  formula (0.2126 / 0.7152 / 0.0722 on linear RGB), and its sRGB threshold
+  (0.04045) matches. Use `to_linear()` first: `Color::luminance` itself returns
+  lightness for some variants (e.g. `Hsla`).
+- New `tempera_theme::contrast_ratio(a, b)` (WCAG 2.x, 1..=21), since Bevy has
+  none. No migration needed for existing code.
+
 ## Unreleased: shell moves (B8b): dock colours, input widgets, settings tabs
 
 ### What moved

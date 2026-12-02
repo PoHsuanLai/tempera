@@ -71,20 +71,24 @@ use crate::ColorPalette;
 /// whose direction was chosen against a smaller step than it took.
 pub const MAX_STEP: f32 = 0.12;
 
-/// Relative luminance, Rec. 709 coefficients over linearised sRGB.
+/// WCAG relative luminance: Rec. 709 coefficients over linearised sRGB.
 ///
-/// Used only to compare two colours' lightness, so the absolute value never
-/// escapes this module.
+/// This is `bevy_color`'s [`Luminance`] on [`LinearRgba`]. It goes through
+/// [`Color::to_linear`] on purpose: `Color::luminance` itself dispatches on the
+/// variant and answers with *lightness* for some spaces (e.g. `Hsla`).
 fn luminance(c: Color) -> f32 {
-    let s = c.to_srgba();
-    let lin = |u: f32| {
-        if u <= 0.040_45 {
-            u / 12.92
-        } else {
-            ((u + 0.055) / 1.055).powf(2.4)
-        }
-    };
-    0.2126 * lin(s.red) + 0.7152 * lin(s.green) + 0.0722 * lin(s.blue)
+    c.to_linear().luminance()
+}
+
+/// WCAG 2.x contrast ratio between two colours, from `1.0` (identical) to
+/// `21.0` (black on white). Order does not matter. Alpha is ignored.
+///
+/// `bevy_color` has relative luminance but no contrast ratio.
+#[must_use]
+pub fn contrast_ratio(a: Color, b: Color) -> f32 {
+    let (la, lb) = (luminance(a), luminance(b));
+    let (hi, lo) = if la >= lb { (la, lb) } else { (lb, la) };
+    (hi + 0.05) / (lo + 0.05)
 }
 
 /// `true` if a step off `base` should go lighter, `false` darker.
@@ -201,6 +205,20 @@ impl ColorPalette {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Known WCAG values, so the luminance formula is pinned to the spec and
+    /// not merely to itself.
+    #[test]
+    fn contrast_ratio_matches_known_wcag_values() {
+        let (white, black) = (Color::WHITE, Color::BLACK);
+        assert!((contrast_ratio(white, black) - 21.0).abs() < 1e-3);
+        assert!((contrast_ratio(black, white) - 21.0).abs() < 1e-3);
+        assert!((contrast_ratio(white, white) - 1.0).abs() < 1e-6);
+        // #767676 is the lightest grey that passes AA (4.5:1) on white.
+        let grey = Color::srgb_u8(0x76, 0x76, 0x76);
+        let ratio = contrast_ratio(grey, white);
+        assert!((ratio - 4.54).abs() < 0.01, "got {ratio}");
+    }
 
     fn r(c: Color) -> f32 {
         c.to_srgba().red
