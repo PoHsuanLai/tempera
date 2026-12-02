@@ -682,3 +682,84 @@ fn settings_types_are_registered_for_reflection() {
             .is_some()
     );
 }
+
+/// Press `key` with `focused` holding keyboard focus, the way
+/// `InputDispatchPlugin` routes a real key press.
+fn press_on(app: &mut App, window: Entity, focused: Entity, key: KeyCode) {
+    use bevy::input::ButtonState;
+    use bevy::input::keyboard::{Key, KeyboardInput, NativeKey};
+    use bevy::input_focus::FocusedInput;
+
+    app.world_mut().trigger(FocusedInput::new(
+        focused,
+        KeyboardInput {
+            key_code: key,
+            logical_key: Key::Unidentified(NativeKey::Unidentified),
+            state: ButtonState::Pressed,
+            text: None,
+            repeat: false,
+            window,
+        },
+        window,
+    ));
+    // One frame for the proposal's self-update, one for the body to follow.
+    app.update();
+    app.update();
+}
+
+fn selected_entry(app: &App, sidebar: Entity) -> Option<Entity> {
+    app.world().get::<SelectedTab>(sidebar).unwrap().0
+}
+
+#[test]
+fn arrow_keys_on_the_focused_sidebar_move_the_selection_and_the_body() {
+    use bevy::input_focus::{FocusCause, InputFocus, InputFocusPlugin};
+    use bevy::ui_widgets::TabPlugin;
+
+    let mut app = test_app();
+    app.add_plugins((InputFocusPlugin, TabPlugin));
+    // Bubbling a `FocusedInput` needs a window to end at.
+    let window = app.world_mut().spawn(Window::default()).id();
+    declare(&mut app, "general", "General", 10);
+    declare(&mut app, "audio", "Audio", 20);
+    declare(&mut app, "video", "Video", 30);
+    app.update();
+    app.update();
+
+    let (sidebar, general) = entry_of(&mut app, "general");
+    let (_, audio) = entry_of(&mut app, "audio");
+    let (_, video) = entry_of(&mut app, "video");
+    select(&mut app, "general");
+    app.update();
+    assert_eq!(selected_entry(&app, sidebar), Some(general));
+
+    app.world_mut()
+        .resource_mut::<InputFocus>()
+        .set(general, FocusCause::Navigated);
+
+    // Down: selection and focus move together (Automatic activation).
+    press_on(&mut app, window, general, KeyCode::ArrowDown);
+    assert_eq!(selected_entry(&app, sidebar), Some(audio));
+    assert_eq!(app.world().resource::<InputFocus>().get(), Some(audio));
+    let (g, a) = (
+        body_of(&mut app, "general").unwrap(),
+        body_of(&mut app, "audio").unwrap(),
+    );
+    assert_eq!(display_of(&app, a), Display::Flex);
+    assert_eq!(display_of(&app, g), Display::None);
+
+    press_on(&mut app, window, audio, KeyCode::ArrowDown);
+    assert_eq!(selected_entry(&app, sidebar), Some(video));
+    let v = body_of(&mut app, "video").unwrap();
+    assert_eq!(display_of(&app, v), Display::Flex);
+    assert_eq!(display_of(&app, a), Display::None);
+
+    // Up walks back.
+    press_on(&mut app, window, video, KeyCode::ArrowUp);
+    assert_eq!(selected_entry(&app, sidebar), Some(audio));
+    assert_eq!(display_of(&app, a), Display::Flex);
+
+    // The sidebar is vertical: Left/Right do nothing.
+    press_on(&mut app, window, audio, KeyCode::ArrowRight);
+    assert_eq!(selected_entry(&app, sidebar), Some(audio));
+}
