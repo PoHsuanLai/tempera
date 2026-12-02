@@ -67,15 +67,6 @@ impl Plugin for DialogPlugin {
         app.register_type::<components::DialogContent>();
         app.register_type::<messages::DialogDismissed>();
         app.add_observer(systems::on_request_close)
-            .add_systems(Update, systems::focus_dialog_on_show)
-            .add_systems(
-                Update,
-                // Unfiltered, but only on the frames the palette moved. See
-                // the system's own docs for why staleness cannot live in the
-                // query here.
-                systems::repaint_dialog_surfaces
-                    .run_if(crate::theme::palette_changed)
-                    .in_set(crate::TemperaSystems::Repaint),
-            );
+            .add_systems(Update, systems::focus_dialog_on_show);
     }
 }

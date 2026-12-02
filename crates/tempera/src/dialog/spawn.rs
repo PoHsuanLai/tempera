@@ -7,7 +7,10 @@ use bevy_resvg::prelude::{SvgAsset, SvgColor, UiSvg};
 use super::components::{
     Dialog, DialogBackdrop, DialogCard, DialogClose, DialogContent, DialogTitle, DialogTitleBar,
 };
-use crate::theme::{ColorPalette, ControlSize, FontHandle, Metrics, Step, Typography};
+use crate::theme::{
+    ColorPalette, ControlSize, FontHandle, Metrics, Step, ThemeBg, ThemeBorder, ThemeFg,
+    ThemeToken, Typography,
+};
 
 /// Default `GlobalZIndex` for modal dialogs (above tooltips and menus,
 /// below toasts). Override per-dialog via [`DialogConfig::z_index`].
@@ -190,7 +193,7 @@ pub fn spawn_dialog(
                 height: Val::Percent(100.0),
                 ..default()
             },
-            BackgroundColor(style.palette.scrim),
+            ThemeBg(ThemeToken::Scrim),
             ChildOf(root),
             Name::new("tempera::dialog::backdrop"),
         ))
@@ -213,8 +216,8 @@ pub fn spawn_dialog(
                 overflow: Overflow::clip(),
                 ..default()
             },
-            BackgroundColor(style.palette.card),
-            BorderColor::all(style.palette.border),
+            ThemeBg(ThemeToken::Card),
+            ThemeBorder(ThemeToken::Border),
             ChildOf(root),
             Name::new("tempera::dialog::card"),
         ))
@@ -236,7 +239,7 @@ pub fn spawn_dialog(
                     border: UiRect::bottom(Val::Px(1.0)),
                     ..default()
                 },
-                BorderColor::all(style.palette.border),
+                ThemeBorder(ThemeToken::Border),
                 ChildOf(card),
             ))
             .id();
@@ -246,7 +249,7 @@ pub fn spawn_dialog(
                 DialogTitle,
                 Text::new(title.clone()),
                 style.font.text_font(style.typography.base),
-                TextColor(style.palette.foreground),
+                ThemeFg(ThemeToken::Foreground),
                 ChildOf(title_bar),
             ));
         } else {
