@@ -45,9 +45,9 @@ pub fn spawn_separator(
 #[reflect(Component)]
 pub struct Separator;
 
-pub struct SeparatorPlugin;
+pub struct SeparatorStylePlugin;
 
-impl Plugin for SeparatorPlugin {
+impl Plugin for SeparatorStylePlugin {
     fn build(&self, app: &mut App) {
         app.register_type::<Separator>();
     }

@@ -245,11 +245,11 @@ fn apply(tokens: &Tokens, style: &StyledNode, mut node: Mut<Node>) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Base, Density, ThemeConfig, ThemePlugin};
+    use crate::{Base, Density, TemperaThemePlugin, ThemeConfig};
 
     fn app() -> App {
         let mut app = App::new();
-        app.add_plugins(ThemePlugin);
+        app.add_plugins(TemperaThemePlugin);
         app
     }
 

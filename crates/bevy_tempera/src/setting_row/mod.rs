@@ -45,7 +45,7 @@
 //!
 //! # No systems of its own, no state
 //!
-//! [`SettingRowPlugin`] registers [`SettingRowTokens`] and nothing else.
+//! [`SettingRowStylePlugin`] registers [`SettingRowTokens`] and nothing else.
 //! Its text is `ThemeFg` tokens, so the one repaint system lives in the theme; the row has no
 //! interactive state of its own — the control it holds owns all of that.
 
@@ -63,9 +63,9 @@ pub use spawn::{
 };
 
 /// Registers [`SettingRowTokens`].
-pub struct SettingRowPlugin;
+pub struct SettingRowStylePlugin;
 
-impl Plugin for SettingRowPlugin {
+impl Plugin for SettingRowStylePlugin {
     fn build(&self, app: &mut App) {
         app.register_type::<components::SettingRow>();
         app.register_type::<components::SettingRowLabel>();
@@ -86,7 +86,7 @@ mod tests {
     fn test_app() -> App {
         let mut app = App::new();
         // The text is `ThemeFg` tokens, painted by the theme's observer.
-        app.add_plugins(crate::theme::ThemePlugin)
+        app.add_plugins(crate::theme::TemperaThemePlugin)
             .init_resource::<ColorPalette>()
             .init_resource::<Typography>()
             .init_resource::<Spacing>()

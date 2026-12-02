@@ -3,7 +3,7 @@
 use bevy::prelude::*;
 
 use crate::build::{
-    SettingsBuildSet, SettingsCloseIcon, SettingsTitle, build_settings, settings_need_build,
+    SettingsBuildSystems, SettingsCloseIcon, SettingsTitle, build_settings, settings_need_build,
 };
 use crate::layout::SettingsLayout;
 use crate::systems::{
@@ -65,7 +65,7 @@ impl Plugin for TemperaSettingsPlugin {
             Update,
             build_settings
                 .run_if(settings_need_build)
-                .in_set(SettingsBuildSet),
+                .in_set(SettingsBuildSystems),
         )
         .add_systems(
             Update,
@@ -77,7 +77,7 @@ impl Plugin for TemperaSettingsPlugin {
                 repaint_sidebar_surface.run_if(bevy_tempera::theme::palette_changed),
                 sync_visibility,
             )
-                .after(SettingsBuildSet),
+                .after(SettingsBuildSystems),
         );
     }
 

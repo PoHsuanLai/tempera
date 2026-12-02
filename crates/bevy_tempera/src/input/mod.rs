@@ -8,7 +8,7 @@
 //! module is where the two meet. It replaces `bevy_tempera_input`'s old `widgets`
 //! feature.
 //!
-//! [`TemperaInputWidgetsPlugin`] is part of [`TemperaPlugins`](crate::TemperaPlugins)
+//! [`TemperaInputStylePlugin`] is part of [`TemperaPlugins`](crate::TemperaPlugins)
 //! when the feature is on; add it yourself if you add widget plugins one by
 //! one.
 
@@ -40,9 +40,9 @@ impl From<Chord> for crate::kbd::KbdChord {
 /// it is in [`TemperaPlugins`](crate::TemperaPlugins) under the `input`
 /// feature.
 #[derive(Default)]
-pub struct TemperaInputWidgetsPlugin;
+pub struct TemperaInputStylePlugin;
 
-impl Plugin for TemperaInputWidgetsPlugin {
+impl Plugin for TemperaInputStylePlugin {
     fn build(&self, app: &mut App) {
         app.register_type::<crate::kbd::KbdChord>()
             .register_type::<MenuSurface>()

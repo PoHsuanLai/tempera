@@ -200,12 +200,12 @@ pub fn repaint_theme_tokens(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ThemePlugin;
+    use crate::TemperaThemePlugin;
 
     fn app() -> App {
         let mut app = App::new();
         app.add_plugins(MinimalPlugins)
-            .add_plugins(ThemePlugin)
+            .add_plugins(TemperaThemePlugin)
             .insert_resource(ColorPalette::dark());
         app.update();
         app

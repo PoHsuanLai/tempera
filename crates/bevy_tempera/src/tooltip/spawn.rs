@@ -152,13 +152,15 @@ fn spawn_kbd_chips_for_tooltip(
     typography: &Typography,
     font: &FontHandle,
 ) {
-    let row = crate::kbd::spawn_kbd_in(
+    let row = crate::kbd::spawn_kbd_with(
         commands,
         chord,
-        crate::kbd::KbdColors::on_inverted(palette),
-        // The popup owns these colours; `repaint_kbd` must not resolve them
-        // back to the standard palette.
-        crate::kbd::Repaint::CallerOwns,
+        crate::kbd::KbdSpec {
+            colors: crate::kbd::KbdColors::on_inverted(palette),
+            // The popup owns these colours; `repaint_kbd` must not resolve
+            // them back to the standard palette.
+            repaint: crate::kbd::Repaint::CallerOwns,
+        },
         font,
         typography,
     );

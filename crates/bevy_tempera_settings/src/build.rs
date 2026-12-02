@@ -18,7 +18,7 @@ use crate::tab::{SettingsTab, TabBody, TabId, TabLabel, TabOrder};
 /// order itself `.after` this — though content that polls for its body by
 /// id does not need to care.
 #[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct SettingsBuildSet;
+pub struct SettingsBuildSystems;
 
 /// Theme and layout the build reads.
 #[derive(SystemParam)]

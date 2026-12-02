@@ -20,7 +20,7 @@
 
 use bevy::prelude::*;
 use bevy_tempera::context_menu::*;
-use bevy_tempera::theme::{ColorPalette, ThemePlugin};
+use bevy_tempera::theme::{ColorPalette, TemperaThemePlugin};
 
 /// A headless app. No window: a menu opens on a UI camera's render target, and
 /// nothing here reads `PrimaryWindow`.
@@ -34,8 +34,8 @@ fn app() -> App {
         .add_plugins(bevy::input_focus::InputFocusPlugin)
         .add_plugins(bevy::picking::PickingPlugin)
         .add_plugins(bevy::picking::InteractionPlugin)
-        .add_plugins(ThemePlugin)
-        .add_plugins(ContextMenuPlugin)
+        .add_plugins(TemperaThemePlugin)
+        .add_plugins(ContextMenuStylePlugin)
         .insert_resource(ColorPalette::dark());
     app.update();
     app

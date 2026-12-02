@@ -76,7 +76,7 @@ mod tests {
     #[test]
     fn unchecking_from_code_repaints() {
         let mut app = crate::test_support::host_app();
-        app.add_plugins(crate::theme::ThemePlugin)
+        app.add_plugins(crate::theme::TemperaThemePlugin)
             .add_plugins(CheckboxStylePlugin);
 
         let mut state: SystemState<(Commands, CheckboxStyle)> = SystemState::new(app.world_mut());

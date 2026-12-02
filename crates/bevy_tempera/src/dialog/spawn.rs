@@ -329,7 +329,7 @@ pub fn spawn_dialog(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::theme::ThemePlugin;
+    use crate::theme::TemperaThemePlugin;
     use bevy::ecs::system::SystemState;
 
     /// The backdrop reads the palette's scrim rather than a colour of its own.
@@ -345,7 +345,7 @@ mod tests {
     #[test]
     fn the_backdrop_is_painted_from_the_palette() {
         let mut app = App::new();
-        app.add_plugins(ThemePlugin)
+        app.add_plugins(TemperaThemePlugin)
             .insert_resource(ColorPalette::light());
 
         let world = app.world_mut();
@@ -378,15 +378,15 @@ mod tests {
     /// by hand is the same bug in a new place.
     #[test]
     fn a_palette_swap_repaints_every_dialog_surface() {
-        use super::super::{DialogPlugin, DialogTitle, DialogTitleBar};
+        use super::super::{DialogStylePlugin, DialogTitle, DialogTitleBar};
 
-        // The host's Bevy plugins come from `test_support`; `DialogPlugin` adds none.
-        // Added here rather than reaching for a bare `ThemePlugin`, because
+        // The host's Bevy plugins come from `test_support`; `DialogStylePlugin` adds none.
+        // Added here rather than reaching for a bare `TemperaThemePlugin`, because
         // the run condition that gates the repaint is part of what is under
         // test and only the real plugin registers it.
         let mut app = crate::test_support::host_app();
-        app.add_plugins(crate::theme::ThemePlugin)
-            .add_plugins(DialogPlugin)
+        app.add_plugins(crate::theme::TemperaThemePlugin)
+            .add_plugins(DialogStylePlugin)
             .insert_resource(ColorPalette::dark());
 
         let world = app.world_mut();
@@ -457,15 +457,15 @@ mod tests {
     /// here — on a dialog shape the crate explicitly supports.
     #[test]
     fn repainting_an_untitled_dialog_touches_only_what_exists() {
-        use super::super::DialogPlugin;
+        use super::super::DialogStylePlugin;
 
-        // The host's Bevy plugins come from `test_support`; `DialogPlugin` adds none.
-        // Added here rather than reaching for a bare `ThemePlugin`, because
+        // The host's Bevy plugins come from `test_support`; `DialogStylePlugin` adds none.
+        // Added here rather than reaching for a bare `TemperaThemePlugin`, because
         // the run condition that gates the repaint is part of what is under
         // test and only the real plugin registers it.
         let mut app = crate::test_support::host_app();
-        app.add_plugins(crate::theme::ThemePlugin)
-            .add_plugins(DialogPlugin)
+        app.add_plugins(crate::theme::TemperaThemePlugin)
+            .add_plugins(DialogStylePlugin)
             .insert_resource(ColorPalette::dark());
 
         let world = app.world_mut();
@@ -503,13 +503,13 @@ mod tests {
     /// reaches the modal barrier and fires `DialogDismissed`.
     #[test]
     fn escape_dismisses_a_dialog_opened_after_spawn() {
-        use super::super::{DialogDismissed, DialogPlugin};
+        use super::super::{DialogDismissed, DialogStylePlugin};
         use bevy::input::keyboard::{Key, KeyboardInput};
         use bevy::input_focus::InputFocus;
 
         let mut app = crate::test_support::host_app();
-        app.add_plugins(crate::theme::ThemePlugin)
-            .add_plugins(DialogPlugin)
+        app.add_plugins(crate::theme::TemperaThemePlugin)
+            .add_plugins(DialogStylePlugin)
             .init_resource::<Dismissed>()
             .add_observer(|on: On<DialogDismissed>, mut d: ResMut<Dismissed>| d.0.push(on.dialog))
             .insert_resource(ColorPalette::dark());
@@ -561,14 +561,14 @@ mod tests {
     /// propagation it wrote one message per ancestor hop.
     #[test]
     fn close_button_click_dismisses_exactly_once() {
-        use super::super::{DialogDismissed, DialogPlugin};
+        use super::super::{DialogDismissed, DialogStylePlugin};
         use bevy::picking::backend::HitData;
         use bevy::picking::pointer::{Location, PointerId};
         use bevy::window::WindowRef;
 
         let mut app = crate::test_support::host_app();
-        app.add_plugins(crate::theme::ThemePlugin)
-            .add_plugins(DialogPlugin)
+        app.add_plugins(crate::theme::TemperaThemePlugin)
+            .add_plugins(DialogStylePlugin)
             .init_resource::<Dismissed>()
             .add_observer(|on: On<DialogDismissed>, mut d: ResMut<Dismissed>| d.0.push(on.dialog))
             .insert_resource(ColorPalette::dark());

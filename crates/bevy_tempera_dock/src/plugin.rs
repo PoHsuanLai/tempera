@@ -2,7 +2,7 @@
 
 use bevy::prelude::*;
 
-use crate::build::{DockBuildSet, DockChipSet, build_dock};
+use crate::build::{DockBuildSystems, DockChipSystems, build_dock};
 use crate::page::apply_active_page;
 use crate::registry::PaneRegistry;
 use crate::resize::DividerThickness;
@@ -95,10 +95,10 @@ impl Plugin for TemperaDockPlugin {
             crate::boundary::declare_pane_boundaries.after(bevy::ui::UiSystems::Layout),
         );
 
-        app.add_systems(Update, build_dock.in_set(DockBuildSet))
+        app.add_systems(Update, build_dock.in_set(DockBuildSystems))
             .add_systems(
                 Update,
-                (apply_visibility, apply_active_page).after(DockBuildSet),
+                (apply_visibility, apply_active_page).after(DockBuildSystems),
             )
             // After visibility, which decides which dividers still take space.
             .add_systems(
@@ -111,7 +111,7 @@ impl Plugin for TemperaDockPlugin {
             // the stale live tree; see `sync`.
             .add_systems(
                 Update,
-                crate::sync::sync_layout_from_live.after(DockBuildSet),
+                crate::sync::sync_layout_from_live.after(DockBuildSystems),
             )
             // Sections after the build, so a stack declared in the same frame
             // as its pane finds that pane's children already parented.
@@ -122,7 +122,7 @@ impl Plugin for TemperaDockPlugin {
                 Update,
                 crate::section::reconcile_sections
                     .run_if(crate::section::sections_need_reconcile)
-                    .after(DockBuildSet),
+                    .after(DockBuildSystems),
             )
             // Chips after the build, so a strip spawned into a pane on the
             // same frame finds that pane's children already parented; and
@@ -136,8 +136,8 @@ impl Plugin for TemperaDockPlugin {
                         .run_if(crate::page_strip::chip_selection_stale),
                 )
                     .chain()
-                    .in_set(DockChipSet)
-                    .after(DockBuildSet),
+                    .in_set(DockChipSystems)
+                    .after(DockBuildSystems),
             );
     }
 }

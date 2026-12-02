@@ -12,7 +12,7 @@ use bevy::input::keyboard::{Key, KeyCode, KeyboardInput};
 use bevy::input_focus::{FocusCause, InputFocus};
 use bevy::prelude::*;
 use bevy_tempera::command::{
-    CommandInput, CommandItemSpec, CommandPlugin, CommandSection, CommandStyle, spawn_command,
+    CommandInput, CommandItemSpec, CommandSection, CommandStyle, CommandStylePlugin, spawn_command,
 };
 use bevy_tempera_input::{
     AppCommandExt, Command, CommandLabel, Keybind, TemperaInputPlugin, cmd, cmd_chord, key,
@@ -36,9 +36,9 @@ impl Command for Chorded {
 fn app_with_palette() -> (App, Entity) {
     let mut app = host_app();
     app.add_plugins((
-        bevy_tempera::theme::ThemePlugin,
-        bevy_tempera::kbd::KbdPlugin,
-        CommandPlugin,
+        bevy_tempera::theme::TemperaThemePlugin,
+        bevy_tempera::kbd::KbdStylePlugin,
+        CommandStylePlugin,
         TemperaInputPlugin,
     ))
     .init_resource::<Fired>();

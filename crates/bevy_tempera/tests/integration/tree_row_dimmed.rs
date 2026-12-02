@@ -22,7 +22,7 @@
 use bevy::ecs::system::SystemState;
 use bevy::prelude::*;
 use bevy_resvg::prelude::{SvgAsset, SvgColor, UiSvg};
-use bevy_tempera::theme::{ColorPalette, ThemePlugin};
+use bevy_tempera::theme::{ColorPalette, TemperaThemePlugin};
 use bevy_tempera::tree_row::{
     TreeRowLabel, TreeRowSpec, TreeRowStyle, TreeRowSuffix, spawn_tree_row,
 };
@@ -34,8 +34,8 @@ fn app(palette: ColorPalette) -> App {
         .add_plugins(bevy::asset::AssetPlugin::default())
         .add_plugins(bevy::image::ImagePlugin::default())
         .add_plugins(bevy::text::TextPlugin)
-        .add_plugins(ThemePlugin)
-        // `TreeRowTokens` comes from `TreeRowPlugin`, which also brings picking
+        .add_plugins(TemperaThemePlugin)
+        // `TreeRowTokens` comes from `TreeRowStylePlugin`, which also brings picking
         // and the SVG loader. Inserted directly instead: these tests read
         // colours off a spawned row and never run a repaint system, so the rest
         // of that plugin would be setup for nothing.

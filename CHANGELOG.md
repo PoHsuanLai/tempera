@@ -22,7 +22,7 @@ git. Targets Bevy 0.20.
 | (new) | `bevy_tempera = { features = ["dock"] }` for dock colours |
 
 Type names (`TemperaPlugins`, `TemperaSystems`, `TemperaInputPlugin`, ...) are
-unchanged; only crate and package names moved.
+unchanged by the crate rename; the renames in Changed are separate.
 
 ### Added
 
@@ -41,7 +41,7 @@ unchanged; only crate and package names moved.
 - **Theme API.** `ThemeConfig` (`Base`, `Density`, `TextScale`) generates `Tokens`,
   `Spacing` and `Typography`; `Metrics` and `StyledNode` read them.
 - **Theme tokens as components.** `ThemeToken`, `ThemeBg`, `ThemeFg`,
-  `ThemeBorder`: a node declares which palette slot paints it and `ThemePlugin`
+  `ThemeBorder`: a node declares which palette slot paints it and `TemperaThemePlugin`
   repaints when `ColorPalette` changes. `contrast_ratio(a, b)` (WCAG 2.x).
 - **CSS-style transitions.** `Transition<T>` (fixed duration, cubic-bezier easing,
   retargeting), `TransitionPlugin<T>`, a `ReducedMotion` resource, and a `Motion`
@@ -65,7 +65,7 @@ unchanged; only crate and package names moved.
   observers from `bevy_tempera::self_update`, or handle `ValueChange` yourself.
   Do not register Bevy's `slider_self_update` next to a number field.
 - **Events are `EntityEvent`s.** `DialogDismissed`, `MenuItemActivated`,
-  `MenuClosed` and `SubmitText` are observed with `On<..>`, not read with
+  `MenuClosed` and `TextSubmitted` are observed with `On<..>`, not read with
   `MessageReader`. `MenuItemActivated` targets the activated row (`item`) and carries
   the menu `id` plus `origin`, an echo of `MenuItemSpec::origin`; `MenuClosed` carries
   the closed `root`.
@@ -113,6 +113,22 @@ unchanged; only crate and package names moved.
 - **Layout `apply` returns `Result`.** `DockLayout::apply` and `TreeState::apply` return
   `Result<(), ApplyError>` (one enum per crate) instead of logging; the dock now also
   refuses a future-`version` file, as the tree did.
+- **Naming.**
+  - Styled plugins are `XStylePlugin` (`CardStylePlugin`, `SelectStylePlugin`,
+    `TooltipStylePlugin`, `ToastStylePlugin`, `CommandStylePlugin`,
+    `NumberFieldStylePlugin`, `TabsStylePlugin`, `DialogStylePlugin`,
+    `ContextMenuStylePlugin`, `DropdownMenuStylePlugin`, `KbdStylePlugin`,
+    `ListRowStylePlugin`, `SettingRowStylePlugin`, `TreeRowStylePlugin`,
+    `SeparatorStylePlugin`, `ProgressStylePlugin`); `TemperaInputWidgetsPlugin` is
+    `TemperaInputStylePlugin`; `ThemePlugin` is `TemperaThemePlugin`.
+  - `DockBuildSet`, `DockChipSet`, `SettingsBuildSet` are `DockBuildSystems`,
+    `DockChipSystems`, `SettingsBuildSystems`.
+  - `SubmitText` is `TextSubmitted`; `dialog/messages.rs` is `events.rs`.
+  - Spawn variants: `_sized` for a size enum (`spawn_button_sized`,
+    `spawn_switch_sized`), `_with(.., Spec)` otherwise: `spawn_number_field_with`
+    (was `_configured`), `spawn_text_input_with(.., TextInputSpec)` (was `_variant` and
+    `_with_icon`), `spawn_command_with(.., CommandSpec)` (was `_with_icon`),
+    `spawn_kbd_with(.., KbdSpec, ..)` (was `spawn_kbd_in`).
 - Relative luminance uses `bevy_color`.
 - The unused `tracing` dependencies of the dock, settings and tree crates and the
   unused `serde` dependency of settings are dropped. The styled crate now packages

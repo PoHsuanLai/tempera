@@ -156,7 +156,7 @@ mod tests {
 
     fn metrics_world() -> App {
         let mut app = App::new();
-        app.add_plugins(crate::ThemePlugin);
+        app.add_plugins(crate::TemperaThemePlugin);
         app
     }
 
@@ -222,7 +222,7 @@ mod tests {
             base: Base::EIGHT,
             ..default()
         })
-        .add_plugins(crate::ThemePlugin);
+        .add_plugins(crate::TemperaThemePlugin);
         app.update();
 
         let (gap, height) = read(&mut app, |m| {

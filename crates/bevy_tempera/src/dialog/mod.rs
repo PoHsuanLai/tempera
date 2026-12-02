@@ -40,7 +40,7 @@
 use bevy::prelude::*;
 
 mod components;
-mod messages;
+mod events;
 mod spawn;
 mod systems;
 
@@ -48,15 +48,15 @@ pub use bevy::ui_widgets::{Dialog as BevyDialog, ModalDialog, ModalDialogBarrier
 pub use components::{
     Dialog, DialogBackdrop, DialogCard, DialogClose, DialogContent, DialogTitle, DialogTitleBar,
 };
-pub use messages::DialogDismissed;
+pub use events::DialogDismissed;
 pub use spawn::{
     CARD_HEIGHT, CARD_PADDING, CARD_RADIUS, CARD_WIDTH, DEFAULT_DIALOG_Z, DialogConfig,
     DialogParts, DialogStyle, TITLE_BAR_HEIGHT, TITLE_BAR_PADDING_X, spawn_dialog,
 };
 
-pub struct DialogPlugin;
+pub struct DialogStylePlugin;
 
-impl Plugin for DialogPlugin {
+impl Plugin for DialogStylePlugin {
     fn build(&self, app: &mut App) {
         app.register_type::<components::Dialog>();
         app.register_type::<components::DialogBackdrop>();
@@ -65,7 +65,7 @@ impl Plugin for DialogPlugin {
         app.register_type::<components::DialogTitle>();
         app.register_type::<components::DialogClose>();
         app.register_type::<components::DialogContent>();
-        app.register_type::<messages::DialogDismissed>();
+        app.register_type::<events::DialogDismissed>();
         app.add_observer(systems::on_request_close)
             .add_systems(Update, systems::focus_dialog_on_show);
     }

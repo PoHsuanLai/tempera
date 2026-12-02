@@ -52,7 +52,9 @@ pub mod registry;
 mod systems;
 pub mod tab;
 
-pub use build::{SettingsBuildSet, SettingsCloseIcon, SettingsStyle, SettingsTitle, ordered_tabs};
+pub use build::{
+    SettingsBuildSystems, SettingsCloseIcon, SettingsStyle, SettingsTitle, ordered_tabs,
+};
 pub use layout::SettingsLayout;
 pub use node::{
     SettingsBody, SettingsContentRow, SettingsDialog, SettingsOpen, SettingsSelfUpdate,

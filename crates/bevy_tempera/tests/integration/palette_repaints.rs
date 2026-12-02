@@ -21,7 +21,7 @@
 
 use bevy::ecs::system::SystemState;
 use bevy::prelude::*;
-use bevy_tempera::theme::{ColorPalette, ThemePlugin};
+use bevy_tempera::theme::{ColorPalette, TemperaThemePlugin};
 
 /// A headless app with the theme resources and a font, starting dark.
 fn app() -> App {
@@ -30,7 +30,7 @@ fn app() -> App {
         .add_plugins(bevy::asset::AssetPlugin::default())
         .add_plugins(bevy::image::ImagePlugin::default())
         .add_plugins(bevy::text::TextPlugin)
-        .add_plugins(ThemePlugin)
+        .add_plugins(TemperaThemePlugin)
         .insert_resource(ColorPalette::dark());
     app
 }
@@ -45,12 +45,12 @@ fn go_light(app: &mut App) {
 #[test]
 fn a_setting_rows_text_follows_the_theme() {
     use bevy_tempera::setting_row::{
-        SettingRowLabel, SettingRowPlugin, SettingRowSpec, SettingRowStyle, SettingSectionLabel,
-        spawn_section_header, spawn_setting_row,
+        SettingRowLabel, SettingRowSpec, SettingRowStyle, SettingRowStylePlugin,
+        SettingSectionLabel, spawn_section_header, spawn_setting_row,
     };
 
     let mut app = app();
-    app.add_plugins(SettingRowPlugin);
+    app.add_plugins(SettingRowStylePlugin);
 
     let world = app.world_mut();
     let mut state: SystemState<(Commands, SettingRowStyle)> = SystemState::new(world);
@@ -94,20 +94,20 @@ fn a_setting_rows_text_follows_the_theme() {
 #[test]
 fn a_selects_display_text_follows_the_theme() {
     use bevy_tempera::select::{
-        SelectDisplayText, SelectOption, SelectPlugin, SelectStyle, spawn_select,
+        SelectDisplayText, SelectOption, SelectStyle, SelectStylePlugin, spawn_select,
     };
 
     let mut app = app();
     // A select's behaviour plugin is built on Bevy's menu and popover, and the
-    // `ContextMenuPlugin` added below registers the messages the shared menu
+    // `ContextMenuStylePlugin` added below registers the messages the shared menu
     // systems read: an unregistered message fails system-param validation
     // rather than reading empty.
     app.add_plugins(bevy::input::InputPlugin)
         .add_plugins(bevy::picking::PickingPlugin)
         .add_plugins(bevy::picking::InteractionPlugin);
     super::support::bevy_prerequisites(&mut app);
-    app.add_plugins(bevy_tempera::context_menu::ContextMenuPlugin)
-        .add_plugins(SelectPlugin);
+    app.add_plugins(bevy_tempera::context_menu::ContextMenuStylePlugin)
+        .add_plugins(SelectStylePlugin);
 
     let world = app.world_mut();
     let mut state: SystemState<(Commands, SelectStyle)> = SystemState::new(world);
@@ -142,10 +142,10 @@ fn a_selects_display_text_follows_the_theme() {
 
 #[test]
 fn a_cards_surface_and_title_follow_the_theme() {
-    use bevy_tempera::card::{Card, CardPlugin, CardStyle, CardTitle, spawn_card};
+    use bevy_tempera::card::{Card, CardStyle, CardStylePlugin, CardTitle, spawn_card};
 
     let mut app = app();
-    app.add_plugins(CardPlugin);
+    app.add_plugins(CardStylePlugin);
 
     let world = app.world_mut();
     let mut state: SystemState<(Commands, CardStyle)> = SystemState::new(world);
@@ -178,10 +178,10 @@ fn a_cards_surface_and_title_follow_the_theme() {
 
 #[test]
 fn a_keycap_follows_the_theme() {
-    use bevy_tempera::kbd::{KbdCap, KbdCapText, KbdPlugin, KbdStyle, spawn_kbd};
+    use bevy_tempera::kbd::{KbdCap, KbdCapText, KbdStyle, KbdStylePlugin, spawn_kbd};
 
     let mut app = app();
-    app.add_plugins(KbdPlugin);
+    app.add_plugins(KbdStylePlugin);
 
     let world = app.world_mut();
     let mut state: SystemState<(Commands, KbdStyle)> = SystemState::new(world);
@@ -218,10 +218,12 @@ fn a_keycap_follows_the_theme() {
 
 #[test]
 fn a_separator_follows_the_theme() {
-    use bevy_tempera::separator::{Separator, SeparatorAxis, SeparatorPlugin, spawn_separator};
+    use bevy_tempera::separator::{
+        Separator, SeparatorAxis, SeparatorStylePlugin, spawn_separator,
+    };
 
     let mut app = app();
-    app.add_plugins(SeparatorPlugin);
+    app.add_plugins(SeparatorStylePlugin);
 
     let world = app.world_mut();
     let mut state: SystemState<Commands> = SystemState::new(world);
@@ -249,11 +251,11 @@ fn a_separator_follows_the_theme() {
 #[test]
 fn a_progress_bar_follows_the_theme() {
     use bevy_tempera::progress::{
-        Progress, ProgressFill, ProgressPlugin, ProgressStyle, spawn_progress,
+        Progress, ProgressFill, ProgressStyle, ProgressStylePlugin, spawn_progress,
     };
 
     let mut app = app();
-    app.add_plugins(ProgressPlugin);
+    app.add_plugins(ProgressStylePlugin);
 
     let world = app.world_mut();
     let mut state: SystemState<(Commands, ProgressStyle)> = SystemState::new(world);
@@ -299,7 +301,7 @@ fn a_tooltip_popup_does_not_outlive_a_hover() {
     use bevy_tempera::tooltip::TooltipPopup;
 
     let mut app = app();
-    app.add_plugins(bevy_tempera::tooltip::TooltipPlugin);
+    app.add_plugins(bevy_tempera::tooltip::TooltipStylePlugin);
     app.update();
 
     let popups = app
@@ -323,11 +325,11 @@ fn a_tooltip_popup_does_not_outlive_a_hover() {
 #[test]
 fn a_progress_bars_fill_still_tracks_its_value() {
     use bevy_tempera::progress::{
-        ProgressFill, ProgressPlugin, ProgressStyle, ProgressValue, spawn_progress,
+        ProgressFill, ProgressStyle, ProgressStylePlugin, ProgressValue, spawn_progress,
     };
 
     let mut app = app();
-    app.add_plugins(ProgressPlugin);
+    app.add_plugins(ProgressStylePlugin);
 
     let world = app.world_mut();
     let mut state: SystemState<(Commands, ProgressStyle)> = SystemState::new(world);
@@ -374,7 +376,7 @@ fn the_menu_tokens_follow_the_palette() {
         .add_plugins(bevy::picking::PickingPlugin)
         .add_plugins(bevy::picking::InteractionPlugin);
     super::support::bevy_prerequisites(&mut app);
-    app.add_plugins(bevy_tempera::context_menu::ContextMenuPlugin);
+    app.add_plugins(bevy_tempera::context_menu::ContextMenuStylePlugin);
     app.update();
 
     let dark_hover = app.world().resource::<MenuTokens>().item_hover_bg;
@@ -409,12 +411,12 @@ fn the_menu_tokens_follow_the_palette() {
 #[test]
 fn a_dialog_follows_the_theme_and_one_opened_later_starts_in_it() {
     use bevy_tempera::dialog::{
-        DialogConfig, DialogPlugin, DialogStyle, DialogTitle, DialogTitleBar, spawn_dialog,
+        DialogConfig, DialogStyle, DialogStylePlugin, DialogTitle, DialogTitleBar, spawn_dialog,
     };
 
     let mut app = app();
     app.init_resource::<bevy::input_focus::InputFocus>()
-        .add_plugins(DialogPlugin);
+        .add_plugins(DialogStylePlugin);
 
     let spawn = |app: &mut App| {
         let world = app.world_mut();

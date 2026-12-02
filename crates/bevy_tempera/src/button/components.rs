@@ -179,7 +179,7 @@ mod tests {
 
     fn metrics_app() -> App {
         let mut app = App::new();
-        app.add_plugins(crate::theme::ThemePlugin);
+        app.add_plugins(crate::theme::TemperaThemePlugin);
         app
     }
 
@@ -224,7 +224,7 @@ mod tests {
             ..default()
         };
         app.insert_resource(spacious)
-            .add_plugins(crate::theme::ThemePlugin);
+            .add_plugins(crate::theme::TemperaThemePlugin);
         app.update();
 
         assert_eq!(
@@ -270,7 +270,7 @@ mod tests {
             };
             let mut app = App::new();
             app.insert_resource(config)
-                .add_plugins(crate::theme::ThemePlugin);
+                .add_plugins(crate::theme::TemperaThemePlugin);
             app.update();
 
             let mut state: bevy::ecs::system::SystemState<(Commands, crate::button::ButtonStyle)> =

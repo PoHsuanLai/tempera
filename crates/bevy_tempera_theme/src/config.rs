@@ -209,7 +209,7 @@ impl Default for Motion {
 /// The full token set derived from a [`ThemeConfig`].
 ///
 /// Held as a resource so widgets can react to it. It is derived from
-/// [`ThemeConfig`] by a system in [`ThemePlugin`](crate::ThemePlugin), which
+/// [`ThemeConfig`] by a system in [`TemperaThemePlugin`](crate::TemperaThemePlugin), which
 /// rebuilds it, [`super::Spacing`] and [`super::Typography`] whenever the config
 /// changes; do not write it by hand. The buckets stay separately readable so a
 /// system still declares only the slice it uses.

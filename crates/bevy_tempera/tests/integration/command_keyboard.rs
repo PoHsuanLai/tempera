@@ -11,8 +11,8 @@ use bevy::input_focus::{FocusCause, FocusedInput, InputFocus};
 use bevy::prelude::*;
 use bevy::ui::Selected;
 use bevy_tempera::command::{
-    CommandActivated, CommandInput, CommandItem, CommandItemSpec, CommandPlugin, CommandSection,
-    CommandStyle, spawn_command,
+    CommandActivated, CommandInput, CommandItem, CommandItemSpec, CommandSection, CommandStyle,
+    CommandStylePlugin, spawn_command,
 };
 
 use super::support::host_app;
@@ -22,9 +22,9 @@ struct Activated(Vec<String>);
 
 fn palette_app() -> (App, Entity, Entity) {
     let mut app = host_app();
-    app.add_plugins(bevy_tempera::theme::ThemePlugin)
-        .add_plugins(bevy_tempera::kbd::KbdPlugin)
-        .add_plugins(CommandPlugin);
+    app.add_plugins(bevy_tempera::theme::TemperaThemePlugin)
+        .add_plugins(bevy_tempera::kbd::KbdStylePlugin)
+        .add_plugins(CommandStylePlugin);
     app.init_resource::<Activated>().add_observer(
         |on: On<CommandActivated>, mut log: ResMut<Activated>| log.0.push(on.id.clone()),
     );

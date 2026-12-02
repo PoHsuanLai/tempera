@@ -102,9 +102,9 @@ fn resize_progress_fill(
     }
 }
 
-pub struct ProgressPlugin;
+pub struct ProgressStylePlugin;
 
-impl Plugin for ProgressPlugin {
+impl Plugin for ProgressStylePlugin {
     fn build(&self, app: &mut App) {
         app.register_type::<Progress>();
         app.register_type::<ProgressValue>();

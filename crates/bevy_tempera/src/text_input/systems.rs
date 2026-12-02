@@ -8,10 +8,10 @@ use bevy::prelude::*;
 use bevy::text::EditableText;
 use bevy::ui::{InteractionDisabled, Pressed};
 
-use super::components::{SubmitText, TextInput, TextInputPlaceholder, TextInputVariant};
+use super::components::{TextInput, TextInputPlaceholder, TextInputVariant, TextSubmitted};
 use crate::theme::ColorPalette;
 
-/// Emit [`SubmitText`] when `Enter` is pressed inside a focused single-line
+/// Emit [`TextSubmitted`] when `Enter` is pressed inside a focused single-line
 /// [`TextInput`].
 pub(crate) fn submit_on_enter(
     on: On<FocusedInput<KeyboardInput>>,
@@ -30,7 +30,7 @@ pub(crate) fn submit_on_enter(
     if editable.allow_newlines || editable.is_composing() {
         return;
     }
-    commands.trigger(SubmitText {
+    commands.trigger(TextSubmitted {
         entity: on.focused_entity,
         text: editable.value().to_string(),
     });
@@ -129,13 +129,13 @@ fn with_alpha(c: Color, a: f32) -> Color {
 mod tests {
     use super::*;
     use crate::text_input::TextInputVariant;
-    use crate::theme::ThemePlugin;
+    use crate::theme::TemperaThemePlugin;
 
     /// Build an app running the real repaint system under its real run
     /// condition, so the gating is exercised too.
     fn app() -> App {
         let mut app = App::new();
-        app.add_plugins(ThemePlugin)
+        app.add_plugins(TemperaThemePlugin)
             .init_resource::<InputFocus>()
             .add_systems(
                 Update,

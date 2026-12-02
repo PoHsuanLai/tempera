@@ -74,7 +74,7 @@ pub use components::{
     CommandInput, CommandInputRow, CommandItem, CommandItemLabel, CommandItemSpec,
     CommandItemSpecExt, CommandList, CommandMatchSpan, CommandQuery, CommandSection, MatchRanges,
 };
-pub use spawn::{CommandStyle, spawn_command, spawn_command_with_icon};
+pub use spawn::{CommandSpec, CommandStyle, spawn_command, spawn_command_with};
 
 /// `MatchRanges` was removed from some item, so its label needs its plain text
 /// back (`Changed` cannot see a removal).
@@ -87,9 +87,9 @@ fn selected_removed(mut removed: RemovedComponents<Selected>) -> bool {
     removed.read().count() > 0
 }
 
-pub struct CommandPlugin;
+pub struct CommandStylePlugin;
 
-impl Plugin for CommandPlugin {
+impl Plugin for CommandStylePlugin {
     fn build(&self, app: &mut App) {
         app.register_type::<components::CommandInputRow>();
         app.register_type::<components::CommandGroupHeading>();

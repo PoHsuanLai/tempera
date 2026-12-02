@@ -47,11 +47,11 @@ pub use bevy_tempera_widgets::number_field::{
     is_partial_number, number_char, number_field_self_update,
 };
 pub use components::NumberFieldConfig;
-pub use spawn::{NumberFieldStyle, spawn_number_field, spawn_number_field_configured};
+pub use spawn::{NumberFieldStyle, spawn_number_field, spawn_number_field_with};
 
-pub struct NumberFieldPlugin;
+pub struct NumberFieldStylePlugin;
 
-impl Plugin for NumberFieldPlugin {
+impl Plugin for NumberFieldStylePlugin {
     fn build(&self, app: &mut App) {
         if !app.is_plugin_added::<bevy_tempera_widgets::TemperaWidgetsPlugin>() {
             app.add_plugins(bevy_tempera_widgets::TemperaWidgetsPlugin);

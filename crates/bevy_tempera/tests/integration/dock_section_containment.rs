@@ -30,7 +30,7 @@ use bevy::ui::{
     ui_layout_system,
 };
 use bevy_tempera::dock::TemperaDockStylePlugin;
-use bevy_tempera::theme::ThemePlugin;
+use bevy_tempera::theme::TemperaThemePlugin;
 use bevy_tempera_dock::section::{Row, SectionCell, SectionRow, add_row};
 
 /// An app that runs a real layout pass, with no renderer.
@@ -46,7 +46,7 @@ fn layout_app() -> App {
     app.add_plugins(HierarchyPropagatePlugin::<ComputedUiRenderTargetInfo>::new(
         PostUpdate,
     ));
-    app.add_plugins(ThemePlugin);
+    app.add_plugins(TemperaThemePlugin);
     // Resolves row height and the label column from the theme, as an app would.
     app.add_plugins(TemperaDockStylePlugin);
     app.init_resource::<UiScale>();

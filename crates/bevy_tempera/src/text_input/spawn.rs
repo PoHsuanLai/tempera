@@ -105,34 +105,30 @@ pub fn spawn_text_input(
     )
 }
 
-/// Spawn a styled input with an explicit [`TextInputVariant`].
-///
-/// The two variant-less constructors are [`TextInputVariant::Outline`], which
-/// is what tempera has always drawn.
-pub fn spawn_text_input_variant(
-    commands: &mut Commands,
-    style: &TextInputStyle,
-    initial: impl Into<String>,
-    placeholder: impl Into<String>,
-    variant: TextInputVariant,
-) -> TextInputHandle {
-    spawn_text_input_inner(commands, style, initial, placeholder, None, variant)
+/// What [`spawn_text_input_with`] varies: the look and an optional leading icon.
+#[derive(Clone, Debug, Default)]
+pub struct TextInputSpec {
+    /// Outline or filled; [`TextInputVariant::Outline`] is the default.
+    pub variant: TextInputVariant,
+    /// A leading icon drawn inside the surround.
+    pub icon: Option<Handle<SvgAsset>>,
 }
 
-pub fn spawn_text_input_with_icon(
+/// Spawn a styled input with a [`TextInputSpec`].
+pub fn spawn_text_input_with(
     commands: &mut Commands,
     style: &TextInputStyle,
     initial: impl Into<String>,
     placeholder: impl Into<String>,
-    icon: Handle<SvgAsset>,
+    spec: TextInputSpec,
 ) -> TextInputHandle {
     spawn_text_input_inner(
         commands,
         style,
         initial,
         placeholder,
-        Some(icon),
-        TextInputVariant::default(),
+        spec.icon,
+        spec.variant,
     )
 }
 

@@ -36,9 +36,9 @@ pub use bevy::ui_widgets::{SelectedTab, Tab, TabActivation, TabList};
 pub use components::{TabIndicator, Tabs};
 pub use spawn::{TabsStyle, spawn_tabs};
 
-pub struct TabsPlugin;
+pub struct TabsStylePlugin;
 
-impl Plugin for TabsPlugin {
+impl Plugin for TabsStylePlugin {
     fn build(&self, app: &mut App) {
         app.register_type::<components::Tabs>();
         app.register_type::<components::TabIndicator>();
@@ -60,7 +60,7 @@ impl Plugin for TabsPlugin {
 #[cfg(test)]
 mod styled_animation_tests {
     use super::*;
-    use crate::theme::{StyledNode, ThemePlugin};
+    use crate::theme::{StyledNode, TemperaThemePlugin};
 
     /// A `StyledNode` on an animating widget must not fight its animation.
     ///
@@ -79,7 +79,7 @@ mod styled_animation_tests {
         // animation too would mask the answer — the indicator eases toward
         // its target every frame, so any assertion on `left` would move for
         // reasons that have nothing to do with the theme.
-        app.add_plugins(ThemePlugin);
+        app.add_plugins(TemperaThemePlugin);
 
         // An indicator mid-animation, positioned by `move_indicator`.
         let strip = app

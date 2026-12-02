@@ -10,11 +10,11 @@
 //! ThemeConfig { base, density, text } -> Result<Tokens, Incoherent>
 //! ```
 //!
-//! [`ThemePlugin`] installs dark-mode defaults (shadcn zinc); override any
+//! [`TemperaThemePlugin`] installs dark-mode defaults (shadcn zinc); override any
 //! sub-resource to restyle every widget:
 //!
 //! ```ignore
-//! app.add_plugins(ThemePlugin)
+//! app.add_plugins(TemperaThemePlugin)
 //!    .insert_resource(ColorPalette::light());
 //! ```
 //!
@@ -59,9 +59,9 @@ pub use token::{ThemeBg, ThemeBorder, ThemeFg, ThemeToken, repaint_theme_tokens}
 /// `config.build()`. To restyle, change the config; a hand-edited `Spacing` is
 /// overwritten by the next config change. [`ColorPalette`] and [`FontHandle`]
 /// are independent: pre-insert them and `init_resource` leaves them alone.
-pub struct ThemePlugin;
+pub struct TemperaThemePlugin;
 
-impl Plugin for ThemePlugin {
+impl Plugin for TemperaThemePlugin {
     fn build(&self, app: &mut App) {
         app.register_type::<config::ThemeConfig>();
         app.register_type::<config::Sizing>();
@@ -114,7 +114,7 @@ impl Plugin for ThemePlugin {
 /// Rebuilds [`Tokens`], [`Spacing`] and [`Typography`] from [`ThemeConfig`].
 ///
 /// Runs when the config changes, which includes its first frame, so a host
-/// that inserted a non-default config before or after [`ThemePlugin`] gets
+/// that inserted a non-default config before or after [`TemperaThemePlugin`] gets
 /// matching tokens. Each resource is compared before it is written, so an
 /// unchanged result leaves its change tick alone. A config that is
 /// [`Incoherent`] logs a warning and keeps the previous tokens.
@@ -680,7 +680,7 @@ mod tests {
     #[test]
     fn the_theme_plugin_installs_a_coherent_config() {
         let mut app = App::new();
-        app.add_plugins(ThemePlugin);
+        app.add_plugins(TemperaThemePlugin);
         let tokens = *app.world().resource::<Tokens>();
         let config = *app.world().resource::<ThemeConfig>();
         assert_eq!(tokens.config, config);
@@ -701,7 +701,7 @@ mod tests {
             density: Density::Compact,
             text: TextScale::Small,
         };
-        app.insert_resource(dense).add_plugins(ThemePlugin);
+        app.insert_resource(dense).add_plugins(TemperaThemePlugin);
         assert_eq!(*app.world().resource::<ThemeConfig>(), dense);
     }
 
@@ -729,7 +729,7 @@ mod tests {
     #[test]
     fn a_config_inserted_before_the_plugin_drives_the_tokens() {
         let mut app = App::new();
-        app.insert_resource(dense()).add_plugins(ThemePlugin);
+        app.insert_resource(dense()).add_plugins(TemperaThemePlugin);
         app.update();
         assert_in_step(&app, dense());
         assert_ne!(*app.world().resource::<Spacing>(), Spacing::default());
@@ -738,7 +738,7 @@ mod tests {
     #[test]
     fn a_config_inserted_after_the_plugin_drives_the_tokens() {
         let mut app = App::new();
-        app.add_plugins(ThemePlugin);
+        app.add_plugins(TemperaThemePlugin);
         app.update();
         app.insert_resource(dense());
         app.update();
@@ -748,7 +748,7 @@ mod tests {
     #[test]
     fn a_runtime_change_rebuilds_the_tokens() {
         let mut app = App::new();
-        app.add_plugins(ThemePlugin);
+        app.add_plugins(TemperaThemePlugin);
         app.update();
         assert_in_step(&app, ThemeConfig::default());
 
@@ -764,7 +764,7 @@ mod tests {
     #[test]
     fn an_incoherent_config_keeps_the_previous_tokens() {
         let mut app = App::new();
-        app.add_plugins(ThemePlugin);
+        app.add_plugins(TemperaThemePlugin);
         app.update();
         // A 2px base is too small for any control to hold its text.
         let bad = ThemeConfig {
@@ -794,14 +794,17 @@ mod tests {
         }
 
         let mut app = App::new();
-        app.insert_resource(dense()).add_plugins(ThemePlugin);
+        app.insert_resource(dense()).add_plugins(TemperaThemePlugin);
         app.init_resource::<Seen>().add_systems(Last, watch);
         app.update();
         app.update();
         app.world_mut().resource_mut::<Seen>().0 = false;
 
         app.update();
-        assert!(!app.world().resource::<Seen>().0, "an idle frame wrote a token");
+        assert!(
+            !app.world().resource::<Seen>().0,
+            "an idle frame wrote a token"
+        );
 
         // Re-writing the same config reruns the system but must not write.
         let same = *app.world().resource::<ThemeConfig>();

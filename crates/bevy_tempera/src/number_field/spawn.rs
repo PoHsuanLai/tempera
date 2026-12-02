@@ -105,7 +105,7 @@ pub fn spawn_number_field(
 ///
 /// Steppers are plain entities (not `TemperaButton`) so the button
 /// repaint system doesn't override the configured background.
-pub fn spawn_number_field_configured(
+pub fn spawn_number_field_with(
     commands: &mut Commands,
     style: &NumberFieldStyle,
     initial: f32,
