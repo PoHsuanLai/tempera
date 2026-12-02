@@ -185,6 +185,31 @@ fn the_oldest_past_the_cap_is_dismissed_and_not_despawned() {
 }
 
 #[test]
+fn an_expired_lingering_toast_does_not_count_toward_the_cap() {
+    let mut app = app();
+    app.world_mut().resource_mut::<ToastStack>().max = 2;
+    let a = spawn_timed(&mut app, 60);
+    advance(&mut app, 1.0);
+    let b = spawn_timed(&mut app, 1);
+    advance(&mut app, 0.1);
+    advance(&mut app, 2.0);
+    assert!(
+        app.world().get::<ToastEnded>(b).is_some(),
+        "b expired and lingers (no self-update here)"
+    );
+    let c = spawn_timed(&mut app, 60);
+    advance(&mut app, 1.0);
+
+    assert!(
+        app.world().resource::<Dismissed>().0.is_empty(),
+        "a live toast was evicted to make room counted against an ended one: {:?}",
+        app.world().resource::<Dismissed>().0
+    );
+    assert!(app.world().get::<ToastEnded>(a).is_none());
+    assert!(alive(&app, c));
+}
+
+#[test]
 fn self_update_despawns_the_evicted_toast() {
     let mut app = with_self_update();
     app.world_mut().resource_mut::<ToastStack>().max = 2;

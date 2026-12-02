@@ -393,15 +393,17 @@ fn order_and_evict(
         .collect();
     entries.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
 
-    let excess = entries.len().saturating_sub(stack.max);
-    for (entity, _, ended) in entries.iter().take(excess) {
-        if !ended {
-            commands.entity(*entity).insert(ToastEnded);
-            commands.trigger(ToastDismissed {
-                entity: *entity,
-                reason: ToastDismissReason::Evicted,
-            });
-        }
+    // Only live toasts count toward `max` and only they can be evicted: an
+    // ended toast is just lingering for its exit animation, and counting it
+    // would push a live, older toast out for no visible reason.
+    let live = entries.iter().filter(|e| !e.2).count();
+    let excess = live.saturating_sub(stack.max);
+    for (entity, _, _) in entries.iter().filter(|e| !e.2).take(excess) {
+        commands.entity(*entity).insert(ToastEnded);
+        commands.trigger(ToastDismissed {
+            entity: *entity,
+            reason: ToastDismissReason::Evicted,
+        });
     }
 
     let order: Vec<Entity> = entries.into_iter().map(|(e, _, _)| e).collect();
