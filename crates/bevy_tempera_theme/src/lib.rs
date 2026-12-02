@@ -545,6 +545,9 @@ impl Default for Typography {
 /// Deliberately reads only [`ColorPalette`] — the geometry tokens are
 /// consumed at spawn and are not repaint inputs. Adding them here would
 /// make every hover repaint depend on resources it never reads.
+///
+/// Public because the styled and settings crates gate their repaints on it,
+/// and a host's own repaint system can do the same.
 pub fn palette_changed(palette: Res<ColorPalette>) -> bool {
     palette.is_changed()
 }

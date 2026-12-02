@@ -25,6 +25,18 @@
 //!     .run();
 //! ```
 //!
+//! ## Features
+//!
+//! - `dock`: dock chrome in [`dock`], and the dock itself as `dock_core`
+//!   (`bevy_tempera_dock`).
+//! - `input`: command-backed shortcuts and menu registries in [`input`], and the
+//!   command/chord crate as `input_core` (`bevy_tempera_input`).
+//!
+//! With a feature on, depend on `bevy_tempera` alone: the unstyled crate is
+//! re-exported next to the styled module that dresses it, so
+//! `bevy_tempera::dock_core::TemperaDockPlugin` and
+//! `bevy_tempera::input_core::chord::key` need no second dependency line.
+//!
 //! ## Widgets propose, the app decides
 //!
 //! A widget reports what the user did (`ValueChange<T>`) and does not apply
@@ -55,6 +67,24 @@ pub use bevy_tempera_theme as theme;
 /// Opt-in arrow-key directional navigation, from `bevy_tempera_widgets`. Not added
 /// by [`TemperaPlugins`]: key bindings are the host's. See the module docs.
 pub use bevy_tempera_widgets::directional;
+
+/// The unstyled dock (layout tree, resize, persistence), re-exported from
+/// `bevy_tempera_dock` under the `dock` feature so `bevy_tempera` is the only
+/// dependency a host needs. The styled chrome for it is the [`dock`] module.
+///
+/// A sibling of `dock` rather than nested in it: `dock` is the styled layer
+/// (as `bevy_feathers` is to `bevy_ui_widgets`), and the `_core` suffix keeps
+/// the two from sharing a path.
+#[cfg(feature = "dock")]
+#[cfg_attr(docsrs, doc(cfg(feature = "dock")))]
+pub use bevy_tempera_dock as dock_core;
+
+/// Keybinds and commands (chords, `When`, rebinding), re-exported from
+/// `bevy_tempera_input` under the `input` feature. The styled integration
+/// (command-backed tooltips and menu registries) is the [`input`] module.
+#[cfg(feature = "input")]
+#[cfg_attr(docsrs, doc(cfg(feature = "input")))]
+pub use bevy_tempera_input as input_core;
 
 pub mod menu_tokens;
 
@@ -373,7 +403,7 @@ pub enum TemperaSystems {
 /// Run condition for a widget's repaint system: true when [`ColorPalette`]
 /// changed, any `W` was just spawned, any entity's [`Hovered`](bevy::picking::hover::Hovered)
 /// state changed, or [`Pressed`](bevy::ui::Pressed) was added or removed.
-pub fn repaint_needed<W: Component>(
+pub(crate) fn repaint_needed<W: Component>(
     palette: Res<theme::ColorPalette>,
     touched: Query<
         (),
@@ -396,7 +426,7 @@ pub fn repaint_needed<W: Component>(
 /// [`repaint_needed`] for a widget with extra per-entity change triggers `F`
 /// (e.g., `Changed<Checked>`, `Changed<InteractionDisabled>`). Also triggers
 /// when [`InteractionDisabled`](bevy::ui::InteractionDisabled) is removed.
-pub fn repaint_needed_on<W: Component, F: bevy::ecs::query::QueryFilter + 'static>(
+pub(crate) fn repaint_needed_on<W: Component, F: bevy::ecs::query::QueryFilter + 'static>(
     palette: Res<theme::ColorPalette>,
     touched: Query<
         (),
@@ -424,7 +454,7 @@ pub fn repaint_needed_on<W: Component, F: bevy::ecs::query::QueryFilter + 'stati
 ///
 /// `Changed<Checked>` cannot see a removal, so a checkbox or switch unchecked
 /// from code needs this alongside it.
-pub fn checked_removed_on<W: Component>(
+pub(crate) fn checked_removed_on<W: Component>(
     mut removed: RemovedComponents<bevy::ui::Checked>,
     widgets: Query<(), With<W>>,
 ) -> bool {

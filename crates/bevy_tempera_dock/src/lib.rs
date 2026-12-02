@@ -74,7 +74,7 @@ pub use page_strip::{PageChip, PageStrip, PageStripLayout, PageStrips};
 pub use persist::ApplyError;
 pub use plugin::TemperaDockPlugin;
 pub use registry::{PaneRegistry, pane_exists};
-pub use resize::{DividerThickness, redistribute_flex};
+pub use resize::DividerThickness;
 pub use section::{
     Row, RowHeight, Section, SectionBody, SectionCell, SectionFrame, SectionId, SectionLabel,
     SectionOrder, SectionRow, SectionRowLabel, SectionStack, add_row,

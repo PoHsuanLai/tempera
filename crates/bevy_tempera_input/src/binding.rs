@@ -82,7 +82,7 @@ pub fn resolve(
 ///
 /// Runs once at startup, after commands are registered. Rebinding at runtime
 /// goes through [`rebind`] instead.
-pub fn apply_saved_bindings(
+pub(crate) fn apply_saved_bindings(
     saved: Res<SavedKeybinds>,
     mut commands: Query<(&CommandId, Option<&BindScope>, &mut Keybind)>,
 ) {
@@ -101,7 +101,7 @@ pub fn apply_saved_bindings(
 ///
 /// Separate from [`apply_saved_bindings`] because removing a component needs
 /// deferred `Commands` while rewriting one needs `&mut` access.
-pub fn strip_unbound_keybinds(
+pub(crate) fn strip_unbound_keybinds(
     saved: Res<SavedKeybinds>,
     commands: Query<(Entity, &CommandId, Option<&BindScope>), With<Keybind>>,
     mut cmd: Commands,

@@ -17,7 +17,7 @@
 //!   two commands can share a chord and disambiguate on application state rather
 //!   than on focus.
 //! - While a text field has focus, its own input does not dispatch; see
-//!   [`dispatch_commands`], `DispatchWhileTyping` and `FiresWhileTyping`.
+//!   `dispatch_commands`, `DispatchWhileTyping` and `FiresWhileTyping`.
 
 #![forbid(unsafe_code)]
 
@@ -30,23 +30,18 @@ pub mod dispatch;
 pub mod persist;
 pub mod plugin;
 
-pub use chord::{
-    Chord, SerializedChord, alt, cmd_shift, key, keycode_to_name, multi, name_to_keycode, shift,
-};
-// `chord::cmd` (the chord constructor) and `command::cmd` (the bundle helper)
-// would collide at the root, and the bundle helper is the one call sites reach
-// for constantly. Chords stay reachable as `chord::cmd(..)`.
+// The chord constructors (`chord::key`, `chord::cmd`, ...) are not re-exported:
+// `key` and `cmd` are too generic for a crate root, and `chord::cmd` would
+// collide with `command::cmd` (the bundle helper call sites reach for constantly).
 pub use binding::{Binding, RebindError, rebind, reset_binding, resolve};
 pub use capture::{ChordCapture, ChordCaptured, capture_chord};
-pub use chord::cmd as cmd_chord;
+pub use chord::{Chord, SerializedChord, keycode_to_name, name_to_keycode};
 pub use command::{
     AppCommandExt, BindScope, Command, CommandId, CommandLabel, CommandMarker, CommandRegistry,
     HeldPayload, Keybind, OnPress, OnRelease, cmd, dyn_cmd, fire, fire_by_id, on_press,
     on_press_held, on_release,
 };
 pub use condition::{Priority, When};
-pub use dispatch::{
-    DispatchWhileTyping, FiresWhileTyping, HeldClaims, dispatch_commands, drain_held_claims,
-};
+pub use dispatch::{DispatchWhileTyping, FiresWhileTyping};
 pub use persist::{SavedKeybinds, ScopeOverrides};
 pub use plugin::TemperaInputPlugin;

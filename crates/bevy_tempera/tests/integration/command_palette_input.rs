@@ -14,9 +14,9 @@ use bevy::prelude::*;
 use bevy_tempera::command::{
     CommandInput, CommandItemSpec, CommandSection, CommandStyle, CommandStylePlugin, spawn_command,
 };
+use bevy_tempera_input::chord::{cmd as cmd_chord, key};
 use bevy_tempera_input::{
-    AppCommandExt, Command, CommandLabel, Keybind, TemperaInputPlugin, cmd, cmd_chord, key,
-    on_press,
+    AppCommandExt, Command, CommandLabel, Keybind, TemperaInputPlugin, cmd, on_press,
 };
 
 use super::support::host_app;

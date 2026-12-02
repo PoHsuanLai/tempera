@@ -129,6 +129,14 @@ unchanged by the crate rename; the renames in Changed are separate.
     (was `_configured`), `spawn_text_input_with(.., TextInputSpec)` (was `_variant` and
     `_with_icon`), `spawn_command_with(.., CommandSpec)` (was `_with_icon`),
     `spawn_kbd_with(.., KbdSpec, ..)` (was `spawn_kbd_in`).
+- **Public surface.** `bevy_tempera`'s `repaint_needed`, `repaint_needed_on` and
+  `checked_removed_on`, the input crate's `dispatch_commands`, `drain_held_claims`,
+  `HeldClaims`, `apply_saved_bindings`, `strip_unbound_keybinds`,
+  `dispatch_has_work`, and the dock's `redistribute_flex` are crate-private;
+  `apply_active_page` is `#[doc(hidden)]`. The chord constructors are
+  `bevy_tempera_input::chord::{key, shift, alt, multi, cmd, cmd_shift}`; the crate root
+  no longer re-exports them (`cmd_chord` is gone). The `dock` and `input` features
+  re-export their crates as `bevy_tempera::dock_core` and `bevy_tempera::input_core`.
 - Relative luminance uses `bevy_color`.
 - The unused `tracing` dependencies of the dock, settings and tree crates and the
   unused `serde` dependency of settings are dropped. The styled crate now packages

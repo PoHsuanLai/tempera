@@ -125,7 +125,7 @@ impl ChordKeys {
 /// One entry per chord: `chord -> (the command that claimed it, its payload)`.
 #[derive(Resource, Default, Reflect)]
 #[reflect(from_reflect = false)]
-pub struct HeldClaims {
+pub(crate) struct HeldClaims {
     #[reflect(ignore)]
     claims: Vec<(ChordKeys, Entity, HeldPayload)>,
 }
@@ -146,11 +146,12 @@ impl HeldClaims {
         std::mem::take(&mut self.claims)
     }
 
-    pub fn len(&self) -> usize {
+    #[cfg(test)]
+    fn len(&self) -> usize {
         self.claims.len()
     }
 
-    pub fn is_empty(&self) -> bool {
+    fn is_empty(&self) -> bool {
         self.claims.is_empty()
     }
 }
@@ -218,7 +219,7 @@ struct Candidate {
 /// [`DispatchWhileTyping`] resource, or per command with [`FiresWhileTyping`]
 /// (for example `Escape`). Releases are never suppressed: a claimed press
 /// always gets its release.
-pub fn dispatch_commands(world: &mut World) {
+pub(crate) fn dispatch_commands(world: &mut World) {
     settle_releases(world);
     run_presses(world);
 }
@@ -366,7 +367,7 @@ fn pick_winners(world: &mut World, candidates: Vec<Candidate>) -> Vec<Candidate>
 ///
 /// Runs when the window loses focus or the app exits, so a held command cannot
 /// be stranded by an alt-tab.
-pub fn drain_held_claims(world: &mut World) {
+pub(crate) fn drain_held_claims(world: &mut World) {
     let claims = world.resource_mut::<HeldClaims>().take_all();
     for (_, entity, payload) in claims {
         if let Some(release) = world.get::<OnRelease>(entity).map(|r| r.0.clone()) {
@@ -381,7 +382,7 @@ pub fn drain_held_claims(world: &mut World) {
 /// Dispatch is exclusive, so merely running it serializes the frame. It has
 /// work only when a key went down (a chord may have completed) or a held
 /// command is waiting for its release.
-pub fn dispatch_has_work(
+pub(crate) fn dispatch_has_work(
     keys: Option<Res<ButtonInput<KeyCode>>>,
     claims: Option<Res<HeldClaims>>,
 ) -> bool {

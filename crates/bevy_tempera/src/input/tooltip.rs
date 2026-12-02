@@ -37,7 +37,7 @@ pub fn resolve_command_shortcuts(
 mod tests {
     use super::*;
     use bevy_tempera_input::TemperaInputPlugin;
-    use bevy_tempera_input::key;
+    use bevy_tempera_input::chord::key;
     use bevy_tempera_input::{AppCommandExt, CommandLabel, dyn_cmd, on_press};
 
     fn app_with(chord: Option<bevy_tempera_input::Chord>) -> (App, Entity, Entity) {
