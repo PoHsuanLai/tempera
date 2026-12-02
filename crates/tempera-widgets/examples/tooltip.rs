@@ -4,11 +4,8 @@
 
 use std::path::PathBuf;
 
-use bevy::input::keyboard::KeyCode;
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, save_to_disk};
-use leafwing_input_manager::user_input::keyboard::ModifierKey;
-use tempera::kbd::KbdChord;
 use tempera::prelude::*;
 
 fn parse_screenshot_arg() -> Option<PathBuf> {
@@ -122,8 +119,7 @@ fn spawn_grid(
         ButtonVariant::Default,
     );
     commands.entity(save).insert(ChildOf(row)).insert(
-        Tooltip::new("Save Changes")
-            .shortcut(KbdChord::from(ModifierKey::Super).with(KeyCode::KeyS)),
+        Tooltip::new("Save Changes").shortcut(["⌘", "S"]),
     );
 
     let undo = spawn_button(
@@ -134,7 +130,7 @@ fn spawn_grid(
     );
     commands.entity(undo).insert(ChildOf(row)).insert(
         Tooltip::new("Undo")
-            .shortcut(KbdChord::from(ModifierKey::Super).with(KeyCode::KeyZ))
+            .shortcut(["⌘", "Z"])
             .position(TooltipPosition::Bottom)
             .delay(250),
     );
@@ -148,7 +144,7 @@ fn spawn_grid(
     commands.entity(danger).insert(ChildOf(row)).insert(
         Tooltip::new("Delete the selected track permanently")
             .max_width(260.0)
-            .shortcut(KbdChord::from(ModifierKey::Shift).with(KeyCode::Delete))
+            .shortcut(["⇧", "⌦"])
             .position(TooltipPosition::Top),
     );
 }

@@ -1,4 +1,5 @@
 use bevy::ecs::system::SystemParam;
+use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 use bevy::ui_widgets::Checkbox;
 
@@ -48,8 +49,8 @@ pub fn spawn_checkbox(commands: &mut Commands, style: &CheckboxStyle, checked: b
             style.palette.background
         }),
         BorderColor::all(style.palette.input),
-        Interaction::default(),
-        crate::cursor::HoverCursor::default(),
+        Hovered::default(),
+        crate::cursor::pointer(),
         Name::new("tempera::checkbox"),
     ));
 

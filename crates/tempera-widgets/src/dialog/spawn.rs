@@ -1,14 +1,17 @@
 use bevy::ecs::system::SystemParam;
-use bevy::picking::events::{Click, Pointer};
+use bevy::picking::events::PointerClick;
 use bevy::prelude::*;
-use bevy_resvg::prelude::{SvgColor, SvgFile, UiSvg};
+use bevy::ui_widgets::{ModalDialog, ModalDialogBarrier, RequestClose};
+use bevy_resvg::prelude::{SvgAsset, SvgColor, UiSvg};
 
 use super::components::{
     Dialog, DialogBackdrop, DialogCard, DialogClose, DialogContent, DialogTitle, DialogTitleBar,
 };
-use super::messages::DialogDismissed;
-use super::systems::Z_DIALOG;
 use crate::theme::{ColorPalette, ControlSize, FontHandle, Metrics, Step, Typography};
+
+/// Default `GlobalZIndex` for modal dialogs (above tooltips and menus,
+/// below toasts). Override per-dialog via [`DialogConfig::z_index`].
+pub const DEFAULT_DIALOG_Z: i32 = 2500;
 
 /// Default card width / height — sized for a settings-style modal.
 pub const CARD_WIDTH: f32 = 720.0;
@@ -55,11 +58,13 @@ pub struct DialogConfig {
     pub width: f32,
     pub height: f32,
     pub closable: bool,
-    pub close_icon: Option<Handle<SvgFile>>,
+    pub close_icon: Option<Handle<SvgAsset>>,
     /// Start visible (`Visibility::Inherited`) or hidden
     /// (`Visibility::Hidden`). Default: hidden — toggle to inherited
     /// when ready to show.
     pub start_visible: bool,
+    /// `GlobalZIndex` assigned to the dialog root.
+    pub z_index: i32,
 }
 
 impl Default for DialogConfig {
@@ -71,6 +76,7 @@ impl Default for DialogConfig {
             closable: false,
             close_icon: None,
             start_visible: false,
+            z_index: DEFAULT_DIALOG_Z,
         }
     }
 }
@@ -97,7 +103,7 @@ impl DialogConfig {
     /// Enable the close button, supplying the icon to render inside it.
     /// Calling this implies `closable = true`.
     #[must_use]
-    pub fn closable_with_icon(mut self, icon: Handle<SvgFile>) -> Self {
+    pub fn closable_with_icon(mut self, icon: Handle<SvgAsset>) -> Self {
         self.closable = true;
         self.close_icon = Some(icon);
         self
@@ -106,6 +112,12 @@ impl DialogConfig {
     #[must_use]
     pub fn start_visible(mut self, v: bool) -> Self {
         self.start_visible = v;
+        self
+    }
+
+    #[must_use]
+    pub fn z_index(mut self, z: i32) -> Self {
+        self.z_index = z;
         self
     }
 }
@@ -150,6 +162,7 @@ pub fn spawn_dialog(
     let root = commands
         .spawn((
             Dialog,
+            ModalDialogBarrier,
             Node {
                 position_type: PositionType::Absolute,
                 left: Val::Px(0.0),
@@ -161,7 +174,7 @@ pub fn spawn_dialog(
                 ..default()
             },
             visibility,
-            GlobalZIndex(Z_DIALOG),
+            GlobalZIndex(cfg.z_index),
             Name::new("tempera::dialog"),
         ))
         .id();
@@ -181,30 +194,21 @@ pub fn spawn_dialog(
             ChildOf(root),
             Name::new("tempera::dialog::backdrop"),
         ))
-        .observe(
-            move |on: On<Pointer<Click>>,
-                  mut writer: MessageWriter<DialogDismissed>,
-                  card_q: Query<&ChildOf, With<DialogCard>>,
-                  parent_q: Query<&ChildOf, With<DialogBackdrop>>| {
-                // Only fire when the click landed on the backdrop
-                // itself, not bubbled up from the card.
-                if let Ok(parent) = parent_q.get(on.entity) {
-                    let _ = card_q;
-                    writer.write(DialogDismissed { dialog: parent.0 });
-                }
-            },
-        )
         .id();
 
     let card = commands
         .spawn((
             DialogCard,
+            ModalDialog,
+            // Focusable, so focus can land on the card itself even when the
+            // dialog has no button or input; Escape bubbles up to the barrier.
+            bevy::input_focus::tab_navigation::TabIndex(0),
             Node {
                 position_type: PositionType::Relative,
                 width: Val::Px(cfg.width),
                 height: Val::Px(cfg.height),
                 flex_direction: FlexDirection::Column,
-                border_radius: BorderRadius::all(style.metrics.radius(Step::new(3)).into()),
+                border_radius: BorderRadius::all(Val::from(style.metrics.radius(Step::new(3)))),
                 border: UiRect::all(Val::Px(1.0)),
                 overflow: Overflow::clip(),
                 ..default()
@@ -254,7 +258,7 @@ pub fn spawn_dialog(
             let btn = commands
                 .spawn((
                     DialogClose,
-                    Button,
+                    bevy::ui_widgets::Button,
                     // Step 0 — 4 at the default base. *Not* the card's
                     // radius run through `concentric_inner`, which is what
                     // the design doc names as the example for that rule.
@@ -269,30 +273,17 @@ pub fn spawn_dialog(
                         height: Val::Px(22.0),
                         justify_content: JustifyContent::Center,
                         align_items: AlignItems::Center,
-                        border_radius: BorderRadius::all(style.metrics.radius(Step::BASE).into()),
+                        border_radius: BorderRadius::all(Val::from(
+                            style.metrics.radius(Step::BASE),
+                        )),
                         ..default()
                     },
                     BackgroundColor(Color::NONE),
                     ChildOf(title_bar),
                 ))
-                .observe(
-                    move |on: On<Pointer<Click>>,
-                          parent_q: Query<&ChildOf, With<DialogClose>>,
-                          title_parent_q: Query<&ChildOf>,
-                          mut writer: MessageWriter<DialogDismissed>| {
-                        // close button -> title bar -> card -> root
-                        let Ok(p1) = parent_q.get(on.entity) else {
-                            return;
-                        };
-                        let Ok(p2) = title_parent_q.get(p1.0) else {
-                            return;
-                        };
-                        let Ok(p3) = title_parent_q.get(p2.0) else {
-                            return;
-                        };
-                        writer.write(DialogDismissed { dialog: p3.0 });
-                    },
-                )
+                .observe(move |on: On<PointerClick>, mut commands: Commands| {
+                    commands.trigger(RequestClose { source: on.entity });
+                })
                 .id();
             commands.spawn((
                 UiSvg(icon),
@@ -511,5 +502,62 @@ mod tests {
             ColorPalette::light().card,
             "an untitled dialog did not repaint"
         );
+    }
+
+    /// Escape right after a dialog is shown (spawned hidden, then toggled)
+    /// reaches the modal barrier and fires `DialogDismissed`.
+    #[test]
+    fn escape_dismisses_a_dialog_opened_after_spawn() {
+        use super::super::{DialogDismissed, DialogPlugin};
+        use bevy::input::keyboard::{Key, KeyboardInput};
+        use bevy::input_focus::InputFocus;
+
+        let mut app = App::new();
+        app.add_plugins(MinimalPlugins)
+            .add_plugins(bevy::asset::AssetPlugin::default())
+            .add_plugins(bevy::image::ImagePlugin::default())
+            .add_plugins(bevy::input::InputPlugin)
+            .add_plugins(DialogPlugin)
+            .insert_resource(ColorPalette::dark());
+
+        let world = app.world_mut();
+        let mut state: SystemState<(Commands, DialogStyle)> = SystemState::new(world);
+        let parts = {
+            let (mut commands, style) = state.get(world).expect("theme resources present");
+            spawn_dialog(&mut commands, &style, DialogConfig::default())
+        };
+        state.apply(world);
+        app.update();
+        app.update();
+
+        app.world_mut()
+            .entity_mut(parts.root)
+            .insert(Visibility::Inherited);
+        app.update();
+
+        assert_eq!(
+            app.world().resource::<InputFocus>().get(),
+            Some(parts.card),
+            "showing a dialog must move focus into it"
+        );
+
+        let window = app.world_mut().spawn(bevy::window::PrimaryWindow).id();
+        app.world_mut().write_message(KeyboardInput {
+            key_code: KeyCode::Escape,
+            logical_key: Key::Escape,
+            state: bevy::input::ButtonState::Pressed,
+            text: None,
+            repeat: false,
+            window,
+        });
+        app.update();
+
+        let fired: Vec<_> = app
+            .world_mut()
+            .resource_mut::<Messages<DialogDismissed>>()
+            .drain()
+            .collect();
+        assert_eq!(fired.len(), 1, "Escape did not dismiss the dialog");
+        assert_eq!(fired[0].dialog, parts.root);
     }
 }

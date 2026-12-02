@@ -47,6 +47,8 @@
 //! chip. [`reconcile_chips`] diffs instead, in the same spirit as the dock's own
 //! rebuild: declare the pages, resolve the chips.
 
+use bevy::picking::events::PointerClick;
+use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 use bevy::ui::Checked;
 use bevy_resvg::prelude::{SvgColor, UiSvg};
@@ -300,7 +302,7 @@ fn spawn_chip(commands: &mut Commands, at: Placement, style: &PageStripStyle, pa
             },
             node,
             BackgroundColor(Color::NONE),
-            Interaction::default(),
+            Hovered::default(),
             Name::new(format!("tempera::page_chip::{name}")),
             ChildOf(at.strip),
         ))
@@ -353,7 +355,7 @@ fn spawn_chip(commands: &mut Commands, at: Placement, style: &PageStripStyle, pa
 /// The only mutation in this module. A chip stores no selection — it names a
 /// page and a pane, and [`ActivePage`] decides what that means.
 fn on_chip_click(
-    mut click: On<Pointer<Click>>,
+    mut click: On<PointerClick>,
     chips: Query<&PageChip>,
     mut panes: Query<&mut ActivePage>,
 ) {
@@ -385,7 +387,7 @@ pub(crate) fn repaint_chips(
     mut chips: Query<(
         Entity,
         &PageChip,
-        &Interaction,
+        &Hovered,
         Has<Checked>,
         &mut BackgroundColor,
     )>,
@@ -406,13 +408,13 @@ pub(crate) fn repaint_chips(
         let colors = ChipColors::resolve(style, &palette);
 
         for child in strip_children.iter() {
-            let Ok((entity, chip, interaction, checked, mut bg)) = chips.get_mut(child) else {
+            let Ok((entity, chip, hovered, checked, mut bg)) = chips.get_mut(child) else {
                 continue;
             };
             let selected = panes
                 .get(chip.pane)
                 .is_ok_and(|active| active.is(chip.page.as_str()));
-            let hovered = !matches!(interaction, Interaction::None);
+            let hovered = hovered.get();
 
             let want_bg = match (selected, hovered) {
                 (true, _) => colors.selected_bg,
@@ -733,7 +735,7 @@ mod tests {
             .map(|n| n.border_radius)
             .collect();
 
-        let zero = Val::Px(0.0);
+        let zero = CornerRadius::ZERO;
         assert_ne!(radii[0].top_left, zero, "first chip rounds its left");
         assert_eq!(radii[0].top_right, zero, "and squares its right");
         assert_eq!(radii[1].top_left, zero, "a middle chip is square");
@@ -750,8 +752,8 @@ mod tests {
         let kid = app.world().get::<Children>(strip).unwrap()[0];
         let radius = app.world().get::<Node>(kid).unwrap().border_radius;
 
-        assert_ne!(radius.top_left, Val::Px(0.0));
-        assert_ne!(radius.top_right, Val::Px(0.0));
+        assert_ne!(radius.top_left, CornerRadius::ZERO);
+        assert_ne!(radius.top_right, CornerRadius::ZERO);
     }
 
     #[test]
@@ -762,7 +764,7 @@ mod tests {
         let (app, _, strip) = app_on(Axis::Column, &[("a", 10), ("b", 20), ("c", 30)]);
         let kids: Vec<Entity> = app.world().get::<Children>(strip).unwrap().iter().collect();
         let radius_of = |e: Entity| app.world().get::<Node>(e).unwrap().border_radius;
-        let zero = Val::Px(0.0);
+        let zero = CornerRadius::ZERO;
 
         let first = radius_of(kids[0]);
         assert_ne!(first.top_left, zero, "the first chip rounds its top");
@@ -875,29 +877,29 @@ mod tests {
     ///
     /// Hand-built because `Pointer`'s `propagate` field is crate-private, so
     /// `Pointer::new` is the only way in from outside `bevy_picking`.
-    fn click_at(entity: Entity) -> Pointer<Click> {
+    fn click_at(entity: Entity) -> PointerClick {
         use bevy::camera::NormalizedRenderTarget;
         use bevy::picking::backend::HitData;
         use bevy::picking::pointer::{Location, PointerButton, PointerId};
 
-        Pointer::new(
-            PointerId::Mouse,
-            Location {
-                // The colour-target-less variant: this crate has no
-                // `bevy_render`, and a click needs no surface to land on.
-                target: NormalizedRenderTarget::None {
-                    width: 1,
-                    height: 1,
-                },
-                position: Vec2::ZERO,
-            },
-            Click {
-                button: PointerButton::Primary,
-                hit: HitData::new(entity, 0.0, None, None),
-                duration: core::time::Duration::from_millis(1),
-                count: 1,
-            },
+        PointerClick {
             entity,
-        )
+            pointer: Pointer::new(
+                PointerId::Mouse,
+                Location {
+                    // The colour-target-less variant: this crate has no
+                    // `bevy_render`, and a click needs no surface to land on.
+                    target: NormalizedRenderTarget::None {
+                        width: 1,
+                        height: 1,
+                    },
+                    position: Vec2::ZERO,
+                },
+            ),
+            button: PointerButton::Primary,
+            hit: HitData::new(entity, 0.0, None, None),
+            duration: core::time::Duration::from_millis(1),
+            count: 1,
+        }
     }
 }

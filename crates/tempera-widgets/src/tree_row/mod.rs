@@ -53,7 +53,7 @@ pub use spawn::{TreeRowSpec, TreeRowStyle, TreeRowTokens, spawn_tree_row};
 // `TreeRowPlugin` is defined below; named here so the module's exports read
 // as one list.
 
-use crate::cursor::CursorPlugin;
+use crate::cursor::CursorIconPlugin;
 use crate::theme::ThemePlugin;
 
 /// Hover painting and chevron art for [`TreeRow`]s.
@@ -64,8 +64,8 @@ impl Plugin for TreeRowPlugin {
         if !app.is_plugin_added::<ThemePlugin>() {
             app.add_plugins(ThemePlugin);
         }
-        if !app.is_plugin_added::<CursorPlugin>() {
-            app.add_plugins(CursorPlugin);
+        if !app.is_plugin_added::<CursorIconPlugin>() {
+            app.add_plugins(CursorIconPlugin);
         }
         // Owns the SVG asset loader and the `UiSvg` → `ImageNode` step that
         // makes an icon child visible at all.
@@ -75,7 +75,7 @@ impl Plugin for TreeRowPlugin {
         app.init_resource::<TreeRowTokens>().add_systems(
             Update,
             (
-                systems::repaint_rows.run_if(crate::theme::repaint_needed::<TreeRow>),
+                systems::repaint_rows.run_if(crate::repaint_needed::<TreeRow>),
                 systems::repaint_chevrons,
             ),
         );
@@ -86,7 +86,7 @@ impl Plugin for TreeRowPlugin {
 mod tests {
     use super::*;
     use crate::theme::{ColorPalette, FontHandle, Spacing, Typography};
-    use bevy_resvg::prelude::{SvgFile, UiSvg};
+    use bevy_resvg::prelude::{SvgAsset, UiSvg};
 
     /// A world with the theme resources a row reads, and nothing else —
     /// no rendering, so these run headless.
@@ -97,11 +97,11 @@ mod tests {
             .init_resource::<Spacing>()
             .init_resource::<FontHandle>()
             .init_resource::<TreeRowTokens>()
-            .init_resource::<Assets<SvgFile>>()
+            .init_resource::<Assets<SvgAsset>>()
             .add_systems(
                 Update,
                 (
-                    systems::repaint_rows.run_if(crate::theme::repaint_needed::<TreeRow>),
+                    systems::repaint_rows.run_if(crate::repaint_needed::<TreeRow>),
                     systems::repaint_chevrons,
                 ),
             );
@@ -196,7 +196,7 @@ mod tests {
     fn toggling_expanded_swaps_the_chevron_art() {
         let mut app = test_app();
         let (collapsed, expanded) = {
-            let images = app.world_mut().resource_mut::<Assets<SvgFile>>();
+            let images = app.world_mut().resource_mut::<Assets<SvgAsset>>();
             (images.reserve_handle(), images.reserve_handle())
         };
         {

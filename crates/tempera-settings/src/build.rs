@@ -1,8 +1,10 @@
 //! Building the dialog, and keeping the sidebar in step with the tabs.
 
 use bevy::ecs::system::SystemParam;
+use bevy::picking::events::PointerClick;
+use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
-use bevy_resvg::prelude::SvgFile;
+use bevy_resvg::prelude::SvgAsset;
 use tempera::dialog::{DialogConfig, DialogStyle, spawn_dialog};
 use tempera::theme::{ColorPalette, FontHandle, Typography};
 
@@ -35,7 +37,7 @@ pub struct SettingsStyle<'w> {
 /// the dialog is dismissed by Escape or the backdrop, which tempera handles
 /// either way.
 #[derive(Resource, Debug, Clone, Default)]
-pub struct SettingsCloseIcon(pub Option<Handle<SvgFile>>);
+pub struct SettingsCloseIcon(pub Option<Handle<SvgAsset>>);
 
 /// The dialog title. A host renames it without forking the crate.
 #[derive(Resource, Debug, Clone)]
@@ -194,6 +196,7 @@ fn spawn_shell(
 
     commands.spawn((
         SettingsBody,
+        bevy::ui_widgets::ScrollArea,
         Node {
             flex_grow: 1.0,
             height: Val::Percent(100.0),
@@ -224,11 +227,11 @@ fn spawn_sidebar_entry(
                 ..default()
             },
             BackgroundColor(Color::NONE),
-            Interaction::default(),
+            Hovered::default(),
             ChildOf(sidebar),
         ))
         .observe(
-            move |on: On<Pointer<Click>>,
+            move |on: On<PointerClick>,
                   parents: Query<&ChildOf>,
                   mut dialogs: Query<&mut ActiveTab>| {
                 // Walk up to *this entry's own* dialog. Writing every

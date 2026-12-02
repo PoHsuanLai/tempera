@@ -18,7 +18,7 @@ use super::components::{
     MenuRootMarker, MenuSeparator, SubMenuChild, SubMenuOf, TemperaMenuItem,
 };
 use super::request::{MenuItemSpec, MenuRequest};
-use super::{MenuItemActivated, OpenContextMenu};
+use super::{MenuClosed, MenuItemActivated, OpenContextMenu};
 use crate::menu_tokens::MenuStyle;
 
 const Z_MENU: i32 = 3000;
@@ -125,6 +125,7 @@ fn spawn_menu(
     let root = commands
         .spawn((
             MenuPopup::default(),
+            bevy::input_focus::AutoFocus,
             MenuRootMarker {
                 opened_at_frame: frame,
             },
@@ -267,7 +268,8 @@ fn spawn_item(
             id: spec.id.clone(),
             origin: spec.origin,
         },
-        Button,
+        bevy::ui_widgets::Button,
+        bevy::picking::hover::Hovered::default(),
         row_node,
         BackgroundColor(Color::NONE),
         ChildOf(parent),
@@ -350,11 +352,11 @@ pub(crate) struct SubMenuCloseTimer {
 const SUBMENU_CLOSE_DELAY: f64 = 0.15;
 
 pub fn observe_submenu_hover(app: &mut bevy::app::App) {
-    use bevy::picking::events::{Out, Over, Pointer};
+    use bevy::picking::events::{PointerOut, PointerOver};
 
     // Pointer enters a HasSubMenu item → mark hovered, cancel any pending close.
     app.add_observer(
-        |trigger: On<Pointer<Over>>, mut commands: Commands, q: Query<(), With<HasSubMenu>>| {
+        |trigger: On<PointerOver>, mut commands: Commands, q: Query<(), With<HasSubMenu>>| {
             if q.contains(trigger.entity) {
                 commands
                     .entity(trigger.entity)
@@ -367,7 +369,7 @@ pub fn observe_submenu_hover(app: &mut bevy::app::App) {
     // Pointer leaves a HasSubMenu item → start close timer instead of
     // removing SubMenuHovered immediately.
     app.add_observer(
-        |trigger: On<Pointer<Out>>,
+        |trigger: On<PointerOut>,
          mut commands: Commands,
          q: Query<(), With<HasSubMenu>>,
          time: Res<Time>| {
@@ -381,7 +383,7 @@ pub fn observe_submenu_hover(app: &mut bevy::app::App) {
 
     // Pointer enters a submenu child → cancel the parent's close timer.
     app.add_observer(
-        |trigger: On<Pointer<Over>>,
+        |trigger: On<PointerOver>,
          mut commands: Commands,
          children: Query<(), With<SubMenuChild>>,
          subs: Query<&SubMenuOf>,
@@ -401,7 +403,7 @@ pub fn observe_submenu_hover(app: &mut bevy::app::App) {
     // Pointer enters a regular menu item (not a submenu parent, not
     // inside a submenu) → close all submenus immediately.
     app.add_observer(
-        |trigger: On<Pointer<Over>>,
+        |trigger: On<PointerOver>,
          mut commands: Commands,
          items: Query<
             (),
@@ -542,13 +544,20 @@ pub fn manage_submenus(
 /// fight over it.
 pub fn paint_item_highlight(
     focus: Res<bevy::input_focus::InputFocus>,
-    mut items: Query<(Entity, &Interaction, &mut BackgroundColor), With<TemperaMenuItem>>,
+    mut items: Query<
+        (
+            Entity,
+            &bevy::picking::hover::Hovered,
+            Has<bevy::ui::Pressed>,
+            &mut BackgroundColor,
+        ),
+        With<TemperaMenuItem>,
+    >,
     menu: Res<crate::menu_tokens::MenuTokens>,
 ) {
     let focused = focus.get();
-    for (entity, interaction, mut bg) in &mut items {
-        let active = matches!(interaction, Interaction::Hovered | Interaction::Pressed)
-            || focused == Some(entity);
+    for (entity, hovered, pressed, mut bg) in &mut items {
+        let active = hovered.get() || pressed || focused == Some(entity);
         let color = if active {
             menu.item_hover_bg
         } else {
@@ -605,28 +614,6 @@ pub fn on_close_all(
 }
 
 // ---------------------------------------------------------------------------
-// Same-frame open guard
-// ---------------------------------------------------------------------------
-
-/// Bevy's menu_on_lose_focus dismisses any `MenuPopup` whose focus
-/// isn't on a descendant. On the frame the menu opens, focus hasn't
-/// been assigned yet (menu_acquire_focus runs *next* Update), so the
-/// menu would close immediately. This system grants the menu a
-/// one-frame grace period by setting `InputFocus` to the menu entity
-/// itself if focus is empty on the spawn frame.
-pub fn seed_focus_on_open(
-    mut focus: ResMut<bevy::input_focus::InputFocus>,
-    roots: Query<(Entity, &MenuRootMarker), Added<MenuRootMarker>>,
-    frame: Res<FrameCount>,
-) {
-    for (entity, root) in &roots {
-        if root.opened_at_frame == frame.0 {
-            focus.set(entity, bevy::input_focus::FocusCause::Navigated);
-        }
-    }
-}
-
-// ---------------------------------------------------------------------------
 // Dismiss on right-click outside (focus-loss covers left-click; right
 // doesn't steal focus by default, so we handle it manually).
 // ---------------------------------------------------------------------------
@@ -661,4 +648,11 @@ pub fn dismiss_on_outside_right_click(
     if !inside {
         commands.entity(entity).try_despawn();
     }
+}
+
+pub(crate) fn report_menu_closed(
+    _remove: On<Remove<MenuRootMarker>>,
+    mut writer: MessageWriter<MenuClosed>,
+) {
+    writer.write(MenuClosed);
 }

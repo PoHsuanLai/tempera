@@ -67,16 +67,18 @@ enum Kind {
 
 /// Tracks the in-flight progress toast so we can update it each frame.
 #[derive(Resource, Default)]
-struct ProgressToast {
-    id: Option<ToastId>,
+struct ExportState {
+    running: bool,
     elapsed: f32,
 }
+
+const EXPORT_OP: &str = "export";
 
 fn main() {
     let mut app = App::new();
     app.add_plugins(DefaultPlugins)
         .add_plugins(TemperaPlugin)
-        .init_resource::<ProgressToast>()
+        .init_resource::<ExportState>()
         .add_systems(Startup, setup)
         .add_systems(Update, (drive_progress_toast, maybe_auto_fire));
     if let Some(path) = parse_screenshot_arg() {
@@ -183,82 +185,64 @@ fn spawn_kind_button(
 fn fire_toast(
     on: On<Activate>,
     kinds: Query<&ToastKind>,
-    mut toasts: ResMut<ToastManager>,
-    mut progress: ResMut<ProgressToast>,
+    mut commands: Commands,
+    mut export: ResMut<ExportState>,
 ) {
     let Ok(kind) = kinds.get(on.entity) else {
         return;
     };
     match kind.0 {
         Kind::Default => {
-            toasts.toast("Changes saved");
+            spawn_toast(&mut commands, "Changes saved");
         }
         Kind::Error => {
-            toasts.error("Failed to render: out of memory");
+            spawn_toast_error(&mut commands, "Failed to render: out of memory");
         }
         Kind::WithTitle => {
-            toasts
-                .custom()
-                .title("Scheduled")
-                .message("Your message has been queued for delivery.")
-                .duration(Duration::from_secs(6))
-                .show();
+            scheduled_toast().spawn(&mut commands);
         }
         Kind::LongProgress => {
-            // Replace any in-flight progress toast.
-            if let Some(id) = progress.id.take() {
-                toasts.dismiss(id);
-            }
-            let id = toasts
-                .custom()
-                .title("Exporting")
-                .message("Rendering audio…")
-                .progress(0.0)
-                .show();
-            progress.id = Some(id);
-            progress.elapsed = 0.0;
+            export.running = true;
+            export.elapsed = 0.0;
+            progress_toast(&mut commands, EXPORT_OP, "Rendering audio…", Some(0.0));
         }
     }
 }
 
+fn scheduled_toast() -> ToastSpec {
+    ToastSpec::new("Your message has been queued for delivery.")
+        .title("Scheduled")
+        .duration(Duration::from_secs(6))
+}
+
 /// Tick the in-flight progress toast forward over 4 seconds, then
-/// flip to the timed-countdown ("Done!") for another moment.
-fn drive_progress_toast(
-    time: Res<Time>,
-    mut toasts: ResMut<ToastManager>,
-    mut state: ResMut<ProgressToast>,
-) {
-    let Some(id) = state.id else {
+/// complete it so it counts down and dismisses.
+fn drive_progress_toast(time: Res<Time>, mut commands: Commands, mut state: ResMut<ExportState>) {
+    if !state.running {
         return;
-    };
+    }
     state.elapsed += time.delta_secs();
     let duration = 4.0;
     if state.elapsed < duration {
         let p = state.elapsed / duration;
-        toasts.set_progress(id, p);
-        // Update message at the midway point so the demo shows
-        // `set_message` in action.
-        if state.elapsed > duration * 0.5 {
-            toasts.set_message(id, "Encoding…");
-        }
+        let message = if state.elapsed > duration * 0.5 {
+            "Encoding…"
+        } else {
+            "Rendering audio…"
+        };
+        progress_toast(&mut commands, EXPORT_OP, message, Some(p));
     } else {
-        toasts.set_message(id, "Export complete!");
-        toasts.start_dismiss(id);
-        state.id = None;
+        complete_toast(&mut commands, EXPORT_OP, "Export complete!", true);
+        state.running = false;
     }
 }
 
-fn maybe_auto_fire(mut done: Local<bool>, mut toasts: ResMut<ToastManager>) {
+fn maybe_auto_fire(mut done: Local<bool>, mut commands: Commands) {
     if *done || !open_toasts_flag() {
         return;
     }
     *done = true;
-    toasts.toast("Project saved");
-    toasts
-        .custom()
-        .title("Scheduled")
-        .message("Your message has been queued for delivery.")
-        .duration(Duration::from_secs(6))
-        .show();
-    toasts.error("Failed to render: out of memory");
+    spawn_toast(&mut commands, "Project saved");
+    scheduled_toast().spawn(&mut commands);
+    spawn_toast_error(&mut commands, "Failed to render: out of memory");
 }

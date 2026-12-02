@@ -20,7 +20,7 @@
 /// input than to silently return a scale that is not geometric.
 ///
 /// ```
-/// # use tempera::theme::Base;
+/// # use tempera_theme::Base;
 /// assert!(Base::new(6).is_some());
 /// assert!(Base::new(3).is_none()); // 3 × 3/2 = 4.5
 /// ```

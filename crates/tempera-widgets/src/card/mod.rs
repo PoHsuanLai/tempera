@@ -37,7 +37,7 @@ mod systems;
 pub use components::{Card, CardBody, CardChevron, CardExpanded, CardHeader, CardState, CardTitle};
 pub use spawn::{CardParts, CardStyle, CardTokens, spawn_card};
 
-use crate::cursor::CursorPlugin;
+use crate::cursor::CursorIconPlugin;
 use crate::theme::ThemePlugin;
 
 /// Collapse behaviour and chevron art for [`Card`]s.
@@ -48,8 +48,8 @@ impl Plugin for CardPlugin {
         if !app.is_plugin_added::<ThemePlugin>() {
             app.add_plugins(ThemePlugin);
         }
-        if !app.is_plugin_added::<CursorPlugin>() {
-            app.add_plugins(CursorPlugin);
+        if !app.is_plugin_added::<CursorIconPlugin>() {
+            app.add_plugins(CursorIconPlugin);
         }
         // Owns the SVG asset loader and the `UiSvg` → `ImageNode` step that
         // makes an icon child visible at all.
@@ -71,13 +71,13 @@ impl Plugin for CardPlugin {
 mod tests {
     use super::*;
     use crate::theme::{ColorPalette, Tokens};
-    use bevy_resvg::prelude::{SvgColor, SvgFile, UiSvg};
+    use bevy_resvg::prelude::{SvgAsset, SvgColor, UiSvg};
 
     fn test_app() -> App {
         let mut app = App::new();
         app.add_plugins(ThemePlugin)
             .init_resource::<CardTokens>()
-            .init_resource::<Assets<SvgFile>>()
+            .init_resource::<Assets<SvgAsset>>()
             .add_systems(
                 Update,
                 (
@@ -163,7 +163,7 @@ mod tests {
         // forever regardless of whether the card was open.
         let mut app = test_app();
         let (down, right) = {
-            let images = app.world_mut().resource_mut::<Assets<SvgFile>>();
+            let images = app.world_mut().resource_mut::<Assets<SvgAsset>>();
             (images.reserve_handle(), images.reserve_handle())
         };
         {
@@ -257,7 +257,7 @@ mod tests {
         let mut app = test_app();
         let handle = app
             .world_mut()
-            .resource_mut::<Assets<SvgFile>>()
+            .resource_mut::<Assets<SvgAsset>>()
             .reserve_handle();
         app.world_mut()
             .resource_mut::<CardTokens>()
@@ -292,7 +292,7 @@ mod tests {
         let mut app = test_app();
         let handle = app
             .world_mut()
-            .resource_mut::<Assets<SvgFile>>()
+            .resource_mut::<Assets<SvgAsset>>()
             .reserve_handle();
         app.world_mut()
             .resource_mut::<CardTokens>()

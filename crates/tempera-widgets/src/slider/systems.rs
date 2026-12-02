@@ -1,8 +1,9 @@
 //! Paint systems — position the thumb + fill, retint on hover/disabled.
 
 use bevy::ecs::query::QueryData;
+use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
-use bevy::ui::{ComputedNode, InteractionDisabled};
+use bevy::ui::{ComputedNode, InteractionDisabled, Pressed};
 use bevy::ui_widgets::{Slider, SliderRange, SliderThumb, SliderValue};
 
 use super::components::{SliderFill, SliderSize, SliderTrack};
@@ -68,16 +69,15 @@ pub(crate) fn reposition_thumb(
 /// subtle "this is grabbable" cue.
 pub(crate) fn repaint_slider(
     palette: Res<ColorPalette>,
-    sliders: Query<(Entity, &Interaction, Has<InteractionDisabled>), With<Slider>>,
+    sliders: Query<(Entity, &Hovered, Has<Pressed>, Has<InteractionDisabled>), With<Slider>>,
     children_of: Query<&Children>,
     tracks: Query<&Children, With<SliderTrack>>,
     mut fills: Query<&mut BackgroundColor, (With<SliderFill>, Without<SliderThumb>)>,
     mut thumb_borders: Query<&mut BorderColor, With<SliderThumb>>,
     mut thumb_nodes: Query<&mut Node, With<SliderThumb>>,
 ) {
-    for (slider, interaction, disabled) in &sliders {
-        let hovered =
-            !disabled && matches!(interaction, Interaction::Hovered | Interaction::Pressed);
+    for (slider, hovered, pressed, disabled) in &sliders {
+        let hovered = !disabled && (hovered.get() || pressed);
         let Ok(kids) = children_of.get(slider) else {
             continue;
         };

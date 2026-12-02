@@ -6,8 +6,9 @@
 //! its theme dependencies at the type level.
 
 use bevy::ecs::system::SystemParam;
+use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
-use bevy_resvg::prelude::{SvgFile, UiSvg};
+use bevy_resvg::prelude::{SvgAsset, UiSvg};
 
 use super::components::{ButtonSize, ButtonVariant};
 use crate::theme::{
@@ -53,12 +54,12 @@ impl<'w> ButtonStyle<'w> {
 /// Icons are SVG. A widget glyph is monochrome line art that scales with
 /// `Metrics` and tints from the palette — a vector answers all three, a
 /// bitmap answers none. `asset_server.load("icons/search.svg")` gives the
-/// `Handle<SvgFile>` this wants.
+/// `Handle<SvgAsset>` this wants.
 #[derive(Clone, Debug)]
 pub enum ButtonContent {
     Text(String),
-    Icon(Handle<SvgFile>),
-    TextAndIcon { text: String, icon: Handle<SvgFile> },
+    Icon(Handle<SvgAsset>),
+    TextAndIcon { text: String, icon: Handle<SvgAsset> },
 }
 
 impl ButtonContent {
@@ -68,7 +69,7 @@ impl ButtonContent {
     }
 
     #[must_use]
-    pub fn icon(handle: Handle<SvgFile>) -> Self {
+    pub fn icon(handle: Handle<SvgAsset>) -> Self {
         Self::Icon(handle)
     }
 }
@@ -141,13 +142,10 @@ pub fn spawn_button_sized(
         node,
         BackgroundColor(visuals.bg_resting),
         BorderColor::all(visuals.border_resting),
-        // bevy_ui's `Node` doesn't require `Interaction` and
-        // bevy_ui_widgets's headless `Button` doesn't either. Without
-        // this component, the picking observers can't track
-        // hover/press state — the paint system's `&Interaction`
-        // filter would skip the button and hover styling never fires.
-        Interaction::default(),
-        crate::cursor::HoverCursor::default(),
+        // bevy_ui_widgets's headless `Button` requires `Pressed` but does not
+        // require `Hovered`, so attach `Hovered` explicitly for hover styling.
+        Hovered::default(),
+        crate::cursor::pointer(),
         Name::new("tempera::button"),
     ));
 
@@ -186,7 +184,7 @@ fn spawn_text(
 
 fn spawn_icon(
     parent: &mut ChildSpawnerCommands,
-    image: Handle<SvgFile>,
+    image: Handle<SvgAsset>,
     size: ButtonSize,
     height: f32,
 ) {

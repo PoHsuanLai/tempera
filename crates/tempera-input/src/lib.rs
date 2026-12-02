@@ -38,7 +38,7 @@
 //!
 //! So conditions do the discriminating instead. A condition is an ordinary
 //! Bevy run condition — any read-only system returning `bool` — which means
-//! `.and()`, `.or()` and `not()` compose for free, and the app writes plain
+//! `.and_then()`, `.or_else()` and `not()` compose for free, and the app writes plain
 //! typed systems rather than a string DSL. Focus becomes one condition among
 //! many rather than a privileged mechanism.
 
@@ -50,7 +50,6 @@ pub mod chord;
 pub mod command;
 pub mod condition;
 pub mod dispatch;
-pub mod kbd;
 pub mod persist;
 pub mod plugin;
 
@@ -70,6 +69,8 @@ pub use command::{
 };
 pub use condition::{Priority, When};
 pub use dispatch::{HeldClaims, dispatch_commands, drain_held_claims};
-pub use kbd::{KbdChord, KbdKey, key_glyph, modifier_glyph};
-pub use persist::{SavedKeybinds, ScopeOverrides, scratch_keybinds_path};
-pub use plugin::{KeybindsPath, TemperaInputPlugin};
+pub use persist::{SavedKeybinds, ScopeOverrides};
+pub use plugin::TemperaInputPlugin;
+
+#[cfg(feature = "widgets")]
+pub mod widgets;

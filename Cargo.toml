@@ -48,11 +48,8 @@ too_many_arguments = "allow"
 type_complexity = "allow"
 
 [workspace.dependencies]
-bevy = { version = "0.19", default-features = false }
-leafwing-input-manager = "0.21"
+bevy = { version = "0.20", default-features = false }
 serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
-dirs = "6"
 tracing = "0.1"
 # Only the dock's persistence tests need this — `capture`/`apply` hand back a
 # `Serialize` type and never pick a format. Pinned to the version dawai writes

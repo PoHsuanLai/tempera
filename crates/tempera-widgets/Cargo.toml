@@ -33,27 +33,8 @@ tempera-theme.workspace = true
 # call site would break when the flag flipped, which is the opposite of what
 # a feature is for. If tempera ever needs to accept a bitmap, that is a new
 # arm on an icon enum, not a cfg.
-bevy_resvg = "2.5"
-# Fork with `InputDispatchPlugin` registration guard so tempera's
-# other widget plugins (button/slider/etc.) can also install it
-# without panicking. Drop the fork when upstream merges the fix.
-# Pinned to a rev, not the branch: a branch means `cargo update` can move
-# this under an unrelated build, and the pinned commit carries the fix that
-# stops a *space* in a text input panicking the app (blank glyphs are now
-# skipped rather than raised as `FailedToGetGlyphImage`).
-bevy_ui_text_input = { git = "https://github.com/PoHsuanLai/bevy_ui_text_input.git", rev = "9642ffa" }
-# The keyboard vocabulary a keycap is drawn from: `KbdChord`, `KbdKey` and the
-# glyph tables, re-exported here as `tempera::kbd`.
-#
-# This edge points *this* way deliberately. `⌘` for Super is keyboard knowledge
-# with no dependency on a palette or a font, so it belongs with the crate that
-# owns bindings; the previous arrangement had `tempera-input` pulling in the
-# whole widget library to name one `Vec`.
-tempera-input.workspace = true
-# Only for doc links in `tooltip` naming `ModifierKey` / `ButtonlikeChord`. The
-# types themselves arrive through `tempera-input`.
-leafwing-input-manager = "0.21"
-bevy = { version = "0.19", default-features = false, features = [
+bevy_resvg = "3.0"
+bevy = { version = "0.20", default-features = false, features = [
     "bevy_ui",
     "ui",
     "ui_picking",
@@ -62,19 +43,19 @@ bevy = { version = "0.19", default-features = false, features = [
     "bevy_winit",
     "bevy_text",
     "bevy_color",
+    "bevy_curve",
     "bevy_log",
     "bevy_render",
     "default_font",
+    "system_clipboard",
     "x11",
     "wayland",
-    # Headless menu / popover / focus widgets. Experimental in 0.18 —
-    # API may shift. Tempera's role is the *styling* layer on top.
+    # Headless menu / popover / focus / dialog / tab / scroll widgets.
     "bevy_ui_widgets",
 ] }
-# Pulled directly rather than through the `bevy` umbrella so we can opt
-# into `curve`, which the umbrella does not surface and which
-# `crate::anim::EaseTween` needs for `EasingCurve`/`EaseFunction`.
-bevy_math = { version = "0.19", features = ["curve"] }
 
 [dev-dependencies]
-bevy = { version = "0.19", features = ["default_font"] }
+bevy = { version = "0.20", features = ["default_font"] }
+
+[lints]
+workspace = true

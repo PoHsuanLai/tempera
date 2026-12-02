@@ -22,11 +22,7 @@ fn test_app() -> App {
     // one. The plugin is idempotent, so this composes with whatever the
     // settings plugin already installed.
     app.add_plugins((TemperaSettingsPlugin, tempera::ThemePlugin))
-        .init_resource::<Assets<Font>>()
-        // Registered here rather than by the plugin: input is the host's,
-        // and the crate treats the wheel as optional precisely so an app
-        // without `InputPlugin` still runs.
-        .add_message::<bevy::input::mouse::MouseWheel>();
+        .init_resource::<Assets<Font>>();
 
     let handle = app
         .world_mut()
@@ -73,16 +69,27 @@ fn dialog(app: &mut App) -> Entity {
     q.iter(app.world()).next().expect("a dialog was built")
 }
 
-/// One wheel line downward.
-fn scroll_down(app: &mut App) {
-    app.world_mut()
-        .write_message(bevy::input::mouse::MouseWheel {
-            unit: bevy::input::mouse::MouseScrollUnit::Line,
-            x: 0.0,
-            y: -1.0,
-            window: Entity::PLACEHOLDER,
-            phase: bevy::input::touch::TouchPhase::Moved,
-        });
+#[test]
+fn the_body_uses_bevys_scroll_area() {
+    let mut app = test_app();
+    declare(&mut app, "general", "General", 10);
+    app.update();
+    app.update();
+
+    let mut q = app
+        .world_mut()
+        .query_filtered::<Entity, With<SettingsBody>>();
+    let body = q.iter(app.world()).next().expect("a body exists");
+
+    assert!(
+        app.world().get::<bevy::ui_widgets::ScrollArea>(body).is_some(),
+        "SettingsBody carries Bevy's ScrollArea component"
+    );
+    assert_eq!(
+        app.world().get::<Node>(body).unwrap().overflow.y,
+        OverflowAxis::Scroll
+    );
+    assert_eq!(app.world().get::<ScrollPosition>(body).unwrap().0.y, 0.0);
 }
 
 #[test]
@@ -316,33 +323,6 @@ fn two_dialogs_do_not_share_a_selection() {
     assert!(
         app.world().get::<ActiveTab>(second).unwrap().is("general"),
         "the second dialog keeps its own selection"
-    );
-}
-
-#[test]
-fn the_body_scrolls_only_while_open() {
-    let mut app = test_app();
-    declare(&mut app, "general", "General", 10);
-    app.update();
-    app.update();
-
-    let mut q = app
-        .world_mut()
-        .query_filtered::<Entity, With<SettingsBody>>();
-    let body = q.iter(app.world()).next().expect("a body exists");
-
-    // Closed: a wheel message must not move it.
-    scroll_down(&mut app);
-    app.update();
-    assert_eq!(app.world().get::<ScrollPosition>(body).unwrap().0.y, 0.0);
-
-    let root = dialog(&mut app);
-    app.world_mut().get_mut::<SettingsOpen>(root).unwrap().0 = true;
-    scroll_down(&mut app);
-    app.update();
-    assert!(
-        app.world().get::<ScrollPosition>(body).unwrap().0.y > 0.0,
-        "an open dialog scrolls"
     );
 }
 

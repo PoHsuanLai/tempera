@@ -1,14 +1,13 @@
+use core::time::Duration;
+
 use bevy::ecs::system::SystemParam;
 use bevy::input_focus::tab_navigation::TabIndex;
+use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
-use bevy_resvg::prelude::{SvgColor, SvgFile, UiSvg};
-use bevy_ui_text_input::actions::{TextInputAction, TextInputEdit};
-use bevy_ui_text_input::{
-    TextInputContents, TextInputMode, TextInputNode, TextInputPrompt, TextInputQueue,
-    TextInputStyle as UpstreamCursorStyle,
-};
+use bevy::text::{EditableText, TextCursorStyle};
+use bevy_resvg::prelude::{SvgAsset, SvgColor, UiSvg};
 
-use super::components::{TextInput, TextInputVariant};
+use super::components::{TextInput, TextInputPlaceholder, TextInputVariant};
 use crate::theme::{
     ColorPalette, ControlSize, FontHandle, Metrics, Spacing, Step, StyledNode, Typography,
 };
@@ -54,10 +53,10 @@ pub struct TextInputHandle {
     /// background, and flex layout that vertically centers the inner.
     /// Parent this into your layout.
     pub surround: Entity,
-    /// The `TextInputNode`-owning inner Node. `TextInputContents` /
-    /// `TextInputBuffer` / `TextInputQueue` / `TextInputFilter` /
-    /// `TabIndex` all live here. Use this when you need to attach
-    /// upstream components or focus the entity manually.
+    /// The [`bevy::ui_widgets::TextInput`]-owning inner Node.
+    /// [`EditableText`], [`EditableTextFilter`](bevy::text::EditableTextFilter),
+    /// and [`TabIndex`] all live here. Use this when you need to attach
+    /// Bevy text components or focus the entity manually.
     pub inner: Entity,
 }
 
@@ -125,7 +124,7 @@ pub fn spawn_text_input_with_icon(
     style: &TextInputStyle,
     initial: impl Into<String>,
     placeholder: impl Into<String>,
-    icon: Handle<SvgFile>,
+    icon: Handle<SvgAsset>,
 ) -> TextInputHandle {
     spawn_text_input_inner(
         commands,
@@ -150,7 +149,7 @@ fn spawn_text_input_inner(
     style: &TextInputStyle,
     initial: impl Into<String>,
     placeholder: impl Into<String>,
-    icon: Option<Handle<SvgFile>>,
+    icon: Option<Handle<SvgAsset>>,
     variant: TextInputVariant,
 ) -> TextInputHandle {
     let initial = initial.into();
@@ -186,8 +185,8 @@ fn spawn_text_input_inner(
             },
             BackgroundColor(style.palette.background),
             BorderColor::all(style.palette.input),
-            Interaction::default(),
-            crate::cursor::HoverCursor(bevy::window::SystemCursorIcon::Text),
+            Hovered::default(),
+            crate::cursor::text(),
             Name::new("tempera::text_input"),
         ))
         .id();
@@ -207,57 +206,67 @@ fn spawn_text_input_inner(
         ));
     }
 
-    let mut inner = commands.spawn((
-        TextInputNode {
-            mode: TextInputMode::SingleLine,
-            clear_on_submit: false,
-            unfocus_on_submit: false,
-            ..default()
-        },
-        // Opt-in to upstream's `update_text_input_contents` mirror —
-        // without this component, the system silently skips the entity
-        // and no String view of the buffer is ever populated. Tempera
-        // treats `TextInputContents` as always-present, so insert it
-        // here.
-        TextInputContents::default(),
-        text_font.clone(),
-        TextColor(style.palette.foreground),
-        UpstreamCursorStyle {
-            cursor_color: style.palette.foreground,
-            selection_color: style.palette.accent,
-            selected_text_color: Some(style.palette.accent_foreground),
-            cursor_width: 2.0,
-            cursor_height: 1.0,
-            blink_interval: 0.55,
-            ..default()
-        },
-        Node {
-            width: Val::Percent(100.0),
-            height: Val::Px(line_height),
-            ..default()
-        },
-        // Stop the click-to-focus traversal here. Without TabIndex,
-        // `bevy_input_focus::tab_navigation::acquire_focus` walks past
-        // the text input, hits the Window, and clears focus — so the
-        // input loses keyboard input the same frame it gains it.
-        TabIndex(0),
-        ChildOf(surround),
-        Name::new("tempera::text_input::inner"),
-    ));
+    let is_empty = initial.is_empty();
+    let mut editable = if is_empty {
+        EditableText::default()
+    } else {
+        EditableText::new(&initial)
+    };
+    editable.cursor_blink_period = Duration::from_secs_f32(0.55);
+
+    let accent = style.palette.accent.to_srgba();
+    let inner_id = commands
+        .spawn((
+            bevy::ui_widgets::TextInput,
+            editable,
+            TextLayout::no_wrap(),
+            text_font.clone(),
+            TextColor(style.palette.foreground),
+            TextCursorStyle {
+                color: style.palette.foreground,
+                selection_color: style.palette.accent,
+                unfocused_selection_color: Color::srgba(
+                    accent.red,
+                    accent.green,
+                    accent.blue,
+                    accent.alpha * 0.4,
+                ),
+                selected_text_color: Some(style.palette.accent_foreground),
+                selection_radius: 0.0,
+            },
+            Node {
+                width: Val::Percent(100.0),
+                height: Val::Px(line_height),
+                ..default()
+            },
+            // Stop the click-to-focus traversal here. Without TabIndex,
+            // `bevy_input_focus` walks past the text input to the Window.
+            TabIndex(0),
+            ChildOf(surround),
+            Name::new("tempera::text_input::inner"),
+        ))
+        .id();
 
     if !placeholder.is_empty() {
-        inner.insert(TextInputPrompt {
-            text: placeholder,
-            font: Some(text_font),
-            color: Some(style.palette.muted_foreground),
-        });
-    }
-
-    let inner_id = inner.id();
-    if !initial.is_empty() {
-        commands.entity(inner_id).insert(TextInputQueue {
-            actions: vec![TextInputAction::Edit(TextInputEdit::Paste(initial))].into(),
-        });
+        commands.spawn((
+            TextInputPlaceholder,
+            Text::new(placeholder),
+            text_font,
+            TextColor(style.palette.muted_foreground),
+            Node {
+                position_type: PositionType::Absolute,
+                left: Val::Px(0.0),
+                top: Val::Px(0.0),
+                display: if is_empty {
+                    Display::Flex
+                } else {
+                    Display::None
+                },
+                ..default()
+            },
+            bevy::picking::Pickable::IGNORE,
+            ChildOf(inner_id),
+        ));
     }
 
     TextInputHandle {

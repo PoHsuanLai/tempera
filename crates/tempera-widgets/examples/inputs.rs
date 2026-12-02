@@ -2,7 +2,7 @@
 //!
 //! Click the text input to focus, then type. Caret movement (arrows /
 //! home / end / word-skip), selection (shift+arrows or mouse drag),
-//! and clipboard (Cmd/Ctrl+C/V/X) all come from `bevy_ui_text_input`
+//! and clipboard (Cmd/Ctrl+C/V/X) all come from Bevy's `TextInput`
 //! under tempera's surround. Press Enter to submit.
 //!
 //! The number field accepts ± stepper clicks and direct typing
@@ -88,12 +88,11 @@ fn spawn_grid(
         .observe(|on: On<NumberFieldChange>| info!("number -> {}", on.value));
 }
 
-/// Per-keystroke logger — bevy_ui_text_input uses change detection on
-/// `TextInputContents` as its "value changed" signal, so we query
-/// that rather than reading an event.
-fn log_text_contents(q: Query<&TextInputContents, (With<TextInput>, Changed<TextInputContents>)>) {
-    for c in &q {
-        info!("text contents -> {:?}", c.get());
+/// Per-keystroke logger — Bevy's `EditableText` uses change detection
+/// as its "value changed" signal.
+fn log_text_contents(q: Query<&EditableText, (With<BevyTextInput>, Changed<EditableText>)>) {
+    for t in &q {
+        info!("text contents -> {:?}", t.value().to_string());
     }
 }
 

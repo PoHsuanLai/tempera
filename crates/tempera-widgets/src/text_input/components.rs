@@ -3,11 +3,24 @@ use bevy::prelude::*;
 use crate::theme::{ColorPalette, HOVER};
 
 /// Tempera marker on a styled text-input root. The behavior layer is
-/// [`bevy_ui_text_input::TextInputNode`] (added as a child of the
-/// styled surround) — this marker lets the repaint system find the
-/// surround entity quickly.
+/// [`bevy::ui_widgets::TextInput`] + [`bevy::text::EditableText`] (added as
+/// a child of the styled surround) — this marker lets the repaint system
+/// find the surround entity quickly.
 #[derive(Component, Default, Debug)]
 pub struct TextInput;
+
+/// Marker on the placeholder `Text` child inside an empty text input.
+#[derive(Component, Default, Debug)]
+pub struct TextInputPlaceholder;
+
+/// Fired on `Enter` inside a single-line [`TextInput`] (both as a
+/// [`Message`] and as an [`EntityEvent`] targeting the inner
+/// [`EditableText`](bevy::text::EditableText) entity).
+#[derive(EntityEvent, Message, Clone, Debug)]
+pub struct SubmitText {
+    pub entity: Entity,
+    pub text: String,
+}
 
 /// Visual variant of a text input.
 ///

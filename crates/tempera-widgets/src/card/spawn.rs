@@ -1,9 +1,9 @@
 //! Spawn helper, tokens, and the `CardStyle` bundle.
 
 use bevy::ecs::system::SystemParam;
-use bevy::picking::events::{Click, Pointer};
+use bevy::picking::events::PointerClick;
 use bevy::prelude::*;
-use bevy_resvg::prelude::SvgFile;
+use bevy_resvg::prelude::SvgAsset;
 
 use super::components::{
     Card, CardBody, CardChevron, CardExpanded, CardHeader, CardState, CardTitle,
@@ -14,9 +14,9 @@ use crate::theme::{ColorPalette, ControlSize, FontHandle, Step, StyledNode, Typo
 #[derive(Resource, Clone, Debug, Default)]
 pub struct CardTokens {
     /// Chevron pointing down — the body is showing.
-    pub chevron_expanded: Option<Handle<SvgFile>>,
+    pub chevron_expanded: Option<Handle<SvgAsset>>,
     /// Chevron pointing right — the body is hidden.
-    pub chevron_collapsed: Option<Handle<SvgFile>>,
+    pub chevron_collapsed: Option<Handle<SvgAsset>>,
 }
 
 /// The slice of theme tokens a card reads *at spawn*.
@@ -98,11 +98,11 @@ pub fn spawn_card(
                 justify_content: JustifyContent::SpaceBetween,
                 ..default()
             },
-            crate::cursor::HoverCursor::default(),
+            crate::cursor::pointer(),
             ChildOf(card),
         ))
         .observe(
-            move |mut on: On<Pointer<Click>>,
+            move |mut on: On<PointerClick>,
                   mut commands: Commands,
                   open: Query<&CardExpanded>| {
                 if open.get(card).is_ok() {

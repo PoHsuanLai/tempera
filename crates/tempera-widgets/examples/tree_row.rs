@@ -173,7 +173,7 @@ fn rebuild(
 
         if let Some(group) = node.group {
             commands.entity(row).observe(
-                move |_: On<Pointer<Click>>,
+                move |_: On<bevy::picking::events::PointerClick>,
                       mut expanded: ResMut<Expanded>,
                       mut dirty: ResMut<Dirty>| {
                     if !expanded.0.remove(group) {

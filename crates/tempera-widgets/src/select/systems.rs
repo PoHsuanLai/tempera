@@ -1,4 +1,4 @@
-use bevy::picking::events::{Click, Pointer};
+use bevy::picking::events::PointerClick;
 use bevy::prelude::*;
 use bevy::ui::{ComputedNode, UiGlobalTransform};
 
@@ -10,7 +10,7 @@ use crate::context_menu::{MenuItemActivated, MenuItemSpec, MenuRequest, OpenCont
 /// On click of a Select trigger, build MenuItemSpecs from its
 /// options and open a context menu popup anchored below the trigger.
 pub(crate) fn open_on_click(
-    on: On<Pointer<Click>>,
+    on: On<PointerClick>,
     selects: Query<
         (
             Entity,
@@ -78,10 +78,10 @@ pub(crate) fn on_menu_item_activated(
         value.0 = ev.id.clone();
 
         for child in children.iter() {
-            if let Ok(mut text) = texts.get_mut(child) {
-                if **text != label {
-                    **text = label.clone();
-                }
+            if let Ok(mut text) = texts.get_mut(child)
+                && **text != label
+            {
+                **text = label.clone();
             }
         }
 
@@ -103,7 +103,7 @@ pub(crate) fn on_menu_item_activated(
 pub(crate) fn paint_select_hover(
     menu: Res<crate::menu_tokens::MenuTokens>,
     palette: Res<crate::theme::ColorPalette>,
-    mut selects: Query<(&Interaction, &mut BackgroundColor, &mut BorderColor), With<Select>>,
+    mut selects: Query<(&bevy::picking::hover::Hovered, &mut BackgroundColor, &mut BorderColor), With<Select>>,
     mut display: Query<&mut TextColor, (With<SelectDisplayText>, Without<SelectChevron>)>,
     mut chevrons: Query<&mut TextColor, With<SelectChevron>>,
 ) {
@@ -125,12 +125,9 @@ pub(crate) fn paint_select_hover(
     }
 
     let resting = menu.item_hover_bg;
-    let hovered = menu.item_active_bg;
-    for (interaction, mut bg, mut border) in &mut selects {
-        let target = match interaction {
-            Interaction::Hovered | Interaction::Pressed => hovered,
-            Interaction::None => resting,
-        };
+    let hovered_bg = menu.item_active_bg;
+    for (hovered, mut bg, mut border) in &mut selects {
+        let target = if hovered.get() { hovered_bg } else { resting };
         if bg.0 != target {
             bg.0 = target;
         }

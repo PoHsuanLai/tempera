@@ -52,6 +52,7 @@ fn layout_app() -> App {
     app.init_resource::<ColorPalette>();
     app.init_resource::<UiScale>();
     app.init_resource::<UiSurface>();
+    app.init_resource::<bevy::text::RemSize>();
     app.init_resource::<bevy::text::TextPipeline>();
     app.init_resource::<bevy::text::FontCx>();
     app.init_resource::<bevy::text::ScaleCx>();

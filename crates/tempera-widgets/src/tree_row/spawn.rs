@@ -1,6 +1,7 @@
 use bevy::ecs::system::SystemParam;
+use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
-use bevy_resvg::prelude::{SvgColor, SvgFile, UiSvg};
+use bevy_resvg::prelude::{SvgAsset, SvgColor, UiSvg};
 
 use super::components::{
     ChevronState, TreeRow, TreeRowChevron, TreeRowExpanded, TreeRowHeader, TreeRowLabel,
@@ -26,9 +27,9 @@ pub struct TreeRowTokens {
     /// Corner rounding on the hover fill.
     pub corner_radius: f32,
     /// Chevron pointing down.
-    pub chevron_expanded: Option<Handle<SvgFile>>,
+    pub chevron_expanded: Option<Handle<SvgAsset>>,
     /// Chevron pointing right.
-    pub chevron_collapsed: Option<Handle<SvgFile>>,
+    pub chevron_collapsed: Option<Handle<SvgAsset>>,
     /// Hard character cap on the label, `None` to rely on flex alone.
     ///
     /// A cap exists because flex shrink plus text overflow races the
@@ -94,7 +95,7 @@ pub struct TreeRowStyle<'w> {
 pub struct TreeRowSpec {
     label: String,
     suffix: Option<String>,
-    icon: Option<Handle<SvgFile>>,
+    icon: Option<Handle<SvgAsset>>,
     icon_tint: Option<Color>,
     depth: u16,
     chevron: Option<ChevronState>,
@@ -121,7 +122,7 @@ impl TreeRowSpec {
 
     /// Leading icon.
     #[must_use]
-    pub fn icon(mut self, icon: Handle<SvgFile>) -> Self {
+    pub fn icon(mut self, icon: Handle<SvgAsset>) -> Self {
         self.icon = Some(icon);
         self
     }
@@ -230,8 +231,8 @@ pub fn spawn_tree_row(commands: &mut Commands, style: &TreeRowStyle, spec: TreeR
                 ..default()
             },
             BackgroundColor(Color::NONE),
-            Interaction::default(),
-            crate::cursor::HoverCursor::default(),
+            Hovered::default(),
+            crate::cursor::pointer(),
             Name::new("tempera::tree_row"),
         ))
         .id();
@@ -333,7 +334,7 @@ pub(crate) fn indent_px(step: f32, depth: u16) -> f32 {
 pub(crate) fn chevron_handle(
     tokens: &TreeRowTokens,
     state: ChevronState,
-) -> Option<Handle<SvgFile>> {
+) -> Option<Handle<SvgAsset>> {
     match state {
         ChevronState::Expanded => tokens.chevron_expanded.clone(),
         ChevronState::Collapsed => tokens.chevron_collapsed.clone(),

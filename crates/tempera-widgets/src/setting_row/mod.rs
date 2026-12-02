@@ -230,7 +230,7 @@ mod tests {
             .unwrap();
 
         assert!(
-            app.world().get::<Interaction>(row).is_none(),
+            app.world().get::<bevy::picking::hover::Hovered>(row).is_none(),
             "a form row must not be a pointer target"
         );
         // `Node` requires `BackgroundColor`, so one always exists; what

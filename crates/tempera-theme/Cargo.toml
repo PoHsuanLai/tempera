@@ -19,7 +19,7 @@ description = "Design tokens for bevy_ui — a generated spacing scale, a palett
 # `ColorPalette` and nothing else, and used to compile twenty widgets and a
 # text-input fork to get it.
 [dependencies]
-bevy = { version = "0.19", default-features = false, features = [
+bevy = { version = "0.20", default-features = false, features = [
     "bevy_ui",
     "bevy_text",
     "bevy_color",
@@ -27,7 +27,7 @@ bevy = { version = "0.19", default-features = false, features = [
 ] }
 
 [dev-dependencies]
-bevy = { version = "0.19", features = ["default_font"] }
+bevy = { version = "0.20", features = ["default_font"] }
 
 [lints]
 workspace = true

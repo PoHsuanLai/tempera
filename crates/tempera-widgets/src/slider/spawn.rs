@@ -1,6 +1,7 @@
 //! Spawn helper + `SliderStyle` SystemParam bundle.
 
 use bevy::ecs::system::SystemParam;
+use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 use bevy::ui_widgets::{Slider, SliderRange, SliderThumb, SliderValue};
 
@@ -40,8 +41,8 @@ pub fn spawn_slider(
             align_items: AlignItems::Center,
             ..default()
         },
-        Interaction::default(),
-        crate::cursor::HoverCursor::default(),
+        Hovered::default(),
+        crate::cursor::pointer(),
         Name::new("tempera::slider"),
     ));
     let slider_id = root.id();

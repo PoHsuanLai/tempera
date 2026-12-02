@@ -1,9 +1,9 @@
 use bevy::input::keyboard::{KeyCode, KeyboardInput};
-use bevy::input_focus::FocusedInput;
-use bevy::input_focus::InputFocus;
-use bevy::picking::events::{Click, Pointer};
+use bevy::input_focus::{FocusCause, FocusedInput, InputFocus};
+use bevy::picking::events::PointerClick;
+use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
-use bevy_ui_text_input::TextInputContents;
+use bevy::text::EditableText;
 
 use super::components::{
     Command, CommandActivated, CommandEmpty, CommandGroup, CommandGroupHeading, CommandInputRow,
@@ -14,7 +14,7 @@ use crate::theme::ColorPalette;
 /// Click on an item activates it. Routes to the command-root via the
 /// item's ancestry (item → group → list → command root).
 pub(crate) fn on_item_click(
-    on: On<Pointer<Click>>,
+    on: On<PointerClick>,
     items: Query<(&CommandItem, &ChildOf), Without<CommandGroupHeading>>,
     groups: Query<&ChildOf, With<CommandGroup>>,
     lists: Query<&ChildOf, With<CommandList>>,
@@ -146,8 +146,8 @@ fn step_selection(items: &[Entity], current: Option<Entity>, delta: i32) -> Enti
 pub(crate) fn refilter(
     palettes: Query<(Entity, &Children), With<Command>>,
     input_rows: Query<&Children, With<CommandInputRow>>,
-    inputs: Query<&TextInputContents, Changed<TextInputContents>>,
-    all_inputs: Query<&TextInputContents>,
+    inputs: Query<&EditableText, Changed<EditableText>>,
+    all_inputs: Query<&EditableText>,
     children_q: Query<&Children>,
     lists: Query<&Children, With<CommandList>>,
     mut groups: Query<
@@ -170,7 +170,7 @@ pub(crate) fn refilter(
     mut sels: Query<&mut CommandSelection>,
 ) {
     // Determine which palettes need a refilter. A palette refilters
-    // when its input's `TextInputContents` changed this frame.
+    // when its input's `EditableText` changed this frame.
     for (palette, palette_kids) in &palettes {
         let input_entity = find_input_entity(palette_kids, &input_rows, &all_inputs, &children_q);
         let Some(input_entity) = input_entity else {
@@ -182,7 +182,7 @@ pub(crate) fn refilter(
         }
         let query = all_inputs
             .get(input_entity)
-            .map(|c| c.get().to_lowercase())
+            .map(|t| t.value().to_string().to_lowercase())
             .unwrap_or_default();
         let mut any_visible = false;
 
@@ -258,17 +258,17 @@ pub(crate) fn refilter(
 fn find_input_entity(
     palette_kids: &Children,
     input_rows: &Query<&Children, With<CommandInputRow>>,
-    all_inputs: &Query<&TextInputContents>,
+    all_inputs: &Query<&EditableText>,
     children_q: &Query<&Children>,
 ) -> Option<Entity> {
     // Input lives at `palette → row → surround → inner` (`spawn_text_input`
     // gives us a surround/inner split). The inner is the only entity in
-    // that subtree carrying `TextInputContents`, so walk the row's
+    // that subtree carrying `EditableText`, so walk the row's
     // descendants and return the first match.
     fn descend(
         e: Entity,
         children_q: &Query<&Children>,
-        all_inputs: &Query<&TextInputContents>,
+        all_inputs: &Query<&EditableText>,
     ) -> Option<Entity> {
         if all_inputs.get(e).is_ok() {
             return Some(e);
@@ -339,7 +339,7 @@ pub(crate) fn repaint_items(
     mut items: Query<(
         Entity,
         &CommandItem,
-        &Interaction,
+        &Hovered,
         &Children,
         &mut BackgroundColor,
     )>,
@@ -355,12 +355,10 @@ pub(crate) fn repaint_items(
                     continue;
                 };
                 for item_e in group_kids.iter() {
-                    let Ok((entity, item, interaction, kids, mut bg)) = items.get_mut(item_e)
-                    else {
+                    let Ok((entity, item, hovered, kids, mut bg)) = items.get_mut(item_e) else {
                         continue;
                     };
-                    let selected = selection.selected == Some(entity)
-                        || matches!(interaction, Interaction::Hovered | Interaction::Pressed);
+                    let selected = selection.selected == Some(entity) || hovered.get();
                     let (surface, text) = if item.disabled {
                         (Color::NONE, with_alpha(palette.foreground, 0.5))
                     } else if selected {
@@ -383,19 +381,58 @@ pub(crate) fn repaint_items(
     }
 }
 
-/// Seed `InputFocus` to the palette root on spawn. Without this,
-/// keyboard input goes nowhere because the palette is brand-new and
-/// the click that opened it has already passed.
-pub(crate) fn seed_focus_on_open(
+/// Give the palette's search input keyboard focus whenever the palette is
+/// (or becomes) visible.
+///
+/// Covers both a palette spawned visible and one spawned hidden then shown.
+/// Bevy's `AutoFocus` would fire at spawn regardless of visibility, so a
+/// hidden palette would grab focus before anyone opened it.
+pub(crate) fn focus_input_on_show(
+    palettes: Query<(Entity, &InheritedVisibility), (With<Command>, Changed<InheritedVisibility>)>,
+    children: Query<&Children>,
+    inputs: Query<(), With<EditableText>>,
     mut focus: ResMut<InputFocus>,
-    palettes: Query<Entity, Added<Command>>,
 ) {
-    if let Ok(palette) = palettes.single() {
-        focus.set(palette, bevy::input_focus::FocusCause::Navigated);
+    for (palette, visible) in &palettes {
+        if !visible.get() {
+            continue;
+        }
+        if let Some(input) = children
+            .iter_descendants(palette)
+            .find(|e| inputs.contains(*e))
+        {
+            focus.set(input, FocusCause::Navigated);
+        }
     }
 }
 
 fn with_alpha(c: Color, a: f32) -> Color {
     let s = c.to_srgba();
     Color::srgba(s.red, s.green, s.blue, s.alpha * a)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn showing_the_palette_focuses_its_input() {
+        let mut app = App::new();
+        app.init_resource::<InputFocus>()
+            .add_systems(Update, focus_input_on_show);
+        let input = app.world_mut().spawn(EditableText::default()).id();
+        let palette = app
+            .world_mut()
+            .spawn((Command, InheritedVisibility::HIDDEN))
+            .add_child(input)
+            .id();
+        app.update();
+        assert_eq!(app.world().resource::<InputFocus>().get(), None);
+
+        app.world_mut()
+            .entity_mut(palette)
+            .insert(InheritedVisibility::VISIBLE);
+        app.update();
+        assert_eq!(app.world().resource::<InputFocus>().get(), Some(input));
+    }
 }

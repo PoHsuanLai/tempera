@@ -28,8 +28,8 @@
 //! Passing them to [`Spring::step`] keeps the caller honest about what
 //! feel it is asking for, and keeps the component to three fields.
 
+use bevy::curve::{Curve, EaseFunction, EasingCurve};
 use bevy::prelude::*;
-use bevy_math::curve::{Curve, EaseFunction, EasingCurve};
 
 /// The componentwise vector arithmetic a spring or tween needs from
 /// whatever it carries.

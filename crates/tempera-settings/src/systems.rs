@@ -1,11 +1,10 @@
 //! Keeping the dialog's appearance in step with its state.
 
-use bevy::input::mouse::{MouseScrollUnit, MouseWheel};
+use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 use tempera::theme::ColorPalette;
 
-use crate::layout::SettingsLayout;
-use crate::node::{SettingsBody, SettingsDialog, SettingsOpen, SettingsSidebar, SidebarEntry};
+use crate::node::{SettingsDialog, SettingsOpen, SettingsSidebar, SidebarEntry};
 use crate::tab::{ActiveTab, TabBody, TabId};
 
 /// Show the active tab's body and hide the rest.
@@ -76,7 +75,7 @@ pub(crate) fn repaint_sidebar(
     changed: Query<(), (With<SettingsDialog>, Changed<ActiveTab>)>,
     added: Query<(), Added<SidebarEntry>>,
     children: Query<&Children>,
-    mut entries: Query<(&SidebarEntry, &Interaction, &mut BackgroundColor)>,
+    mut entries: Query<(&SidebarEntry, &Hovered, &mut BackgroundColor)>,
     mut texts: Query<&mut TextColor>,
 ) {
     // The palette test is not optional bookkeeping. A theme swap makes every
@@ -90,9 +89,9 @@ pub(crate) fn repaint_sidebar(
     for (active, root) in &dialogs {
         let mut stack: Vec<Entity> = root.iter().collect();
         while let Some(entity) = stack.pop() {
-            if let Ok((entry, interaction, mut bg)) = entries.get_mut(entity) {
+            if let Ok((entry, hovered, mut bg)) = entries.get_mut(entity) {
                 let selected = active.is(entry.0.as_str());
-                let hovered = !matches!(interaction, Interaction::None);
+                let hovered = hovered.get();
                 bg.0 = match (selected, hovered) {
                     (true, _) => palette.accent,
                     (false, true) => palette.muted,
@@ -126,13 +125,13 @@ pub(crate) fn repaint_sidebar(
 pub(crate) fn repaint_sidebar_hover(
     palette: Res<ColorPalette>,
     mut entries: Query<
-        (&SidebarEntry, &Interaction, &mut BackgroundColor, &ChildOf),
-        Changed<Interaction>,
+        (&SidebarEntry, &Hovered, &mut BackgroundColor, &ChildOf),
+        Changed<Hovered>,
     >,
     parents: Query<&ChildOf>,
     dialogs: Query<&ActiveTab, With<SettingsDialog>>,
 ) {
-    for (entry, interaction, mut bg, child_of) in &mut entries {
+    for (entry, hovered, mut bg, child_of) in &mut entries {
         // Find this entry's dialog so a hover cannot un-paint the selection.
         let mut cursor = child_of.parent();
         let active = loop {
@@ -148,7 +147,7 @@ pub(crate) fn repaint_sidebar_hover(
         if selected {
             continue;
         }
-        bg.0 = if matches!(interaction, Interaction::None) {
+        bg.0 = if !hovered.get() {
             Color::NONE
         } else {
             palette.muted
@@ -173,48 +172,6 @@ pub(crate) fn sync_visibility(
         } else {
             Visibility::Hidden
         };
-    }
-}
-
-/// Scroll the body of any open dialog under the wheel.
-///
-/// `MouseWheel` is `Option`al because a host may not have registered it —
-/// a headless test, or an app built without `InputPlugin`. A hard
-/// `MessageReader` panics the schedule in that case, which is a poor trade
-/// for a feature that is only ever a convenience.
-pub(crate) fn scroll_body(
-    layout: Res<SettingsLayout>,
-    wheel: Option<MessageReader<MouseWheel>>,
-    dialogs: Query<(&SettingsOpen, &Children), With<SettingsDialog>>,
-    children: Query<&Children>,
-    mut bodies: Query<&mut ScrollPosition, With<SettingsBody>>,
-) {
-    let Some(mut wheel) = wheel else { return };
-    let mut delta = 0.0;
-    for ev in wheel.read() {
-        delta += match ev.unit {
-            MouseScrollUnit::Line => -ev.y * layout.scroll_speed,
-            MouseScrollUnit::Pixel => -ev.y,
-        };
-    }
-    if delta == 0.0 {
-        return;
-    }
-
-    for (open, root) in &dialogs {
-        if !open.0 {
-            continue;
-        }
-        let mut stack: Vec<Entity> = root.iter().collect();
-        while let Some(entity) = stack.pop() {
-            if let Ok(mut scroll) = bodies.get_mut(entity) {
-                scroll.0.y = (scroll.0.y + delta).max(0.0);
-                continue;
-            }
-            if let Ok(kids) = children.get(entity) {
-                stack.extend(kids.iter());
-            }
-        }
     }
 }
 

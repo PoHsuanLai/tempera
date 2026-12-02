@@ -107,7 +107,6 @@ pub mod resize;
 pub mod section;
 pub mod tree;
 pub mod visibility;
-pub mod window_chrome;
 
 pub use build::DockBuildSet;
 pub use mutate::{DockCommands, Side};

@@ -1,7 +1,8 @@
 use bevy::ecs::system::SystemParam;
 use bevy::input_focus::tab_navigation::TabIndex;
+use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
-use bevy_resvg::prelude::{SvgColor, SvgFile, UiSvg};
+use bevy_resvg::prelude::{SvgAsset, SvgColor, UiSvg};
 
 use super::components::{
     Command, CommandEmpty, CommandGroup, CommandGroupHeading, CommandInputRow, CommandItem,
@@ -66,7 +67,7 @@ pub fn spawn_command_with_icon(
     commands: &mut Commands,
     style: &CommandStyle,
     placeholder: impl Into<String>,
-    icon: Option<Handle<SvgFile>>,
+    icon: Option<Handle<SvgAsset>>,
     sections: Vec<CommandSection>,
 ) -> Entity {
     let label_font = style.font.text_font(style.typography.sm);
@@ -132,7 +133,7 @@ fn spawn_input_row(
     style: &CommandStyle,
     _label_font: &TextFont,
     placeholder: String,
-    icon: Option<Handle<SvgFile>>,
+    icon: Option<Handle<SvgAsset>>,
 ) {
     let row = commands
         .spawn((
@@ -301,8 +302,8 @@ fn spawn_item(
                 ..default()
             },
             BackgroundColor(Color::NONE),
-            Interaction::default(),
-            crate::cursor::HoverCursor::default(),
+            Hovered::default(),
+            crate::cursor::pointer(),
             ChildOf(group),
             Name::new("tempera::command::item"),
         ))

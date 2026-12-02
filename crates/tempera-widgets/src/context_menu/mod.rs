@@ -47,18 +47,11 @@
 //! }
 //! ```
 //!
-//! # Two ways in, and when each applies
+//! # Building a menu
 //!
-//! Everything above is the **spec** path: you build the `Vec<MenuItemSpec>`
-//! and open it. That is the right shape when one place knows the whole
-//! menu — a dropdown with four fixed entries.
-//!
-//! It stops working the moment the entries arrive from elsewhere. A menu
-//! that a plugin, an extension, or a feature module contributes to has no
-//! single place to write that `Vec`. For that there is
-//! [`registry`](self::registry) — items are entities tagged with a surface,
-//! and [`open_surface`] collects them. See its docs; the two paths meet at
-//! `MenuItemSpec`, so the renderer below is shared.
+//! Build a `Vec<MenuItemSpec>` and send [`OpenContextMenu`] with a
+//! screen-space anchor. For command-backed or condition-gated menu
+//! registries, see `tempera-input` (feature `widgets`).
 
 use bevy::input_focus::tab_navigation::TabNavigationPlugin;
 use bevy::input_focus::{InputDispatchPlugin, InputFocusPlugin};
@@ -69,18 +62,12 @@ use bevy::ui_widgets::popover::PopoverPlugin;
 use crate::theme::ThemePlugin;
 
 mod components;
-mod registry;
 mod request;
 mod systems;
 
 pub use components::{
     DestructiveRow, HasSubMenu, MenuItemLabel, MenuItemMutedText, MenuPopoverSurface,
     MenuRootMarker, MenuSeparator, SubMenuChild, SubMenuOf, TemperaMenuItem,
-};
-pub use registry::{
-    AppMenuExt, Destructive, MenuClosed, MenuDisabled, MenuItemMarker, MenuLabel, MenuOrder,
-    MenuShortcut, MenuShortcutFor, MenuSurface, SeparatorBefore, VisibleWhen, child_item,
-    collect_surface, menu_item, open_surface,
 };
 pub use request::{MenuItemSpec, MenuRequest};
 
@@ -101,6 +88,14 @@ pub struct MenuItemActivated {
     pub id: String,
     pub entity: Option<Entity>,
 }
+
+/// Message: a context menu closed, for any reason.
+///
+/// Dismissal happens through several paths — Escape, activation, a click
+/// outside, focus loss — and a host that stashed state for the menu
+/// needs one place to clear it.
+#[derive(Message, Debug, Clone, Copy)]
+pub struct MenuClosed;
 
 pub struct ContextMenuPlugin;
 
@@ -151,12 +146,11 @@ impl Plugin for ContextMenuPlugin {
             .add_message::<MenuClosed>()
             .add_observer(systems::on_activate)
             .add_observer(systems::on_close_all)
-            .add_observer(registry::report_menu_closed)
+            .add_observer(systems::report_menu_closed)
             .add_systems(
                 Update,
                 (
                     systems::open_requested_menus,
-                    systems::seed_focus_on_open,
                     systems::tick_submenu_close_timers,
                     systems::manage_submenus,
                     systems::paint_item_highlight,
@@ -182,5 +176,31 @@ impl Plugin for ContextMenuPlugin {
                     .after(crate::menu_tokens::sync_menu_tokens)
                     .run_if(crate::theme::palette_changed),
             );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn closing_a_menu_is_reported_however_it_closed() {
+        let mut app = App::new();
+        app.add_message::<MenuClosed>()
+            .add_observer(systems::report_menu_closed);
+
+        let root = app
+            .world_mut()
+            .spawn(MenuRootMarker { opened_at_frame: 0 })
+            .id();
+        app.update();
+        assert_eq!(app.world().resource::<Messages<MenuClosed>>().len(), 0);
+
+        app.world_mut().entity_mut(root).despawn();
+        assert_eq!(
+            app.world().resource::<Messages<MenuClosed>>().len(),
+            1,
+            "despawning the root reports a close"
+        );
     }
 }

@@ -1,41 +1,87 @@
-//! Tempera paints the surround (border + bg); editing behavior lives in
-//! `bevy_ui_text_input`. The repaint system tints the border on focus
-//! and hover.
+//! Style-sync, placeholder visibility, and submit event for [`TextInput`].
 
 use bevy::ecs::query::QueryData;
-use bevy::input_focus::InputFocus;
+use bevy::input::keyboard::{Key, KeyboardInput};
+use bevy::input_focus::{FocusedInput, InputFocus};
+use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
-use bevy::ui::InteractionDisabled;
+use bevy::text::EditableText;
+use bevy::ui::{InteractionDisabled, Pressed};
 
-use super::components::{TextInput, TextInputVariant};
+use super::components::{SubmitText, TextInput, TextInputPlaceholder, TextInputVariant};
 use crate::theme::ColorPalette;
 
-/// Paint every input's fill and border.
-///
-/// One unfiltered pass, where there used to be a `dirty` query plus an
-/// `all` query plus a `handled` vec to keep them from double-painting.
-/// That structure existed because focus change is not a per-entity fact
-/// and could not be a query filter — the same reason a palette swap could
-/// not be. Both now live in the run condition, so there is one loop, and
-/// each write compares before it lands.
-///
-/// The fill is painted here rather than left where `spawn` put it because a
-/// variant that carries hover on the fill — [`TextInputVariant::Filled`] —
-/// needs it to move. That is also what makes the old consumer-side re-skin
-/// unnecessary *and* impossible: this system is the single writer of both
-/// channels.
+/// Emit [`SubmitText`] when `Enter` is pressed inside a focused single-line
+/// [`TextInput`].
+pub(crate) fn submit_on_enter(
+    on: On<FocusedInput<KeyboardInput>>,
+    inputs: Query<&EditableText, With<bevy::ui_widgets::TextInput>>,
+    mut writer: MessageWriter<SubmitText>,
+    mut commands: Commands,
+) {
+    if !on.input.state.is_pressed() || on.input.repeat {
+        return;
+    }
+    if !matches!(on.input.logical_key, Key::Enter) {
+        return;
+    }
+    let Ok(editable) = inputs.get(on.focused_entity) else {
+        return;
+    };
+    if editable.allow_newlines || editable.is_composing() {
+        return;
+    }
+    let ev = SubmitText {
+        entity: on.focused_entity,
+        text: editable.value().to_string(),
+    };
+    writer.write(ev.clone());
+    commands.trigger(ev);
+}
+
+/// Show/hide [`TextInputPlaceholder`] when [`EditableText`] changes or the
+/// theme palette moves.
+pub(crate) fn sync_placeholders(
+    palette: Res<ColorPalette>,
+    inputs: Query<(&EditableText, &Children), With<bevy::ui_widgets::TextInput>>,
+    changed: Query<
+        (),
+        (
+            With<bevy::ui_widgets::TextInput>,
+            Or<(Changed<EditableText>, Added<EditableText>)>,
+        ),
+    >,
+    mut placeholders: Query<(&mut Node, &mut TextColor), With<TextInputPlaceholder>>,
+) {
+    if changed.is_empty() && !palette.is_changed() {
+        return;
+    }
+    for (editable, kids) in &inputs {
+        let want_display = if editable.value().chars().next().is_none() {
+            Display::Flex
+        } else {
+            Display::None
+        };
+        for child in kids.iter() {
+            if let Ok((mut node, mut color)) = placeholders.get_mut(child) {
+                if node.display != want_display {
+                    node.display = want_display;
+                }
+                if color.0 != palette.muted_foreground {
+                    color.0 = palette.muted_foreground;
+                }
+            }
+        }
+    }
+}
+
 /// One input's state and the two channels painted from it.
-///
-/// A single query rather than a state query plus a paint query: both would
-/// be filtered `With<TextInput>` and one is `&mut`, so they would overlap and
-/// trip B0001. A `Changed` filter does not make two queries disjoint — only a
-/// component filter does. Bundling also keeps the parameter list under
-/// clippy's complexity bar, the same way `ButtonPaint` does for the button.
 #[derive(QueryData)]
 #[query_data(mutable)]
 pub(crate) struct InputPaintQuery {
     entity: Entity,
-    interaction: &'static Interaction,
+    hovered: &'static Hovered,
+    pressed: Has<Pressed>,
     variant: Option<&'static TextInputVariant>,
     disabled: Has<InteractionDisabled>,
     bg: &'static mut BackgroundColor,
@@ -49,16 +95,16 @@ pub(crate) fn repaint_text_input(
 ) {
     let focused = focus.get();
     for mut input in &mut inputs {
-        let (entity, interaction, variant, disabled) = (
+        let (entity, hovered, pressed, variant, disabled) = (
             input.entity,
-            input.interaction,
+            input.hovered,
+            input.pressed,
             input.variant,
             input.disabled,
         );
         let (bg, border) = (&mut input.bg, &mut input.border);
         let alpha = if disabled { 0.5 } else { 1.0 };
-        let hovered =
-            !disabled && matches!(interaction, Interaction::Hovered | Interaction::Pressed);
+        let hovered = !disabled && (hovered.get() || pressed);
 
         let paint =
             variant
@@ -97,7 +143,7 @@ mod tests {
             .add_systems(
                 Update,
                 repaint_text_input.run_if(
-                    crate::theme::repaint_needed::<TextInput>
+                    crate::repaint_needed::<TextInput>
                         .or_else(resource_changed::<InputFocus>),
                 ),
             );
@@ -112,7 +158,7 @@ mod tests {
                 Node::default(),
                 BackgroundColor(Color::NONE),
                 BorderColor::all(Color::NONE),
-                Interaction::None,
+                Hovered::default(),
             ))
             .id()
     }

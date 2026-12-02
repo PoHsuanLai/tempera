@@ -28,8 +28,8 @@ fn setup(mut commands: Commands, asset_server: Res<AssetServer>, mut font: ResMu
     commands.spawn((
         Text::new("Right-click anywhere"),
         TextFont {
-            font: inter,
-            font_size: 18.0,
+            font: bevy::text::FontSource::Handle(inter),
+            font_size: FontSize::Px(18.0),
             ..default()
         },
         Node {

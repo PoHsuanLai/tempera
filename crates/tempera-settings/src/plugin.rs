@@ -5,7 +5,7 @@ use bevy::prelude::*;
 use crate::build::{SettingsBuildSet, SettingsCloseIcon, SettingsTitle, build_settings};
 use crate::layout::SettingsLayout;
 use crate::systems::{
-    apply_active_tab, repaint_sidebar, repaint_sidebar_hover, repaint_sidebar_surface, scroll_body,
+    apply_active_tab, repaint_sidebar, repaint_sidebar_hover, repaint_sidebar_surface,
     sync_visibility,
 };
 
@@ -25,7 +25,11 @@ pub struct TemperaSettingsPlugin;
 
 impl Plugin for TemperaSettingsPlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<SettingsLayout>()
+        if !app.is_plugin_added::<bevy::ui_widgets::ScrollAreaPlugin>() {
+            app.add_plugins(bevy::ui_widgets::ScrollAreaPlugin);
+        }
+        app.init_resource::<bevy::input::mouse::MouseScrollPixelsPerLine>()
+            .init_resource::<SettingsLayout>()
             .init_resource::<SettingsTitle>()
             .init_resource::<SettingsCloseIcon>();
 
@@ -45,7 +49,6 @@ impl Plugin for TemperaSettingsPlugin {
                     // per-entity trigger of its own.
                     repaint_sidebar_surface.run_if(tempera::theme::palette_changed),
                     sync_visibility,
-                    scroll_body,
                 )
                     .after(SettingsBuildSet),
             );
