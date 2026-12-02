@@ -4,7 +4,7 @@
 //! which are gated out. This asserts the **geometry**, by running a real
 //! `bevy_ui` layout pass over a stack whose sections behave badly.
 //!
-//! The properties come from `tempera-widgets/tests/layout_containment.rs`,
+//! The properties come from `tempera/tests/layout_containment.rs`,
 //! which measured what `bevy_ui` will and will not guarantee. This file checks
 //! that `add_row` actually applies them: a declared row height, a declared cell
 //! width, and `Overflow::clip()` on every cell. Each is an obligation rather
@@ -34,7 +34,7 @@ use tempera_theme::{ColorPalette, Metrics, ThemePlugin};
 
 /// An app that runs a real layout pass, with no renderer.
 ///
-/// Same recipe as `tempera-widgets`' containment tests; see the note there on
+/// Same recipe as `tempera`' containment tests; see the note there on
 /// why standing this up is worth doing rather than asserting on `Val`s.
 fn layout_app() -> App {
     let mut app = App::new();

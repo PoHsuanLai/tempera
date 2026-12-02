@@ -1,0 +1,537 @@
+//! Tempera — theme-aware UI widgets for `bevy_ui`.
+//!
+//! Each widget is its own Bevy plugin. Add the widget plugins you want,
+//! or use [`TemperaPlugins`] to add them all.
+//!
+//! ## Theme tokens
+//!
+//! Theme data is decomposed into small, independent resources
+//! ([`ColorPalette`], [`Spacing`], [`Typography`], [`FontHandle`],
+//! [`MenuTokens`]). Widget systems pull only the sub-resources they
+//! actually read, which keeps scheduling parallel and dependencies
+//! visible.
+//!
+//! ```ignore
+//! use bevy::prelude::*;
+//! use tempera::TemperaPlugins;
+//!
+//! App::new()
+//!     .add_plugins((DefaultPlugins, TemperaPlugins))
+//!     .run();
+//! ```
+
+use bevy::app::{PluginGroup, PluginGroupBuilder};
+use bevy::prelude::*;
+
+pub mod anim;
+
+/// Design tokens — re-exported from the [`tempera_theme`] crate.
+///
+/// The tokens live in their own crate because they do not depend on any
+/// widget: a dock or a tree that only needs a `ColorPalette` can depend on
+/// `tempera-theme` alone rather than compiling this library to get one.
+/// This alias keeps every existing `tempera::theme::*` path working.
+pub use tempera_theme as theme;
+
+pub mod menu_tokens;
+
+pub mod button;
+pub mod card;
+pub mod checkbox;
+mod checkbox_behavior;
+pub mod command;
+pub mod context_menu;
+pub mod cursor;
+pub mod dialog;
+pub mod dropdown_menu;
+pub mod kbd;
+pub mod list_row;
+pub mod number_field;
+pub mod progress;
+pub mod select;
+pub mod separator;
+pub mod setting_row;
+pub mod slider;
+pub mod switch;
+pub mod tabs;
+pub mod text_input;
+pub mod toast;
+pub mod toggle_group;
+pub mod tooltip;
+pub mod tree_row;
+
+pub use theme::{
+    Base, ColorPalette, ControlHeight, ControlSize, Density, FontHandle, Gap, Incoherent, Metrics,
+    Radius, Scale, Sizing, Spacing, Step, TextScale, TextSize, ThemeConfig, ThemePlugin, Tokens,
+    Typography,
+};
+
+pub mod prelude {
+    #[allow(deprecated)]
+    pub use crate::TemperaPlugin;
+    pub use crate::anim::{EaseTween, Lerpable, SMOOTH_DURATION_SECS, Spring};
+    pub use crate::button::{
+        Activate, Button, ButtonContent, ButtonSize, ButtonStyle, ButtonStylePlugin, ButtonVariant,
+        IconTint, Selected, TemperaButton, spawn_button, spawn_button_sized,
+    };
+    pub use crate::card::{
+        Card, CardBody, CardChevron, CardExpanded, CardHeader, CardParts, CardPlugin, CardState,
+        CardStyle, CardTokens, spawn_card,
+    };
+    pub use crate::checkbox::{
+        CheckGlyph, Checkbox, CheckboxStyle, CheckboxStylePlugin, Checked, TemperaCheckbox,
+        spawn_checkbox,
+    };
+    pub use crate::command::{
+        Command, CommandActivated, CommandEmpty, CommandGroup, CommandGroupHeading,
+        CommandInputRow, CommandItem, CommandItemSpec, CommandList, CommandPlugin, CommandSection,
+        CommandSelection, CommandStyle, spawn_command, spawn_command_with_icon,
+    };
+    pub use crate::context_menu::{ContextMenuPlugin, MenuItemSpec, MenuRequest, OpenContextMenu};
+    pub use crate::cursor::{
+        CursorIconPlugin, DefaultCursor, EntityCursor, OverrideCursor, SystemCursorIcon,
+    };
+    pub use crate::dialog::{
+        DEFAULT_DIALOG_Z, Dialog, DialogBackdrop, DialogCard, DialogClose, DialogConfig,
+        DialogContent, DialogDismissed, DialogParts, DialogPlugin, DialogStyle, ModalDialog,
+        ModalDialogBarrier, RequestClose, spawn_dialog,
+    };
+    pub use crate::dropdown_menu::{
+        DropdownMenuPlugin, DropdownStyle, DropdownTrigger, spawn_dropdown,
+    };
+    pub use crate::kbd::{KbdColors, KbdPlugin, KbdStyle, Repaint, spawn_kbd, spawn_kbd_in};
+    pub use crate::list_row::{
+        ListRow, ListRowBadge, ListRowId, ListRowLead, ListRowMeta, ListRowParts, ListRowPlugin,
+        ListRowSpec, ListRowStyle, ListRowSubtitle, ListRowTitle, ListRowTokens, ListRowTrail,
+        spawn_list_row,
+    };
+    pub use crate::number_field::{
+        NumberField, NumberFieldKind, NumberFieldPlugin, NumberFieldRange, NumberFieldStep,
+        NumberFieldStyle, NumberFieldValue, spawn_number_field,
+    };
+    pub use crate::progress::{
+        Progress, ProgressFill, ProgressPlugin, ProgressStyle, ProgressValue, spawn_progress,
+    };
+    pub use crate::slider::{
+        Slider, SliderRange, SliderSize, SliderStep, SliderStyle, SliderStylePlugin, SliderThumb,
+        SliderValue, ValueChange, spawn_slider,
+    };
+    pub use crate::switch::{
+        Switch, SwitchSize, SwitchStyle, SwitchStylePlugin, SwitchThumb, spawn_switch,
+    };
+    pub use crate::tabs::{
+        TabIndicator, TabTrigger, Tabs, TabsActive, TabsChanged, TabsPlugin, TabsStyle, spawn_tabs,
+    };
+    pub use crate::toggle_group::{
+        RadioButton, RadioGroup, ToggleGroup, ToggleGroupItem, ToggleGroupKind, ToggleGroupStyle,
+        ToggleGroupStylePlugin, ToggleItem, spawn_toggle_group,
+    };
+    pub use crate::tree_row::{
+        ChevronState, TreeRow, TreeRowChevron, TreeRowExpanded, TreeRowHeader, TreeRowLabel,
+        TreeRowPlugin, TreeRowSpec, TreeRowStyle, TreeRowSuffix, TreeRowTokens, spawn_tree_row,
+    };
+    pub use crate::{TemperaPlugins, TemperaSystems};
+    // NB: `select::ValueChange` is intentionally not re-exported here — it would
+    // clash with `slider::ValueChange`. Import it via `tempera::select::ValueChange`.
+    pub use crate::menu_tokens::{MenuStyle, MenuTokens};
+    pub use crate::select::{
+        Select, SelectOption, SelectOptions, SelectPlugin, SelectStyle, SelectValue, spawn_select,
+    };
+    pub use crate::separator::{SeparatorAxis, SeparatorPlugin, SeparatorStyle, spawn_separator};
+    pub use crate::setting_row::{
+        SettingRow, SettingRowControl, SettingRowDescription, SettingRowLabel, SettingRowPlugin,
+        SettingRowSpec, SettingRowStyle, SettingRowTokens, SettingSection, spawn_section_header,
+        spawn_setting_row,
+    };
+    pub use crate::text_input::{
+        BevyTextInput, EditableText, EditableTextFilter, SubmitText, TextCursorStyle, TextEdit,
+        TextInput, TextInputHandle, TextInputPlaceholder, TextInputStyle, TextInputStylePlugin,
+        TextInputVariant, TextReadWriteMode, spawn_text_input,
+    };
+    pub use crate::theme::{ColorPalette, FontHandle, Spacing, ThemePlugin, Typography};
+    pub use crate::toast::{
+        ProgressToast, Toast, ToastConfig, ToastDismissible, ToastDuration, ToastMessage,
+        ToastNodes, ToastPlugin, ToastPosition, ToastShowProgress, ToastSpec, ToastState,
+        ToastTitle, ToastVariant, complete as complete_toast, progress as progress_toast,
+        spawn as spawn_toast, spawn_error as spawn_toast_error,
+    };
+    pub use crate::tooltip::{
+        Tooltip, TooltipArrow, TooltipHover, TooltipPlugin, TooltipPopup, TooltipPosition,
+    };
+}
+
+/// Plugin group that registers the theme and every styled widget.
+///
+/// `ThemePlugin` is added first; the widget plugins follow. Like
+/// `bevy_ui_widgets::UiWidgetsPlugins`, individual plugins can be disabled or
+/// replaced through [`PluginGroup::set`] / `disable`, or the widget plugins can
+/// be added one by one instead.
+///
+/// The host supplies Bevy's own plugins (`DefaultPlugins` already contains the
+/// ones tempera needs).
+#[derive(Default)]
+pub struct TemperaPlugins;
+
+impl PluginGroup for TemperaPlugins {
+    fn build(self) -> PluginGroupBuilder {
+        PluginGroupBuilder::start::<Self>()
+            .add(theme::ThemePlugin)
+            .add(cursor::CursorIconPlugin)
+            .add(context_menu::ContextMenuPlugin)
+            .add(button::ButtonStylePlugin)
+            .add(slider::SliderStylePlugin)
+            .add(card::CardPlugin)
+            .add(checkbox::CheckboxStylePlugin)
+            .add(switch::SwitchStylePlugin)
+            .add(toggle_group::ToggleGroupStylePlugin)
+            .add(separator::SeparatorPlugin)
+            .add(progress::ProgressPlugin)
+            .add(kbd::KbdPlugin)
+            .add(tabs::TabsPlugin)
+            .add(dialog::DialogPlugin)
+            .add(dropdown_menu::DropdownMenuPlugin)
+            .add(text_input::TextInputStylePlugin)
+            .add(number_field::NumberFieldPlugin)
+            .add(tooltip::TooltipPlugin)
+            .add(toast::ToastPlugin)
+            .add(command::CommandPlugin)
+            .add(tree_row::TreeRowPlugin)
+            .add(list_row::ListRowPlugin)
+            .add(setting_row::SettingRowPlugin)
+            .add(select::SelectPlugin)
+    }
+}
+
+/// Deprecated alias for [`TemperaPlugins`].
+///
+/// Unlike the group, the old plugin tolerated a host that had already added
+/// some of the widget plugins; the group does not (Bevy panics on a duplicate).
+#[deprecated(since = "0.3.0", note = "use `TemperaPlugins`")]
+pub struct TemperaPlugin;
+
+#[allow(deprecated)]
+impl Plugin for TemperaPlugin {
+    fn build(&self, app: &mut App) {
+        app.add_plugins(TemperaPlugins);
+    }
+}
+
+/// System sets for tempera's `Update` systems, so a host can order its own
+/// systems against them.
+///
+/// Membership only: tempera does not configure ordering between these sets,
+/// beyond the ordering its systems already have internally.
+#[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum TemperaSystems {
+    /// Derives theme-dependent resources (for example `MenuTokens`) from the
+    /// palette.
+    Tokens,
+    /// Re-applies colours and other palette- or state-driven styling to nodes.
+    Repaint,
+    /// Keeps a widget's nodes in step with its state: indicator and thumb
+    /// positions, buffers, toast layout.
+    Sync,
+    /// The command palette's filtering and focus systems.
+    Command,
+    /// The context menu's open, hover and dismissal lifecycle.
+    ContextMenu,
+}
+
+/// Run condition for a widget's repaint system: true when [`ColorPalette`](theme::ColorPalette)
+/// changed, any `W` was just spawned, any entity's [`Hovered`](bevy::picking::hover::Hovered)
+/// state changed, or [`Pressed`](bevy::ui::Pressed) was added or removed.
+pub fn repaint_needed<W: Component>(
+    palette: Res<theme::ColorPalette>,
+    touched: Query<
+        (),
+        (
+            With<W>,
+            Or<(
+                Changed<bevy::picking::hover::Hovered>,
+                Added<bevy::ui::Pressed>,
+                Added<W>,
+            )>,
+        ),
+    >,
+    mut removed_pressed: RemovedComponents<bevy::ui::Pressed>,
+) -> bool {
+    let released = !removed_pressed.is_empty();
+    removed_pressed.clear();
+    palette.is_changed() || !touched.is_empty() || released
+}
+
+/// [`repaint_needed`] for a widget with extra per-entity change triggers `F`
+/// (e.g., `Changed<Checked>`, `Changed<InteractionDisabled>`). Also triggers
+/// when [`InteractionDisabled`](bevy::ui::InteractionDisabled) is removed.
+pub fn repaint_needed_on<W: Component, F: bevy::ecs::query::QueryFilter + 'static>(
+    palette: Res<theme::ColorPalette>,
+    touched: Query<
+        (),
+        (
+            With<W>,
+            Or<(
+                Changed<bevy::picking::hover::Hovered>,
+                Added<bevy::ui::Pressed>,
+                Added<W>,
+                F,
+            )>,
+        ),
+    >,
+    mut removed_pressed: RemovedComponents<bevy::ui::Pressed>,
+    mut removed_disabled: RemovedComponents<bevy::ui::InteractionDisabled>,
+) -> bool {
+    let released = !removed_pressed.is_empty();
+    removed_pressed.clear();
+    let reenabled = !removed_disabled.is_empty();
+    removed_disabled.clear();
+    palette.is_changed() || !touched.is_empty() || released || reenabled
+}
+
+/// True when [`Checked`](bevy::ui::Checked) was removed from a `W`.
+///
+/// `Changed<Checked>` cannot see a removal, so a checkbox or switch unchecked
+/// from code needs this alongside it.
+pub fn checked_removed_on<W: Component>(
+    mut removed: RemovedComponents<bevy::ui::Checked>,
+    widgets: Query<(), With<W>>,
+) -> bool {
+    removed.read().filter(|e| widgets.contains(*e)).count() > 0
+}
+
+#[cfg(test)]
+mod umbrella_tests {
+    use bevy::prelude::*;
+
+    /// `TemperaPlugins` registers every widget plugin the crate ships.
+    ///
+    /// # The bug this exists for
+    ///
+    /// `select` was missing from the list for its whole life. Nothing failed
+    /// loudly: `spawn_select` builds the widget from a `SelectStyle` system
+    /// param, so a select *looked* right the moment it was spawned. Only its
+    /// systems were absent — so it never repainted on a theme change, and in
+    /// a light theme its value went white-on-white and the control read as
+    /// empty.
+    ///
+    /// Every widget's own test adds its plugin explicitly, which is exactly
+    /// why none of them could catch this — the gap is only visible to a host
+    /// that adds the umbrella and nothing else, which is what every real
+    /// consumer does.
+    ///
+    /// Listed by hand rather than derived: a `Plugin` impl cannot be
+    /// enumerated at runtime, so this is a checklist, and adding a widget
+    /// means adding a line here. That is the point — the line is the thing
+    /// that was forgotten.
+    /// The deprecated `TemperaPlugin` still adds the whole group.
+    #[test]
+    #[allow(deprecated)]
+    fn the_deprecated_alias_adds_the_group() {
+        let mut app = App::new();
+        app.add_plugins(MinimalPlugins)
+            .add_plugins(bevy::asset::AssetPlugin::default())
+            .add_plugins(bevy::image::ImagePlugin::default())
+            .add_plugins(bevy::input::InputPlugin)
+            .add_plugins(crate::TemperaPlugin);
+        assert!(app.is_plugin_added::<crate::button::ButtonStylePlugin>());
+        assert!(app.is_plugin_added::<crate::theme::ThemePlugin>());
+    }
+
+    #[test]
+    fn the_umbrella_registers_every_widget_plugin() {
+        let mut app = App::new();
+        // The umbrella's sub-plugins reach for assets and messages at build
+        // time, so the bevy floor has to be under it before it is added.
+        app.add_plugins(MinimalPlugins)
+            .add_plugins(bevy::asset::AssetPlugin::default())
+            .add_plugins(bevy::image::ImagePlugin::default())
+            .add_plugins(bevy::input::InputPlugin)
+            .add_plugins(crate::TemperaPlugins);
+
+        macro_rules! assert_added {
+            ($($p:ty),* $(,)?) => {
+                $(assert!(
+                    app.is_plugin_added::<$p>(),
+                    "`TemperaPlugins` does not add `{}` — a host that adds only \
+                     the umbrella gets the widget's spawn helper but none of \
+                     its systems",
+                    stringify!($p),
+                );)*
+            };
+        }
+
+        assert_added!(
+            crate::button::ButtonStylePlugin,
+            crate::card::CardPlugin,
+            crate::checkbox::CheckboxStylePlugin,
+            crate::checkbox_behavior::CheckboxBehaviorPlugin,
+            crate::command::CommandPlugin,
+            crate::context_menu::ContextMenuPlugin,
+            crate::cursor::CursorIconPlugin,
+            crate::dialog::DialogPlugin,
+            crate::dropdown_menu::DropdownMenuPlugin,
+            crate::kbd::KbdPlugin,
+            crate::list_row::ListRowPlugin,
+            crate::number_field::NumberFieldPlugin,
+            crate::progress::ProgressPlugin,
+            crate::select::SelectPlugin,
+            crate::separator::SeparatorPlugin,
+            crate::setting_row::SettingRowPlugin,
+            crate::slider::SliderStylePlugin,
+            crate::switch::SwitchStylePlugin,
+            crate::tabs::TabsPlugin,
+            crate::text_input::TextInputStylePlugin,
+            crate::toast::ToastPlugin,
+            crate::toggle_group::ToggleGroupStylePlugin,
+            crate::tooltip::TooltipPlugin,
+            crate::tree_row::TreeRowPlugin,
+        );
+    }
+}
+
+#[cfg(test)]
+mod styled_widgets_tests {
+    use bevy::prelude::*;
+
+    use crate::theme::{Base, StyledNode, ThemeConfig, ThemePlugin};
+
+    /// Every widget that declares a `StyledNode` follows a base change.
+    ///
+    /// Converted so far: `card`, `checkbox`, `select`, `text_input`,
+    /// `toggle_group`. Deliberately not, each for its own reason —
+    /// `list_row`/`tree_row`/`setting_row` read host-overridable `*Tokens`
+    /// resources that a `StyledNode` would silently bypass (their defaults
+    /// should derive from the scale instead); `progress` computes its radius
+    /// from its own height, which a step cannot express; `separator` takes a
+    /// caller-supplied length; and `slider`/`switch`/`tabs`/`tooltip` animate
+    /// `Node` fields every frame and need checking against these writes.
+    ///
+    /// Spawning each widget properly needs its own `*Style` bundle and a
+    /// pile of arguments, so this asserts the property one level down: a
+    /// `StyledNode` on any entity resolves against the live theme. What each
+    /// widget declares is checked by its own tests; what this pins is that
+    /// declaring anything at all is enough to become reactive.
+    #[test]
+    fn declaring_a_styled_node_is_enough_to_follow_the_theme() {
+        let mut app = App::new();
+        app.add_plugins(ThemePlugin);
+
+        let e = app
+            .world_mut()
+            .spawn((
+                StyledNode::new().padding_x(crate::theme::Step::new(2)),
+                Node::default(),
+            ))
+            .id();
+        app.update();
+        assert_eq!(
+            app.world().get::<Node>(e).unwrap().padding.left,
+            Val::Px(8.0)
+        );
+
+        let coarse = ThemeConfig {
+            base: Base::EIGHT,
+            ..default()
+        };
+        app.insert_resource(coarse)
+            .insert_resource(coarse.build().expect("base 8 is coherent"));
+        app.update();
+
+        assert_eq!(
+            app.world().get::<Node>(e).unwrap().padding.left,
+            Val::Px(16.0)
+        );
+    }
+}
+
+#[cfg(test)]
+mod token_scale_tests {
+    use crate::list_row::ListRowTokens;
+    use crate::setting_row::SettingRowTokens;
+    use crate::theme::{Base, Scale};
+    use crate::tree_row::TreeRowTokens;
+
+    #[test]
+    fn the_generated_defaults_are_the_shipped_values() {
+        // This change is meant to be invisible: the defaults are now named
+        // steps rather than literals, and at base 4 they must land on
+        // exactly what they always were.
+        let l = ListRowTokens::default();
+        assert_eq!(
+            (
+                l.padding_x,
+                l.padding_y,
+                l.row_gap,
+                l.column_gap,
+                l.corner_radius
+            ),
+            (24.0, 8.0, 12.0, 16.0, 2.0)
+        );
+
+        let t = TreeRowTokens::default();
+        assert_eq!((t.indent_step, t.corner_radius), (8.0, 2.0));
+        assert_eq!(
+            (t.height, t.icon_size),
+            (22.0, 14.0),
+            "the strays stayed put"
+        );
+
+        let s = SettingRowTokens::default();
+        assert_eq!((s.padding_x, s.padding_y, s.row_gap), (24.0, 8.0, 12.0));
+        assert_eq!(
+            (s.section_gap, s.row_height, s.control_width),
+            (18.0, 36.0, 200.0),
+            "the off-scale values stayed put"
+        );
+    }
+
+    #[test]
+    fn a_coarser_base_scales_the_generated_fields_and_leaves_the_rest() {
+        // What generating the defaults buys: one input moves and the values
+        // that answer to the grid follow, while content measures and
+        // deliberately off-scale figures do not.
+        let coarse = Scale::new(Base::EIGHT);
+        let l = ListRowTokens::from_scale(coarse);
+        let base4 = ListRowTokens::default();
+
+        assert_eq!(l.padding_x, base4.padding_x * 2.0);
+        assert_eq!(l.row_gap, base4.row_gap * 2.0);
+        assert_eq!(
+            l.trail_min_width, base4.trail_min_width,
+            "a content measure does not follow the grid"
+        );
+
+        let s = SettingRowTokens::from_scale(coarse);
+        assert_eq!(s.padding_y, SettingRowTokens::default().padding_y * 2.0);
+        assert_eq!(s.control_width, 200.0);
+        assert_eq!(s.row_height, 36.0, "an off-scale height is not swept along");
+    }
+
+    #[test]
+    fn the_scale_reads_added_in_the_sweep_land_on_their_old_values() {
+        // The last pass routed a batch of literals through the scale —
+        // command's 4/12/16/24/6/8, number_field's 28 and 8, dialog's close
+        // radius 4. Every one is a step, and at the default base each must
+        // return exactly what it replaced or the change stopped being
+        // invisible.
+        use crate::theme::{Scale, Step};
+        let s = Scale::new(Base::default());
+        let at = |n: i8| s.at(Step::new(n)).get();
+        assert_eq!(
+            (at(0), at(1), at(2), at(3), at(4), at(5)),
+            (4.0, 6.0, 8.0, 12.0, 16.0, 24.0)
+        );
+    }
+
+    #[test]
+    fn overriding_a_token_still_works() {
+        // The reason these stay `Resource`s with public fields. Generating a
+        // default must not turn a tunable into a fixed value — a host that
+        // wants a denser row still writes one.
+        let l = ListRowTokens {
+            padding_x: 6.0,
+            ..Default::default()
+        };
+        assert_eq!(l.padding_x, 6.0);
+        assert_eq!(l.row_gap, 12.0, "the rest still comes from the scale");
+    }
+}

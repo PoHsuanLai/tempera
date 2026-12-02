@@ -6,7 +6,7 @@
 //! transitive crates).
 //!
 //! That property is a fact about the *manifest*, and a manifest edit can undo
-//! it silently: adding `tempera-widgets` to this crate's dependencies would
+//! it silently: adding `tempera` to this crate's dependencies would
 //! restore the coupling and nothing would fail. This file is the guard. It is
 //! an integration test, so it links against `tempera-theme` exactly the way an
 //! outside consumer does — if the crate ever needs a widget to build, this

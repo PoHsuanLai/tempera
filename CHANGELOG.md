@@ -1,8 +1,42 @@
 # Changelog
 
+## Unreleased: crate split (A1)
+
+### Added
+
+- New crate `tempera-widgets` (lib `tempera_widgets`): the unstyled behaviour
+  layer, modelled on `bevy_ui_widgets`. It depends on `bevy` only and has an
+  empty `TemperaWidgetsPlugin`; behaviour moves in over later changes. See
+  `docs/design/002-bevy-native-architecture.md`.
+- `tempera::TemperaPlugins`, a `PluginGroup` (modelled on `UiWidgetsPlugins`)
+  that adds `ThemePlugin` first and then every widget plugin.
+- `tempera::TemperaSystems` (`Tokens`, `Repaint`, `Sync`, `Command`,
+  `ContextMenu`), public system sets for ordering against tempera's `Update`
+  systems. Membership only; no new ordering.
+- A workspace layering test (`crates/tempera-widgets/tests/layering.rs`):
+  `tempera-widgets`, `tempera-tree` and `tempera-input` must not depend on
+  `tempera-theme` or `tempera`, and `tempera-theme` must not depend on `tempera`.
+
+### Changed
+
+- Package `tempera-widgets` renamed to `tempera` (see migration notes below).
+
+### Deprecated
+
+- `TemperaPlugin`: use `TemperaPlugins`.
+
 ## Unreleased: Bevy 0.20 migration
 
 ### Migration notes
+
+- **Package `tempera-widgets` is now `tempera`.** The styled widget crate moved
+  to `crates/tempera`. Its library name was already `tempera`, so `use
+  tempera::...` is unchanged; only `Cargo.toml` dependency lines that named the
+  package `tempera-widgets` (or `package = "tempera-widgets"`) must change to
+  `tempera`.
+- **`TemperaPlugin` is deprecated** in favour of `TemperaPlugins`. The group
+  does not tolerate a host that already added some of the widget plugins
+  (Bevy panics on a duplicate); add either the group or individual plugins.
 
 - **Keybind persistence is host-owned.** Removed `KeybindsPath`,
   `SavedKeybinds::load`, `SavedKeybinds::save`, `SavedKeybinds::storage_path`,

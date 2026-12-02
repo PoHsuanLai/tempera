@@ -9,7 +9,7 @@
 //! separately depend-able: a crate that needs to know what colour the surface
 //! is should not have to compile a text-input widget to find out.
 //!
-//! `tempera-widgets` re-exports this crate as `tempera::theme`, so a consumer
+//! `tempera` re-exports this crate as `tempera::theme`, so a consumer
 //! that wants both can keep writing one path.
 //!
 //! # A function, not a table

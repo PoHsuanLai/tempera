@@ -5290,6 +5290,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "55937e1799185b12863d447f42597ed69d9928686b8d88a1df17376a097d8369"
 
 [[package]]
+name = "tempera"
+version = "0.2.0"
+dependencies = [
+ "bevy",
+ "bevy_resvg",
+ "tempera-theme",
+]
+
+[[package]]
 name = "tempera-dock"
 version = "0.2.0"
 dependencies = [
@@ -5309,7 +5318,7 @@ dependencies = [
  "bevy",
  "serde",
  "serde_json",
- "tempera-widgets",
+ "tempera",
  "tracing",
 ]
 
@@ -5320,7 +5329,7 @@ dependencies = [
  "bevy",
  "bevy_resvg",
  "serde",
- "tempera-widgets",
+ "tempera",
  "tracing",
 ]
 
@@ -5346,8 +5355,7 @@ name = "tempera-widgets"
 version = "0.2.0"
 dependencies = [
  "bevy",
- "bevy_resvg",
- "tempera-theme",
+ "serde_json",
 ]
 
 [[package]]

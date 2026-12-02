@@ -14,7 +14,7 @@
 //! every point they looked at. Only the resolved rectangle was wrong.
 //!
 //! So this file runs a real `bevy_ui` layout pass and reads `ComputedNode`.
-//! Harness recipe is `tempera-widgets/tests/layout_containment.rs`.
+//! Harness recipe is `tempera/tests/layout_containment.rs`.
 
 use bevy::app::{HierarchyPropagatePlugin, PropagateSet, TaskPoolPlugin};
 use bevy::camera::{Camera, Camera2d, ComputedCameraValues, RenderTargetInfo, Viewport};

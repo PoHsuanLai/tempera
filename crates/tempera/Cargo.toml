@@ -1,0 +1,60 @@
+[package]
+name = "tempera"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Theme-aware UI widgets for bevy_ui — retained-mode, ECS-native"
+
+# The package and the library are both `tempera`: the styled layer, the
+# counterpart of `bevy_feathers`. The unstyled behaviour layer is the separate
+# `tempera-widgets` package (lib `tempera_widgets`), the counterpart of
+# `bevy_ui_widgets`. See docs/design/002-bevy-native-architecture.md.
+[lib]
+name = "tempera"
+
+[dependencies]
+# The design tokens. Re-exported as `tempera::theme`, so a consumer that wants
+# widgets and tokens together keeps writing one path.
+tempera-theme.workspace = true
+# Icons. Tempera's icons are SVG — a widget glyph is monochrome line art
+# that has to scale with `Metrics` and tint from the palette, which is what
+# a vector is for and what a bitmap is not.
+#
+# resvg is under this, but the part that matters is the *asset loader*:
+# icons resolve lazily through `AssetServer`, cached and refcounted, rather
+# than a startup pass that rasterises every icon whether or not it is ever
+# shown.
+#
+# Not optional, and not behind a feature. `ButtonContent::Icon` holds a
+# `UiSvg`, so a feature flag would change an enum variant's *type* — every
+# call site would break when the flag flipped, which is the opposite of what
+# a feature is for. If tempera ever needs to accept a bitmap, that is a new
+# arm on an icon enum, not a cfg.
+bevy_resvg = "3.0"
+bevy = { version = "0.20", default-features = false, features = [
+    "bevy_ui",
+    "ui",
+    "ui_picking",
+    "bevy_picking",
+    "bevy_window",
+    "bevy_winit",
+    "bevy_text",
+    "bevy_color",
+    "bevy_curve",
+    "bevy_log",
+    "bevy_render",
+    "default_font",
+    "system_clipboard",
+    "x11",
+    "wayland",
+    # Headless menu / popover / focus / dialog / tab / scroll widgets.
+    "bevy_ui_widgets",
+] }
+
+[dev-dependencies]
+bevy = { version = "0.20", features = ["default_font"] }
+
+[lints]
+workspace = true

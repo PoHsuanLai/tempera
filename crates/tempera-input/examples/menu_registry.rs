@@ -31,7 +31,7 @@ fn has_selection(s: Res<HasSelection>) -> bool {
 fn main() {
     let mut app = App::new();
     app.add_plugins(DefaultPlugins)
-        .add_plugins(TemperaPlugin)
+        .add_plugins(TemperaPlugins)
         .init_resource::<HasSelection>()
         .add_systems(Startup, setup)
         .add_systems(

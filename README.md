@@ -2,19 +2,21 @@
 
 Theme-aware widgets for `bevy_ui`, and the application shell built out of them.
 
-Two layers, one workspace:
+Layers, one workspace (see [the design](docs/design/002-bevy-native-architecture.md)):
 
 | crate | what it owns |
 | --- | --- |
-| `tempera-widgets` | buttons, dialogs, menus, selects, sliders, rows — the drawing |
+| `tempera-theme` | design tokens: spacing scale, palette, type ramp |
+| `tempera-widgets` | the unstyled behaviour layer (like `bevy_ui_widgets`): state, input, events, accessibility — no colours or sizes |
+| `tempera` | the styled widgets (like `bevy_feathers`): buttons, dialogs, menus, selects, sliders, rows — the drawing |
 | `tempera-input` | keybinds, commands, conditions, and dispatch |
 | `tempera-dock` | panes, splits, dividers, resize, and layout persistence |
 | `tempera-tree` | hierarchy, expansion, filtering, and indent — for any tree view |
 | `tempera-settings` | a tabbed settings dialog — the chrome, not what goes in it |
 
-`tempera-widgets` publishes its library as `tempera`, so a use site reads
-`tempera::button` rather than `tempera_widgets::button`. The package name says
-which crate of the workspace it is; the library name says what you are calling.
+The styled crate's package and library are both `tempera`, so a use site reads
+`tempera::button`. `tempera-widgets` (lib `tempera_widgets`) holds behaviour
+only and depends on neither `tempera-theme` nor `tempera`; a test enforces it.
 
 ## The line the layers hold
 

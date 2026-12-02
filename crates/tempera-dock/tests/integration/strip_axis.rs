@@ -11,7 +11,7 @@
 //! `Val` still passes — the strip is simply the wrong shape once laid out.
 //!
 //! That is why these run a real `bevy_ui` layout pass and read `ComputedNode`.
-//! The harness recipe comes from `tempera-widgets/tests/layout_containment.rs`.
+//! The harness recipe comes from `tempera/tests/layout_containment.rs`.
 //!
 //! # The property, not the spelling
 //!

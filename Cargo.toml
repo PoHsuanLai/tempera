@@ -1,15 +1,20 @@
 # tempera — design tokens, bevy_ui widgets, and the application shell built
 # out of them.
 #
-# Three layers, one workspace:
+# Four layers, one workspace (see docs/design/002-bevy-native-architecture.md):
 #
 #   crates/tempera-theme    the design tokens: a generated spacing scale, a
 #                           palette, a type ramp. Knows nothing about widgets —
 #                           the only thing it borrows from the UI layer is
 #                           `Val`, so a token can be assigned into a `Node`.
-#   crates/tempera-widgets  the widget library: buttons, dialogs, menus, rows.
-#                           Knows how to draw itself and nothing about who
-#                           asked. Re-exports the tokens as `tempera::theme`.
+#   crates/tempera-widgets  the unstyled behaviour layer, like `bevy_ui_widgets`:
+#                           state, input handling, events, accessibility. No
+#                           colours, no sizes, no dependency on the tokens or
+#                           on `tempera`.
+#   crates/tempera          the styled widget library, like `bevy_feathers`:
+#                           buttons, dialogs, menus, rows. Knows how to draw
+#                           itself and nothing about who asked. Re-exports the
+#                           tokens as `tempera::theme`.
 #   crates/tempera-*        the shell those widgets assemble into: keybinds and
 #                           commands, docking, trees, a settings dialog.
 #
@@ -27,6 +32,7 @@
 resolver = "2"
 members = [
     "crates/tempera-theme",
+    "crates/tempera",
     "crates/tempera-widgets",
     "crates/tempera-dock",
     "crates/tempera-input",
@@ -63,9 +69,12 @@ ron = "0.12"
 # could use it. Consumers still pin *this* repo by rev; the point is that the
 # two layers now move together.
 #
-# Named `tempera` here to match the library name the widget crate declares
-# (`[lib] name = "tempera"`), so every use site stays `tempera::button`.
-tempera = { package = "tempera-widgets", path = "crates/tempera-widgets" }
+# The package and the library are both `tempera`, so every use site is
+# `tempera::button`.
+tempera = { path = "crates/tempera" }
+
+# The unstyled behaviour layer. Depends on bevy only.
+tempera-widgets = { path = "crates/tempera-widgets" }
 
 # The design tokens, separately depend-able.
 #
@@ -77,7 +86,7 @@ tempera-theme = { path = "crates/tempera-theme" }
 
 # Keybinds, commands, and the keyboard vocabulary a keycap is drawn from.
 #
-# `tempera-widgets` depends on this, not the other way round. `KbdChord` and the
+# `tempera` depends on this, not the other way round. `KbdChord` and the
 # glyph tables are keyboard knowledge — `⌘` for Super does not depend on a
 # palette — so they live with the crate that owns bindings, and the widget that
 # draws a chip reads them. The reverse edge existed only so `tempera-input`
