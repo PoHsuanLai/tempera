@@ -9,4 +9,5 @@ mod menu_repaint;
 mod palette_repaints;
 mod plugin_self_sufficiency;
 mod support;
+mod tooltip_placement;
 mod tree_row_dimmed;

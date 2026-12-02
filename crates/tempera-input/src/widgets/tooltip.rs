@@ -1,6 +1,8 @@
 //! Live command-keybind resolution for `tempera::tooltip::Tooltip`.
 
 use bevy::prelude::*;
+#[cfg(test)]
+use tempera::tooltip::TooltipShortcutExt as _;
 use tempera::tooltip::{Tooltip, TooltipHover};
 
 use crate::command::{CommandId, CommandRegistry, Keybind};
@@ -21,7 +23,7 @@ pub fn resolve_command_shortcuts(
         let resolved = registry
             .get(tracks.0.as_str())
             .and_then(|command| keybinds.get(command).ok())
-            .map(|bind| bind.0.clone().into());
+            .map(|bind| tempera::kbd::KbdChord::from(bind.0.clone()).0);
 
         if tooltip.shortcut != resolved {
             tooltip.shortcut = resolved;
@@ -84,7 +86,7 @@ mod tests {
             .expect("button exists")
             .shortcut
             .as_ref()
-            .map(|chord| chord.chips().to_vec())
+            .cloned()
     }
 
     #[test]

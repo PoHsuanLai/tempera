@@ -1,7 +1,10 @@
 use bevy::prelude::*;
 
-use super::components::{Tooltip, TooltipArrow, TooltipPopup, TooltipPosition};
+use super::components::{TooltipArrow, TooltipStyle};
+use crate::kbd::KbdChord;
 use crate::theme::{ColorPalette, FontHandle, Step, Tokens, Typography};
+use crate::tooltip::{Tooltip, WINDOW_MARGIN, placements};
+use bevy::ui_widgets::popover::Popover;
 
 /// Half the diagonal of the rotated square that forms the arrow.
 ///
@@ -36,64 +39,49 @@ impl TooltipMetrics {
     }
 }
 
-/// Spawn the tooltip popup for `target`. Position is computed by
-/// the sync system on the next frame; we drop the popup at the
-/// target center initially. Sets `TooltipPopup { target }` so the
-/// hover-loss observer can find it.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn spawn_popup(
+/// Dress the empty popup `tempera-widgets` spawned: surface, text, shortcut
+/// chips and arrow. The popup already has its `Popover`, clip override, z-index
+/// and accessibility node; this only adds appearance and the arrow's gap.
+pub(crate) fn dress_popup(
     commands: &mut Commands,
-    target: Entity,
+    popup: Entity,
     tooltip: &Tooltip,
-    target_center: Vec2,
-    _target_half: Vec2,
-    _window_size: Vec2,
+    style: TooltipStyle,
     palette: &ColorPalette,
     typography: &Typography,
     font: &FontHandle,
     metrics: &TooltipMetrics,
-) -> Entity {
+) {
     // shadcn tooltip is inverted: bg-foreground, text-background.
     let bg = palette.foreground;
     let fg = palette.background;
     let text_font = font.text_font(typography.sm);
 
-    let popup = commands
-        .spawn((
-            TooltipPopup {
-                target,
-                position: tooltip.position,
-            },
-            Node {
-                position_type: PositionType::Absolute,
-                // Park off-screen until `sync_popup_positions` measures
-                // the popup's ComputedNode and writes the correct
-                // position. We stay `Visibility::Hidden` until then so
-                // the user never sees the parked frame.
-                left: Val::Px(target_center.x),
-                top: Val::Px(target_center.y),
-                padding: UiRect::axes(Val::Px(metrics.padding_x), Val::Px(metrics.padding_y)),
-                max_width: Val::Px(tooltip.max_width),
-                border_radius: BorderRadius::all(Val::Px(metrics.corner_radius)),
-                // Lay text + shortcut chips out as a row so the kbd
-                // chips sit to the right of the message (matches
-                // shadcn's `<TooltipContent>Save <Kbd>S</Kbd></...>`).
-                flex_direction: FlexDirection::Row,
-                align_items: AlignItems::Center,
-                column_gap: Val::Px(metrics.gap_between_label_and_chip),
-                ..default()
-            },
-            // Spawn invisible — the sync system flips this to
-            // `Visibility::Inherited` on the first frame the position
-            // is correctly computed. Avoids a one-frame flash at the
-            // target center followed by a jump to the resolved side.
-            Visibility::Hidden,
-            BackgroundColor(bg),
-            GlobalZIndex(super::systems::Z_TOOLTIP),
-            bevy::picking::Pickable::IGNORE,
-            Name::new("tempera::tooltip::popup"),
-        ))
-        .id();
+    let gap = if style.show_arrow {
+        ARROW_SIZE + 2.0
+    } else {
+        4.0
+    };
+
+    commands.entity(popup).insert((
+        Node {
+            position_type: PositionType::Absolute,
+            padding: UiRect::axes(Val::Px(metrics.padding_x), Val::Px(metrics.padding_y)),
+            max_width: Val::Px(style.max_width),
+            border_radius: BorderRadius::all(Val::Px(metrics.corner_radius)),
+            // Text and shortcut chips in a row (shadcn's
+            // `<TooltipContent>Save <Kbd>S</Kbd></...>`).
+            flex_direction: FlexDirection::Row,
+            align_items: AlignItems::Center,
+            column_gap: Val::Px(metrics.gap_between_label_and_chip),
+            ..default()
+        },
+        Popover {
+            positions: placements(tooltip.position, gap),
+            window_margin: WINDOW_MARGIN,
+        },
+        BackgroundColor(bg),
+    ));
 
     commands.spawn((
         Text::new(tooltip.text.clone()),
@@ -103,21 +91,21 @@ pub(crate) fn spawn_popup(
         ChildOf(popup),
     ));
 
-    if let Some(chord) = &tooltip.shortcut {
-        spawn_kbd_chips_for_tooltip(commands, popup, chord, palette, typography, font);
+    if let Some(chips) = &tooltip.shortcut {
+        spawn_kbd_chips_for_tooltip(
+            commands,
+            popup,
+            KbdChord(chips.clone()),
+            palette,
+            typography,
+            font,
+        );
     }
 
-    if tooltip.show_arrow {
-        // True triangle: a colored square rotated 45° so its corner
-        // protrudes from the popup edge. Half the diamond is hidden
-        // behind the popup; the visible half reads as a right-angle
-        // triangle pointing at the target. The sync system places it
-        // each frame so the protruding corner aligns with the
-        // tooltip-target axis.
-        //
-        // We use the diagonal length `s = ARROW_SIZE * √2` for the
-        // square edge so the protruding half matches `ARROW_SIZE` on
-        // each axis (same visual footprint as the old flat tab).
+    if style.show_arrow {
+        // A square rotated 45° so its corner protrudes from the popup edge;
+        // half is hidden behind the popup. `position_arrows` places it once
+        // `Popover` has chosen a side, so it starts hidden.
         let edge = ARROW_SIZE * std::f32::consts::SQRT_2;
         commands.spawn((
             TooltipArrow,
@@ -129,14 +117,13 @@ pub(crate) fn spawn_popup(
                 top: Val::Px(0.0),
                 ..default()
             },
+            Visibility::Hidden,
             UiTransform::from_rotation(Rot2::FRAC_PI_4),
             BackgroundColor(bg),
             bevy::picking::Pickable::IGNORE,
             ChildOf(popup),
         ));
     }
-
-    popup
 }
 
 /// Spawn the kbd chips as children of the tooltip popup.
@@ -153,14 +140,14 @@ pub(crate) fn spawn_popup(
 fn spawn_kbd_chips_for_tooltip(
     commands: &mut Commands,
     parent: Entity,
-    chord: &crate::kbd::KbdChord,
+    chord: crate::kbd::KbdChord,
     palette: &ColorPalette,
     typography: &Typography,
     font: &FontHandle,
 ) {
     let row = crate::kbd::spawn_kbd_in(
         commands,
-        chord.clone(),
+        chord,
         crate::kbd::KbdColors::on_inverted(palette),
         // The popup owns these colours; `repaint_kbd` must not resolve them
         // back to the standard palette.
@@ -172,9 +159,3 @@ fn spawn_kbd_chips_for_tooltip(
         .entity(row)
         .insert((ChildOf(parent), bevy::picking::Pickable::IGNORE));
 }
-
-/// Suppress warning — `TooltipPosition` is part of the public API.
-#[allow(dead_code)]
-const _: fn() = || {
-    let _ = TooltipPosition::Auto;
-};

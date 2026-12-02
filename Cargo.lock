@@ -5296,6 +5296,7 @@ dependencies = [
  "bevy",
  "bevy_resvg",
  "tempera-theme",
+ "tempera-widgets",
 ]
 
 [[package]]
@@ -5355,6 +5356,7 @@ dependencies = [
 name = "tempera-widgets"
 version = "0.2.0"
 dependencies = [
+ "accesskit",
  "bevy",
  "serde_json",
 ]
