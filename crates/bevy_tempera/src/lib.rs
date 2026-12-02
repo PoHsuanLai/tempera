@@ -7,21 +7,28 @@
 //!
 //! ## Theme tokens
 //!
-//! Theme data is decomposed into small, independent resources
+//! Colours are [`ColorPalette`] slots published into `bevy_feathers`' `UiTheme`
+//! under string tokens (see [`theme::tokens`]), and nodes paint from them with
+//! Feathers' `ThemeBackgroundColor`, `ThemeBorderColor` and `ThemeTextColor`.
+//! Feathers' own systems do the repainting, so tempera needs Feathers'
+//! `FeathersCorePlugin` (part of `FeathersPlugins`): [`TemperaPlugins`] asserts
+//! it. Change [`ColorPalette`] and Feathers widgets and tempera widgets both
+//! follow.
+//!
+//! The rest of the theme data is decomposed into small, independent resources
 //! ([`ColorPalette`], [`Spacing`], [`Typography`], [`FontHandle`],
 //! [`menu_tokens::MenuTokens`]). Widget systems pull only the sub-resources they
 //! actually read, which keeps scheduling parallel and dependencies
 //! visible.
 //!
 //! ```ignore
-//! use bevy::input_focus::tab_navigation::TabNavigationPlugin;
-//! use bevy::picking::cursor::CursorIconPlugin;
 //! use bevy::prelude::*;
+//! use bevy_feathers::FeathersPlugins;
 //! use bevy_resvg::plugin::SvgPlugin;
 //! use bevy_tempera::TemperaPlugins;
 //!
 //! App::new()
-//!     .add_plugins((DefaultPlugins, TabNavigationPlugin, CursorIconPlugin, SvgPlugin))
+//!     .add_plugins((DefaultPlugins, FeathersPlugins, SvgPlugin))
 //!     .add_plugins(TemperaPlugins)
 //!     .run();
 //! ```
@@ -243,19 +250,16 @@ pub mod prelude {
 ///   `UiWidgetsPlugins` that tempera's widgets are built on (`Button`,
 ///   `Checkbox`, `RadioGroup`, `Slider`, `TextInput`, `Menu`, `Popover`,
 ///   `Dialog`, `ModalDialog`, `PointerFocus`). `DefaultPlugins` has them all.
+/// - `bevy_feathers::FeathersCorePlugin` (add `FeathersPlugins`): it owns the
+///   `UiTheme` repaint systems, so without it every themed node keeps the
+///   default colour. `FeathersPlugins` also adds `TabNavigationPlugin`
+///   (Tab / Shift+Tab focus traversal) and `CursorIconPlugin` (pointer cursor
+///   over a widget), so the host does not add those separately.
 /// - `bevy_resvg::plugin::SvgPlugin`: icons are SVG, and without the loader
 ///   every icon silently stays blank.
 ///
-/// Two more are the host's to add but are deliberately **not** asserted,
-/// because nothing breaks without them:
-///
-/// - `TabNavigationPlugin`: without it Tab / Shift+Tab do not move focus.
-/// - `CursorIconPlugin` (`bevy::picking::cursor`): without it the pointer
-///   cursor never changes over a widget.
-///
-/// Add them for a complete keyboard and pointer experience. Bevy's own
-/// `FeathersPlugins` adds the first two unguarded, so tempera adding them
-/// would panic in an app that also uses Feathers.
+/// Feathers adds `TabNavigationPlugin` and `CursorIconPlugin` unguarded, so
+/// tempera adding them would panic in an app that also uses Feathers.
 pub struct TemperaCorePlugin;
 
 impl Plugin for TemperaCorePlugin {
@@ -286,26 +290,20 @@ impl Plugin for TemperaCorePlugin {
             w::DialogPlugin => "DialogPlugin",
             w::ModalDialogPlugin => "ModalDialogPlugin",
         );
-        let bevy_missing = !missing.is_empty();
-        let svg_missing = !app.is_plugin_added::<bevy_resvg::plugin::SvgPlugin>();
+        if !app.is_plugin_added::<bevy_feathers::FeathersCorePlugin>() {
+            missing.push("FeathersCorePlugin");
+        }
+        if !app.is_plugin_added::<bevy_resvg::plugin::SvgPlugin>() {
+            missing.push("SvgPlugin");
+        }
 
         assert!(
-            !bevy_missing && !svg_missing,
+            missing.is_empty(),
             "TemperaPlugins requires DefaultPlugins (or UiWidgetsPlugins + \
-             InputFocusPlugin + InputDispatchPlugin) and the host must add \
-             SvgPlugin (bevy_resvg::plugin::SvgPlugin); also add \
-             TabNavigationPlugin and CursorIconPlugin for keyboard focus \
-             traversal and cursor changes. Missing: {}{}",
+             InputFocusPlugin + InputDispatchPlugin), bevy_feathers' \
+             FeathersPlugins (it paints the theme, and adds TabNavigationPlugin \
+             and CursorIconPlugin) and bevy_resvg's SvgPlugin. Missing: {}",
             missing.join(", "),
-            if svg_missing {
-                if bevy_missing {
-                    ", SvgPlugin"
-                } else {
-                    "SvgPlugin"
-                }
-            } else {
-                ""
-            },
         );
     }
 }
@@ -322,19 +320,18 @@ impl Plugin for TemperaCorePlugin {
 /// own expects the host to have added `TemperaThemePlugin`.
 ///
 /// The host supplies Bevy's own plugins: `DefaultPlugins` already contains the
-/// ones tempera needs, and the host adds `TabNavigationPlugin`,
-/// `CursorIconPlugin` and `bevy_resvg`'s `SvgPlugin`. See
-/// [`TemperaCorePlugin`] for what is checked and what happens without each.
+/// ones tempera needs, and the host adds `bevy_feathers`' `FeathersPlugins`
+/// (the theme repaint, tab navigation, cursor icons) and `bevy_resvg`'s
+/// `SvgPlugin`. See [`TemperaCorePlugin`] for what is checked.
 ///
 /// ```ignore
-/// use bevy::input_focus::tab_navigation::TabNavigationPlugin;
-/// use bevy::picking::cursor::CursorIconPlugin;
 /// use bevy::prelude::*;
+/// use bevy_feathers::FeathersPlugins;
 /// use bevy_resvg::plugin::SvgPlugin;
 /// use bevy_tempera::TemperaPlugins;
 ///
 /// App::new()
-///     .add_plugins((DefaultPlugins, TabNavigationPlugin, CursorIconPlugin, SvgPlugin))
+///     .add_plugins((DefaultPlugins, FeathersPlugins, SvgPlugin))
 ///     .add_plugins(TemperaPlugins)
 ///     .run();
 /// ```

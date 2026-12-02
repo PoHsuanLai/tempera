@@ -4,7 +4,7 @@
 
 use bevy::prelude::*;
 
-use crate::theme::{ThemeBg, ThemeToken};
+use crate::theme::{ThemeBackgroundColor, tokens};
 
 /// Orientation of a separator.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -36,7 +36,7 @@ pub fn spawn_separator(
                 ..default()
             },
             Separator,
-            ThemeBg(ThemeToken::Border),
+            ThemeBackgroundColor(tokens::BORDER),
             Name::new("bevy_tempera::separator"),
         ))
         .id()

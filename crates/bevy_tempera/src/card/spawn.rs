@@ -7,8 +7,8 @@ use bevy_resvg::prelude::SvgAsset;
 
 use super::components::{CardChevron, CardTitle};
 use crate::theme::{
-    ColorPalette, ControlSize, FontHandle, Step, StyledNode, ThemeBg, ThemeFg, ThemeToken,
-    Typography,
+    ColorPalette, ControlSize, FontHandle, Step, StyledNode, ThemeBackgroundColor, ThemeTextColor,
+    Typography, tokens,
 };
 use bevy_tempera_widgets::card::{Card, CardBody, CardHeader};
 
@@ -88,7 +88,7 @@ pub fn spawn_card(
             // `card` rather than `background`: a card sits *on* the surface
             // behind it, and reading the same token as that surface would
             // make its edges invisible.
-            ThemeBg(ThemeToken::Card),
+            ThemeBackgroundColor(tokens::CARD),
             ChildOf(parent),
             Name::new("bevy_tempera::card"),
         ))
@@ -114,7 +114,7 @@ pub fn spawn_card(
         CardTitle,
         Text::new(title.into()),
         style.font.text_font_bold(style.typography.sm),
-        ThemeFg(ThemeToken::Foreground),
+        ThemeTextColor(tokens::FOREGROUND),
         bevy::picking::Pickable::IGNORE,
         ChildOf(header),
     ));

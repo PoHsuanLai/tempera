@@ -6,7 +6,7 @@ use super::components::{
     SettingSectionLabel,
 };
 use crate::theme::{
-    Base, ColorPalette, FontHandle, Scale, Spacing, Step, ThemeFg, ThemeToken, Typography,
+    Base, ColorPalette, FontHandle, Scale, Spacing, Step, ThemeTextColor, Typography, tokens,
 };
 
 /// Row metrics.
@@ -170,7 +170,7 @@ pub fn spawn_setting_row(
         SettingRowLabel,
         Text::new(spec.label),
         style.font.text_font(style.typography.sm),
-        ThemeFg(ThemeToken::Foreground),
+        ThemeTextColor(tokens::FOREGROUND),
         ChildOf(label_col),
     ));
 
@@ -179,7 +179,7 @@ pub fn spawn_setting_row(
             SettingRowDescription,
             Text::new(description),
             style.font.text_font(style.typography.xs),
-            ThemeFg(ThemeToken::MutedForeground),
+            ThemeTextColor(tokens::MUTED_FOREGROUND),
             ChildOf(label_col),
         ));
     }
@@ -228,7 +228,7 @@ pub fn spawn_section_header(
         SettingSectionLabel,
         Text::new(text.to_string()),
         style.font.text_font(style.typography.xs),
-        ThemeFg(ThemeToken::MutedForeground),
+        ThemeTextColor(tokens::MUTED_FOREGROUND),
         ChildOf(header),
     ));
 

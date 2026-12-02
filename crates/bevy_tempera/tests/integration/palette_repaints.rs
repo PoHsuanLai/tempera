@@ -21,16 +21,12 @@
 
 use bevy::ecs::system::SystemState;
 use bevy::prelude::*;
-use bevy_tempera::theme::{ColorPalette, TemperaThemePlugin};
+use bevy_tempera::theme::{ColorPalette, TemperaThemePlugin, ThemeTextColor};
 
-/// A headless app with the theme resources and a font, starting dark.
+/// A headless host (input, picking, Feathers) with the theme, starting dark.
 fn app() -> App {
-    let mut app = App::new();
-    app.add_plugins(MinimalPlugins)
-        .add_plugins(bevy::asset::AssetPlugin::default())
-        .add_plugins(bevy::image::ImagePlugin::default())
-        .add_plugins(bevy::text::TextPlugin)
-        .add_plugins(TemperaThemePlugin)
+    let mut app = super::support::host_app();
+    app.add_plugins(TemperaThemePlugin)
         .insert_resource(ColorPalette::dark());
     app
 }
@@ -102,10 +98,6 @@ fn a_selects_display_text_follows_the_theme() {
     // `ContextMenuStylePlugin` added below registers the messages the shared menu
     // systems read: an unregistered message fails system-param validation
     // rather than reading empty.
-    app.add_plugins(bevy::input::InputPlugin)
-        .add_plugins(bevy::picking::PickingPlugin)
-        .add_plugins(bevy::picking::InteractionPlugin);
-    super::support::bevy_prerequisites(&mut app);
     app.add_plugins(bevy_tempera::context_menu::ContextMenuStylePlugin)
         .add_plugins(SelectStylePlugin);
 
@@ -372,10 +364,6 @@ fn the_menu_tokens_follow_the_palette() {
     use bevy_tempera::prelude::MenuTokens;
 
     let mut app = app();
-    app.add_plugins(bevy::input::InputPlugin)
-        .add_plugins(bevy::picking::PickingPlugin)
-        .add_plugins(bevy::picking::InteractionPlugin);
-    super::support::bevy_prerequisites(&mut app);
     app.add_plugins(bevy_tempera::context_menu::ContextMenuStylePlugin);
     app.update();
 
@@ -486,4 +474,96 @@ fn a_dialog_follows_the_theme_and_one_opened_later_starts_in_it() {
             "a title kept the old theme"
         );
     }
+}
+
+/// A Feathers widget and a tempera widget in one app share the palette.
+///
+/// This is the point of putting the palette in `bevy_feathers`' `UiTheme`:
+/// `feathers.text.main` is Feathers' regular text colour (its `label` paints
+/// from it) and tempera's `foreground`, so one `ColorPalette` switch must move
+/// both, with no host code in between. The tempera button repaints from the
+/// palette directly (it has hover and press states); the label is the shared
+/// token.
+#[test]
+fn a_feathers_widget_and_a_tempera_button_follow_the_same_palette() {
+    use bevy::scene::WorldSceneExt;
+    use bevy_feathers::controls::FeathersButton;
+    use bevy_feathers::display::label;
+    use bevy_tempera::button::{
+        ButtonContent, ButtonStyle, ButtonStylePlugin, ButtonVariant, spawn_button,
+    };
+
+    let mut app = app();
+    // `DefaultPlugins` has the scene plugin Feathers' widgets are spawned with.
+    app.add_plugins(bevy::scene::ScenePlugin)
+        .add_plugins(ButtonStylePlugin);
+
+    // Feathers: a button, and a label (painted from `feathers.text.main`) in it.
+    let feathers_button = app
+        .world_mut()
+        .spawn_scene(bevy::scene::bsn! { FeathersButton })
+        .unwrap()
+        .id();
+    let feathers_label = app
+        .world_mut()
+        .spawn_scene(label("Feathers"))
+        .unwrap()
+        .insert(ChildOf(feathers_button))
+        .id();
+
+    // tempera: a primary button (its fill is the palette's `primary`), and a
+    // label on the shared `tokens::FOREGROUND` key.
+    let tempera_label = app
+        .world_mut()
+        .spawn((
+            Text::new("tempera"),
+            ThemeTextColor(bevy_tempera::theme::tokens::FOREGROUND),
+        ))
+        .id();
+    let world = app.world_mut();
+    let mut state: SystemState<(Commands, ButtonStyle)> = SystemState::new(world);
+    let tempera_button = {
+        let (mut commands, style) = state.get(world).expect("theme resources present");
+        spawn_button(
+            &mut commands,
+            &style,
+            ButtonContent::text("tempera"),
+            ButtonVariant::Default,
+        )
+    };
+    state.apply(world);
+
+    let feathers_text = |app: &App| app.world().get::<TextColor>(feathers_label).unwrap().0;
+
+    app.update();
+    let dark = ColorPalette::dark();
+    assert_eq!(feathers_text(&app), dark.foreground);
+    let tempera_label_text = |app: &App| app.world().get::<TextColor>(tempera_label).unwrap().0;
+    let tempera_fill = |app: &App| {
+        app.world()
+            .get::<BackgroundColor>(tempera_button)
+            .unwrap()
+            .0
+    };
+    assert_eq!(tempera_label_text(&app), feathers_text(&app));
+    assert_eq!(tempera_fill(&app), dark.primary);
+
+    go_light(&mut app);
+    let light = ColorPalette::light();
+    assert_ne!(light.foreground, dark.foreground);
+    assert_eq!(
+        feathers_text(&app),
+        light.foreground,
+        "the Feathers label did not follow the palette"
+    );
+    assert_eq!(
+        tempera_label_text(&app),
+        light.foreground,
+        "the tempera label on the shared token did not follow the palette"
+    );
+    assert_eq!(
+        tempera_fill(&app),
+        light.primary,
+        "the tempera button did not follow the palette"
+    );
 }
