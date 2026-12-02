@@ -1,0 +1,28 @@
+[package]
+name = "bevy_tempera_widgets"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Unstyled behaviour for bevy_ui widgets: state, input, events, accessibility"
+
+# Bevy only, with the features this layer reads. It must not depend on
+# `bevy_tempera_theme` or `bevy_tempera`: the layering test in `tests/layering.rs`
+# enforces that. `bevy_a11y` has no feature of its own in 0.20; it comes in
+# with `bevy_ui`. Platform features (windowing, renderer) belong to the host.
+[dependencies]
+bevy = { workspace = true, features = [
+    "bevy_ui",
+    "bevy_ui_widgets",
+    "bevy_input_focus",
+    "bevy_picking",
+] }
+# The version Bevy's own widgets use (`bevy_a11y` no longer re-exports it).
+accesskit = "0.24"
+
+[dev-dependencies]
+serde_json = "1"
+
+[lints]
+workspace = true

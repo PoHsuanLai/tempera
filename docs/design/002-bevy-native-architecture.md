@@ -10,8 +10,8 @@ Mirror Bevy 0.20's own UI split, including its names:
 | Bevy | tempera | Owns |
 |---|---|---|
 | `bevy_ui` / `bevy_ui_render` | (used as-is) | layout, drawing |
-| `bevy_ui_widgets` — "unstyled common widgets" | **`tempera-widgets`** | behaviour Bevy lacks: state markers, input handling, events, accessibility. No colours, no sizes, no theme dependency. |
-| `bevy_feathers` — styled widgets | **`tempera`** (package; lib was already `tempera`) | appearance: palette, tokens, `StyledNode`, motion |
+| `bevy_ui_widgets` — "unstyled common widgets" | **`bevy_tempera_widgets`** | behaviour Bevy lacks: state markers, input handling, events, accessibility. No colours, no sizes, no theme dependency. |
+| `bevy_feathers` — styled widgets | **`bevy_tempera`** (package; lib was already `bevy_tempera`) | appearance: palette, tokens, `StyledNode`, motion |
 
 Bevy owns what a widget *does*; tempera owns what it *looks like*, plus the
 behaviour Bevy does not have yet (tooltip delay, submenus, command palette,
@@ -27,7 +27,7 @@ toasts, number field).
    `ValueChange<T>` / its own entity event and never applies the change
    itself. Applying is an opt-in `*_self_update` observer the app adds — never
    registered globally by tempera.
-   *Exception, app-shell compositions:* `tempera-settings` attaches Bevy's
+   *Exception, app-shell compositions:* `bevy_tempera_settings` attaches Bevy's
    `tablist_self_update` to **its own sidebar entity only**, so the settings
    dialog works out of the box. It is scoped (never global) and can be opted out
    with `SettingsSelfUpdate(false)`, which also holds against a host-wide
@@ -38,7 +38,7 @@ toasts, number field).
 4. **No primary-window queries.** Placement goes through Bevy `Popover`, which
    is render-target relative.
 5. **Accessibility** (`AccessibilityNode`) is part of behaviour and lives in
-   `tempera-widgets`.
+   `bevy_tempera_widgets`.
 
 ### Plugin rules (from `UiWidgetsPlugins` / `FeathersPlugins`)
 
@@ -54,17 +54,17 @@ toasts, number field).
 ### Crate graph (target)
 
 ```
-bevy ─┬─ tempera-theme      tokens only
-      ├─ tempera-widgets    unstyled behaviour (no tempera-theme)
-      ├─ tempera-tree       pure visible-rows model (no bevy_ui)
-      ├─ tempera-input      commands, chords, When (no UI)
-      ├─ tempera-dock       layout tree, resize, drag, persistence
+bevy ─┬─ bevy_tempera_theme      tokens only
+      ├─ bevy_tempera_widgets    unstyled behaviour (no bevy_tempera_theme)
+      ├─ bevy_tempera_tree       pure visible-rows model (no bevy_ui)
+      ├─ bevy_tempera_input      commands, chords, When (no UI)
+      ├─ bevy_tempera_dock       layout tree, resize, drag, persistence
       └─ tempera            styled; optional `dock` / `input` features
-           └─ tempera-settings
+           └─ bevy_tempera_settings
 ```
 
 Enforced by a `cargo metadata` layering test and per-widget tests that run
-`tempera-widgets` with no theme plugin.
+`bevy_tempera_widgets` with no theme plugin.
 
 ## Decisions taken along the way
 
@@ -87,8 +87,8 @@ Enforced by a `cargo metadata` layering test and per-widget tests that run
 - *Is a new crate worth it?* Yes: a module boundary is not enforced by
   anything, and today `ColorPalette` is reachable from every widget's
   components. A crate makes a palette read in behaviour a compile error.
-- *Renaming `tempera-widgets` → `tempera` changes what the old package name
-  means.* Accepted: breaking release, the lib name `tempera` is unchanged, and
+- *Renaming `bevy_tempera_widgets` → `bevy_tempera` changes what the old package name
+  means.* Accepted: breaking release, the lib name `bevy_tempera` is unchanged, and
   the workspace alias already reads `tempera = …`.
 - *Removing global self-update observers silently stops checkboxes/sliders/tabs
   updating in hosts that relied on it.* Mitigation: a `TemperaSelfUpdatePlugin`
@@ -107,36 +107,36 @@ Enforced by a `cargo metadata` layering test and per-widget tests that run
 Stacked, each buildable and tested on its own.
 
 **Phase A — shape**
-1. A1: rename package `tempera-widgets` → `tempera` (dir `crates/tempera`);
-   create the unstyled `tempera-widgets` crate skeleton and the layering test;
+1. A1: rename package `bevy_tempera_widgets` → `bevy_tempera` (dir `crates/tempera`);
+   create the unstyled `bevy_tempera_widgets` crate skeleton and the layering test;
    add `TemperaPlugins` and `TemperaSystems`.
 2. A2: stop adding Bevy plugins (startup assert instead), remove per-widget
    `ThemePlugin` adds, trim Cargo features, optional `dock`/`input` features.
 
-**Phase B — behaviour onto Bevy / into `tempera-widgets`**
+**Phase B — behaviour onto Bevy / into `bevy_tempera_widgets`**
 3. B1: self-update opt-in (`TemperaSelfUpdatePlugin`), Bevy `Selected`,
    `radio_self_update`, `ValueChange<T>` for number field and select.
 4. B2: tabs on `TabList`/`Tab`.
-5. B3: tooltip — state machine to `tempera-widgets`, placement via `Popover`,
+5. B3: tooltip — state machine to `bevy_tempera_widgets`, placement via `Popover`,
    a11y.
 6. B4: context menu — placement/dismissal via `Popover`; submenus to
-   `tempera-widgets`.
+   `bevy_tempera_widgets`.
 7. B5: dropdown and select on `MenuButton` + `MenuPopup` + `ListBox`.
-8. B6: command palette — behaviour to `tempera-widgets`, query event (no
+8. B6: command palette — behaviour to `bevy_tempera_widgets`, query event (no
    matcher), a11y.
 9. B7: toast, number field, card (on `Checkbox`) — behaviour to
-   `tempera-widgets`, a11y.
-10. B8: dock colours to `tempera`, `tempera-input`'s widgets module to
-    `tempera`, settings on `TabList`, directional navigation.
+   `bevy_tempera_widgets`, a11y.
+10. B8: dock colours to `bevy_tempera`, `bevy_tempera_input`'s widgets module to
+    `bevy_tempera`, settings on `TabList`, directional navigation.
 
 **Side PRs (independent)**
 - S1: CSS-style `Transition` replaces `Spring`/`EaseTween`.
-- S2: `bevy_color` luminance in `tempera-theme`.
+- S2: `bevy_color` luminance in `bevy_tempera_theme`.
 
 **Phase C — BSN** (re-evaluate first): token theme layer (`ThemeBg(Token)`),
 then styled widgets as `bsn!` scenes, leaf widgets first.
 
-- *C0, token theme layer — done.* `tempera-theme` has `ThemeToken` (one variant
+- *C0, token theme layer — done.* `bevy_tempera_theme` has `ThemeToken` (one variant
   per `ColorPalette` field), `ThemeBg`/`ThemeFg`/`ThemeBorder`, an `On<Insert>`
   paint and one palette-gated repaint system, mirroring Feathers' `ThemeBackgroundColor`
   family. Migrated: `separator`, `progress`, `card`, `setting_row`, `dialog`.

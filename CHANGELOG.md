@@ -14,7 +14,7 @@
 
 ### Additions
 
-- **`tempera-dock`: `DockMinSize(Vec2)`**, on the `DockRoot`: the smallest size
+- **`bevy_tempera_dock`: `DockMinSize(Vec2)`**, on the `DockRoot`: the smallest size
   the current layout needs (children's minimums plus visible dividers along a
   split, the largest across it). `Reflect`, kept up to date when a minimum, a
   pane's visibility or the tree changes. A host copies it into
@@ -25,7 +25,7 @@
 
 ### Additions
 
-- **`tempera-theme`: `ThemeToken`, `ThemeBg`, `ThemeFg`, `ThemeBorder`.** A widget
+- **`bevy_tempera_theme`: `ThemeToken`, `ThemeBg`, `ThemeFg`, `ThemeBorder`.** A widget
   declares which palette slot paints a node (`ThemeBg(ThemeToken::Card)`) instead
   of copying the colour at spawn. `ThemeToken` has one variant per `ColorPalette`
   field and `ThemeToken::resolve(&palette)`. The components are immutable,
@@ -87,14 +87,14 @@
   `ListRowId`, `SliderSize`, `SwitchSize`, `TextInputPlaceholder`,
   `TextInputVariant`, `ToggleGroupKind`, `ToggleItem`. Replace with `insert`
   instead of `get_mut`.
-- `tempera-theme`: `Tokens` has a new `motion` field (see S1).
+- `bevy_tempera_theme`: `Tokens` has a new `motion` field (see S1).
 
 ### Additions
 
 - `Reflect` plus `#[reflect(Component/Resource/Event)]` and `register_type` on every
   public component, resource and event that lacked it, across all crates
   (`Base`, `Step`, `Scale` and the length newtypes are `reflect(opaque)`). The pure
-  `tempera-tree` crate registers its types with the new, optional
+  `bevy_tempera_tree` crate registers its types with the new, optional
   `TemperaTreePlugin`.
 - `#[require(Hovered, EntityCursor = pointer())]` on `TemperaButton`,
   `TemperaCheckbox`, `Switch`, `ToggleItem` and `TreeRow`, replacing the lines in
@@ -104,13 +104,13 @@
   repaint too), so an idle palette costs nothing per frame.
 - `dismiss_on_outside_press` and the `CloseAll`/`FocusRoot` handling of `on_menu_event`
   were copied across dropdown, select and menu; they are now one generic observer
-  in `tempera-widgets` (internal, no API change).
+  in `bevy_tempera_widgets` (internal, no API change).
 
 ## Unreleased: CSS transitions replace `Spring` and `EaseTween` (S1)
 
 ### What changed
 
-`tempera::anim` is now CSS `transition` semantics: fixed duration plus
+`bevy_tempera::anim` is now CSS `transition` semantics: fixed duration plus
 cubic-bezier easing (`bevy::curve::CubicSegment::new_bezier_easing`), driven by
 elapsed `Time` (frame-rate independent), retargeting from the current value, and
 the CSS reversing shortening factor (reversing to the previous start takes
@@ -126,7 +126,7 @@ proportionally less time). `Spring`, `EaseTween`, `Lerpable` and
   a run condition, so idle frames cost nothing. Switch, checkbox and toast plugins
   add `TransitionPlugin<f32>` themselves.
 - `ReducedMotion(bool)` resource: `true` makes every transition instant.
-- New theme token `tempera_theme::Motion` (`Tokens::motion`): default
+- New theme token `bevy_tempera_theme::Motion` (`Tokens::motion`): default
   `150ms cubic-bezier(0.4, 0, 0.2, 1)` (`Motion::STANDARD`); `Motion::EASE` is CSS
   `ease`.
 - `SwitchStyle` gains a `tokens: Res<Tokens>` field (a `SystemParam`; only code
@@ -146,28 +146,28 @@ thumb, checkbox glyph and toast slide now take 150 ms with the standard curve.
 
 ## Unreleased: relative luminance from `bevy_color` (S2)
 
-- `tempera-theme`'s hand-rolled sRGB linearisation is replaced by
+- `bevy_tempera_theme`'s hand-rolled sRGB linearisation is replaced by
   `Color::to_linear().luminance()`; Bevy's `LinearRgba` luminance is the WCAG
   formula (0.2126 / 0.7152 / 0.0722 on linear RGB), and its sRGB threshold
   (0.04045) matches. Use `to_linear()` first: `Color::luminance` itself returns
   lightness for some variants (e.g. `Hsla`).
-- New `tempera_theme::contrast_ratio(a, b)` (WCAG 2.x, 1..=21), since Bevy has
+- New `bevy_tempera_theme::contrast_ratio(a, b)` (WCAG 2.x, 1..=21), since Bevy has
   none. No migration needed for existing code.
 
 ## Unreleased: shell moves (B8b): dock colours, input widgets, settings tabs
 
 ### What moved
 
-- **Dock appearance is in `tempera`'s `dock` feature** (`tempera::dock`).
-  `tempera-dock` no longer depends on `tempera-theme`; it lays out, resizes,
+- **Dock appearance is in `tempera`'s `dock` feature** (`bevy_tempera::dock`).
+  `bevy_tempera_dock` no longer depends on `bevy_tempera_theme`; it lays out, resizes,
   persists, tracks page selection and reconciles sections, and emits state for a
   styled layer to paint: `Hovered` on every `Divider`, `Checked` + `Hovered` on
   every `PageChip`, `SectionRowLabel` and `RowHeight` on rows.
-- **`tempera-input`'s `widgets` module is `tempera::input`** (feature `input`).
-  `tempera-input` has no dependency on `tempera` at all.
+- **`bevy_tempera_input`'s `widgets` module is `bevy_tempera::input`** (feature `input`).
+  `bevy_tempera_input` has no dependency on `tempera` at all.
 - **Settings tabs are Bevy `TabList` / `Tab` / `SelectedTab`.** `ActiveTab` is
   deleted.
-- **Directional navigation**: `tempera::directional::ArrowKeyNavigationPlugin`
+- **Directional navigation**: `bevy_tempera::directional::ArrowKeyNavigationPlugin`
   (opt-in) maps the arrow keys to `bevy_input_focus` directional navigation.
 
 ### Migration notes
@@ -176,30 +176,30 @@ Feature flags and paths:
 
 | before | after |
 | --- | --- |
-| `tempera-input = { features = ["widgets"] }` | `tempera = { features = ["input"] }` |
-| `tempera_input::widgets::*` | `tempera::input::*` |
-| `tempera_input::widgets::TemperaInputWidgetsPlugin` (added by `TemperaInputPlugin`) | `tempera::input::TemperaInputWidgetsPlugin` (in `TemperaPlugins` under `input`; add it yourself otherwise) |
-| (new) | `tempera = { features = ["dock"] }` and `tempera::dock::TemperaDockStylePlugin` (in `TemperaPlugins` under `dock`) |
+| `bevy_tempera_input = { features = ["widgets"] }` | `tempera = { features = ["input"] }` |
+| `bevy_tempera_input::widgets::*` | `bevy_tempera::input::*` |
+| `bevy_tempera_input::widgets::TemperaInputWidgetsPlugin` (added by `TemperaInputPlugin`) | `bevy_tempera::input::TemperaInputWidgetsPlugin` (in `TemperaPlugins` under `input`; add it yourself otherwise) |
+| (new) | `tempera = { features = ["dock"] }` and `bevy_tempera::dock::TemperaDockStylePlugin` (in `TemperaPlugins` under `dock`) |
 
 Dock:
 
-- `tempera_dock::DividerStyle { thickness, hover }` splits: the grab width is
-  `tempera_dock::DividerThickness(f32)` (default 8); the hover colour is
-  `tempera::dock::DividerStyle { hover }`. `tempera::dock::hover_tint` is public.
-  The divider carries `Hovered` and is painted by `tempera::dock`.
-- `tempera_dock::PageStripStyle` splits: `PageStripLayout { axis, thickness,
-  icon_size, label_size, end_radius }` stays in `tempera-dock` (and is what
-  `PageStrip` requires); `tempera::dock::PageStripStyle { selected, resting }`
+- `bevy_tempera_dock::DividerStyle { thickness, hover }` splits: the grab width is
+  `bevy_tempera_dock::DividerThickness(f32)` (default 8); the hover colour is
+  `bevy_tempera::dock::DividerStyle { hover }`. `bevy_tempera::dock::hover_tint` is public.
+  The divider carries `Hovered` and is painted by `bevy_tempera::dock`.
+- `bevy_tempera_dock::PageStripStyle` splits: `PageStripLayout { axis, thickness,
+  icon_size, label_size, end_radius }` stays in `bevy_tempera_dock` (and is what
+  `PageStrip` requires); `bevy_tempera::dock::PageStripStyle { selected, resting }`
   holds the optional colour overrides. `repaint_chips` is replaced by
   `sync_chip_selection` (writes `Checked`, in `DockChipSet`) and a styled painter.
-- `tempera_dock::SectionStyle` moved to `tempera::dock::SectionStyle` (inserted
+- `bevy_tempera_dock::SectionStyle` moved to `bevy_tempera::dock::SectionStyle` (inserted
   on a `SectionStack` by the styled plugin if absent). `add_row(commands, metrics,
   palette, style, body, row)` is now `add_row(commands, body, row)`; `RowHeight` is
   a component. Without the styled plugin a control row uses a 24px fallback.
   `SectionStyle` is read as each body, row and label is built.
 - Page-strip chips are focusable (`TabIndex(0)`), carry
   `AutoDirectionalNavigation`, and Enter or Space selects them.
-- The `tempera-dock` `bevy` dependency gains `bevy_input_focus`.
+- The `bevy_tempera_dock` `bevy` dependency gains `bevy_input_focus`.
 
 Input:
 
@@ -207,7 +207,7 @@ Input:
   `TemperaInputWidgetsPlugin`; `MenuSurface`, `MenuShortcutFor` and
   `TooltipShortcutFor` are `#[component(immutable)]`; `MenuLabel` requires
   `MenuItemMarker`; `KbdChord` derives `Reflect`.
-- `tempera-input` loses its `widgets` feature and `dep:tempera`; the
+- `bevy_tempera_input` loses its `widgets` feature and `dep:tempera`; the
   `menu_registry` example moved to `crates/tempera/examples` (needs `--features
   input`). Behaviour and ordering are unchanged: the resolver still runs before
   `TooltipSystems::Open`.
@@ -226,8 +226,8 @@ Settings:
   from the sidebar) and decide yourself. The opt-out holds when the host also
   adds `TemperaSelfUpdatePlugin`: that plugin now registers tempera's own
   `tablist_self_update` (same behaviour as Bevy's), which skips a `TabList`
-  carrying `SelfUpdateOptOut` (`tempera_widgets`, re-exported from
-  `tempera::self_update`), and the settings sidebar carries it.
+  carrying `SelfUpdateOptOut` (`bevy_tempera_widgets`, re-exported from
+  `bevy_tempera::self_update`), and the settings sidebar carries it.
 - Sidebar entries are repainted from `SelectedTab`/`Hovered` by one system
   (`repaint_sidebar_hover` is gone).
 
@@ -236,15 +236,15 @@ Directional navigation:
 - Verified against 0.20: `bevy_input_focus::directional_navigation` is a framework
   with no key binding and is not in `DefaultPlugins`; the host adds
   `DirectionalNavigationPlugin`. tempera adds the helper
-  `tempera::directional::ArrowKeyNavigationPlugin` (not in `TemperaPlugins`), which
+  `bevy_tempera::directional::ArrowKeyNavigationPlugin` (not in `TemperaPlugins`), which
   moves focus on arrow keys for focused entities carrying
   `AutoDirectionalNavigation`, leaving a `Tab` its own list's axis. The settings
   sidebar entries and dock chips carry the marker. A `TabList` already handles
   arrows along its axis, so the sidebar needs no extra wiring.
-- The layering test now also checks `tempera-dock` and `tempera-input` with
+- The layering test now also checks `bevy_tempera_dock` and `bevy_tempera_input` with
   `--all-features`.
 
-## Unreleased: shell on the ECS (B8a): `tempera-dock`, `tempera-input`, `tempera-settings`
+## Unreleased: shell on the ECS (B8a): `bevy_tempera_dock`, `bevy_tempera_input`, `bevy_tempera_settings`
 
 ### Fixed
 
@@ -259,7 +259,7 @@ Directional navigation:
   chords are skipped while `InputFocus` is on an entity with `EditableText`
   (which `TextInput` requires). Ctrl, Cmd and Alt chords still dispatch.
   Override globally with `DispatchWhileTyping(true)` or per command with the
-  `FiresWhileTyping` marker (for example `Escape`). `tempera-input` now enables
+  `FiresWhileTyping` marker (for example `Escape`). `bevy_tempera_input` now enables
   Bevy's `bevy_input_focus` and `bevy_text` features.
 
 ### Migration notes
@@ -268,7 +268,7 @@ Directional navigation:
   registered with `World::register_system` at first evaluation and run with
   `run_system` (unregistered when the `When` is removed, replaced or despawned).
   `When::initialize` and `When::eval` are removed: evaluate with
-  `tempera_input::condition::passes(world, entity)`. Conditions using `Changed<T>`
+  `bevy_tempera_input::condition::passes(world, entity)`. Conditions using `Changed<T>`
   now see the window between their own runs.
 - **Commands register through `CommandId`'s insert/discard hooks**, so
   `Commands::spawn` and `World::spawn` register like `App::spawn_command`
@@ -294,25 +294,25 @@ Directional navigation:
 - **Reflection:** the components and resources of these three crates derive
   `Reflect` and are registered by their plugins (closures such as `OnPress` and
   theme-typed fields of `SectionStyle` are `#[reflect(ignore)]`). The
-  `tempera-input` `widgets` module is covered with its move in B8b.
+  `bevy_tempera_input` `widgets` module is covered with its move in B8b.
 
-## Unreleased: toast, number field and card behaviour in `tempera-widgets` (B7)
+## Unreleased: toast, number field and card behaviour in `bevy_tempera_widgets` (B7)
 
 ### What moved
 
-Behaviour is in `tempera_widgets::{toast, number_field, card}` (no theme
-dependency), re-exported from `tempera::{toast, number_field, card}`, so paths
+Behaviour is in `bevy_tempera_widgets::{toast, number_field, card}` (no theme
+dependency), re-exported from `bevy_tempera::{toast, number_field, card}`, so paths
 keep working. `tempera` keeps the appearance. Every new or moved component,
 resource and event derives `Reflect` and is registered.
 
 - **Toast.** State, lifetime clock, `ProgressToast` / `progress` / `complete`,
   `ToastSpec`, the queue (`ToastStack`: `max` and the oldest-first `order`) and
-  the expiry decision are `tempera_widgets::toast`. Error toasts are `Alert`
+  the expiry decision are `bevy_tempera_widgets::toast`. Error toasts are `Alert`
   (assertive) and the rest `Status` (polite) for assistive technology.
 - **Number field.** Value, range, step, precision, the steppers, the
   buffer-to-value parse/clamp, the Enter/blur commit with rollback,
   `is_partial_number` and the spin-button accessibility (value, min, max, step)
-  are `tempera_widgets::number_field`. The styled spawn stays in `tempera`.
+  are `bevy_tempera_widgets::number_field`. The styled spawn stays in `tempera`.
 - **Card.** The header is a Bevy `Checkbox` (`Checked` = expanded) and proposes
   `ValueChange<bool>`. A small always-on system mirrors the header's `Checked`
   onto the body's `Display` and onto the header's accessible `expanded`; that is
@@ -350,19 +350,19 @@ resource and event derives `Reflect` and is registered.
   `checkbox_self_update`; **without one a card no longer collapses on click.**
 - `CardChevron` is now a plain marker: it finds its state through its parent
   header, not a stored `Entity`.
-- `Card`, `CardHeader` and `CardBody` are now `tempera_widgets::card`'s.
+- `Card`, `CardHeader` and `CardBody` are now `bevy_tempera_widgets::card`'s.
 - `NumberFieldInput` (new marker) goes on the field's `EditableText` entity; the
   commit on Enter is now the behaviour's own (it no longer waits for
   `SubmitText`, which is still sent). `NumberFieldRange`, `NumberFieldStep` and
   `NumberFieldPrecision` are immutable components.
 - `TemperaSelfUpdatePlugin` now also registers the toast observers.
 
-## Unreleased: command palette behaviour in `tempera-widgets` (B6)
+## Unreleased: command palette behaviour in `bevy_tempera_widgets` (B6)
 
 ### What moved
 
-Behaviour is in `tempera_widgets::command` (no theme dependency), re-exported
-from `tempera::command`. `tempera` keeps the appearance: surface, rows, section
+Behaviour is in `bevy_tempera_widgets::command` (no theme dependency), re-exported
+from `bevy_tempera::command`. `tempera` keeps the appearance: surface, rows, section
 headers, kbd chips, the highlight colours and the match emphasis.
 
 - **The palette no longer filters.** Typing fires `ValueChange<String>` (the
@@ -431,8 +431,8 @@ context menus with submenus.
 
 ### What moved
 
-Behaviour is in `tempera_widgets::select` and `tempera_widgets::dropdown` (no
-theme dependency), re-exported from `tempera::select` / `tempera::dropdown_menu`.
+Behaviour is in `bevy_tempera_widgets::select` and `bevy_tempera_widgets::dropdown` (no
+theme dependency), re-exported from `bevy_tempera::select` / `bevy_tempera::dropdown_menu`.
 `tempera` keeps the appearance: trigger, popup surface, rows, highlight.
 
 - **Structure.** The root (`Select` / `Dropdown`) wraps a `SelectButton` /
@@ -463,14 +463,14 @@ theme dependency), re-exported from `tempera::select` / `tempera::dropdown_menu`
 - Bevy's `MenuFocusState::Opening` needs rows to be inherited-visible and closes
   the popup if that is not yet true; the select takes the focus with `AutoFocus`
   on the list box and `MenuFocusState::Open` instead.
-- `ListBox` does not handle Escape; `tempera_widgets::select` does.
+- `ListBox` does not handle Escape; `bevy_tempera_widgets::select` does.
 
 ### Migration notes
 
 - `spawn_select` returns the root as before, but the root is now a frame whose
   child is the button; the display text and chevron are under the button.
   `Select`, `SelectValue`, `SelectOptions`, `SelectOption`, `select_self_update`
-  are the same names, now defined in `tempera_widgets::select`.
+  are the same names, now defined in `bevy_tempera_widgets::select`.
 - `spawn_dropdown` returns the **root** (`Dropdown` with `DropdownItems`), not
   the button; the button is its child (`DropdownButton`). `DropdownTrigger` is
   gone. Listen for `MenuItemActivated` as before.
@@ -480,15 +480,15 @@ theme dependency), re-exported from `tempera::select` / `tempera::dropdown_menu`
 - New: `SelectPopupOpened`, `DropdownPopupOpened`, `OptionId`, `SelectListBox`,
   `insert_option_behavior`, `select_placements`, `dropdown_placements`.
 
-## Unreleased: context menu on `Popover`, submenus in `tempera-widgets` (B4)
+## Unreleased: context menu on `Popover`, submenus in `bevy_tempera_widgets` (B4)
 
 ### What moved
 
-Menu behaviour now lives in `tempera_widgets::menu` (no theme dependency, no
+Menu behaviour now lives in `bevy_tempera_widgets::menu` (no theme dependency, no
 colours or sizes): the request model (`MenuRequest`, `MenuItemSpec`,
 `OpenContextMenu`), `MenuItemActivated` / `MenuClosed`, `TemperaMenuItem`,
 `HasSubMenu`, `SubMenuOf`, `MenuRootMarker`, the hover timers and the
-accessibility nodes. `tempera::context_menu` re-exports all of them, so
+accessibility nodes. `bevy_tempera::context_menu` re-exports all of them, so
 existing paths keep working, and keeps the appearance: surface, rows, labels,
 shortcut chips, highlight, `MenuTokens`. `TemperaPlugins` adds
 `TemperaWidgetsPlugin` right after `TemperaCorePlugin`; `ContextMenuPlugin` adds it if you used it alone.
@@ -525,7 +525,7 @@ from closing the tree: a submenu popup is a child of its row, so focus inside it
 is still inside the root's subtree; and a submenu keeps `MenuFocusState::Closed`
 so Bevy never manages its focus (moving focus back to the parent row would
 otherwise close everything). Keyboard focus into and out of a submenu is done in
-`tempera_widgets::menu`. Closing a submenu that holds the focus first moves the
+`bevy_tempera_widgets::menu`. Closing a submenu that holds the focus first moves the
 focus to its row. Bevy's popup-focus system also needs `InheritedVisibility`, so
 the focus request retries for a few frames after the rows spawn.
 
@@ -538,7 +538,7 @@ the focus request retries for a few frames after the rows spawn.
   `ComputedUiTargetCamera`. `anchor` is in the target's UI space.
 - `MenuItemSpec.shortcut` is `Option<Vec<String>>` (display segments), as
   `Tooltip.shortcut` is. The `.shortcut(chord)` builder is
-  `MenuItemShortcutExt::shortcut` (in the prelude, and `tempera::context_menu`);
+  `MenuItemShortcutExt::shortcut` (in the prelude, and `bevy_tempera::context_menu`);
   `.shortcut_chips(["⌘", "S"])` is inherent. Read a chord as `KbdChord(chips)`.
 - `MenuRootMarker` has no `opened_at_frame` field. `SubMenuChild` is gone:
   `Hovered` on a row already covers its submenu.
@@ -551,15 +551,15 @@ the focus request retries for a few frames after the rows spawn.
 - The host must have Bevy's `MenuPlugin` and `PopoverPlugin` (both are in
   `UiWidgetsPlugins`, which `DefaultPlugins` adds).
 
-## Unreleased: tooltip behaviour in `tempera-widgets`, placement by `Popover` (B3)
+## Unreleased: tooltip behaviour in `bevy_tempera_widgets`, placement by `Popover` (B3)
 
 ### What moved
 
 The hover state machine, delay timer, open/close decision and placement now
-live in `tempera_widgets::tooltip` (no theme dependency, no colours or sizes).
-`tempera::tooltip` re-exports `Tooltip`, `TooltipHover`, `TooltipPopup`,
+live in `bevy_tempera_widgets::tooltip` (no theme dependency, no colours or sizes).
+`bevy_tempera::tooltip` re-exports `Tooltip`, `TooltipHover`, `TooltipPopup`,
 `TooltipPosition` and `TooltipSystems`, so those paths keep working. Appearance
-(popup surface, text, keycap shortcut, arrow) stays in `tempera::tooltip` and
+(popup surface, text, keycap shortcut, arrow) stays in `bevy_tempera::tooltip` and
 reacts to the new `TooltipOpened` entity event. `TemperaPlugins` adds
 `TemperaWidgetsPlugin` right after `TemperaCorePlugin`; `TooltipPlugin` adds it if you used it alone.
 
@@ -589,7 +589,7 @@ placement (`place_tooltip`, `choose_auto`, `sync_popup_positions`) and the
 
 ### Migration notes
 
-`tempera::tabs` no longer has its own selection state or activation plumbing.
+`bevy_tempera::tabs` no longer has its own selection state or activation plumbing.
 Behaviour (click, Enter / Space, arrow keys, Home / End, roving tab index,
 `InteractionDisabled`, accessibility roles) is Bevy's `bevy_ui_widgets`
 `TabPlugin`, already part of `UiWidgetsPlugins` / `DefaultPlugins`.
@@ -616,7 +616,7 @@ Behaviour (click, Enter / Space, arrow keys, Home / End, roving tab index,
 
 ```rust
 // opt in (or add TemperaSelfUpdatePlugin)
-app.add_observer(tempera::self_update::tablist_self_update);
+app.add_observer(bevy_tempera::self_update::tablist_self_update);
 
 // or decide yourself
 commands.entity(strip).observe(
@@ -629,13 +629,13 @@ commands.entity(strip).observe(
 ### Removed
 
 - `TabsActive`, `TabTrigger`, `TabsChangeRequested`, `TabsChanged` and
-  `tempera::tabs::tabs_self_update`. Tabs are no longer `Button`s, so they no
+  `bevy_tempera::tabs::tabs_self_update`. Tabs are no longer `Button`s, so they no
   longer carry `Pressed`.
 
 ### Added
 
 - Re-exports of Bevy's `TabList`, `Tab`, `SelectedTab`, `TabActivation` and
-  `tablist_self_update` from `tempera::tabs` (and `TabList`, `Tab`,
+  `tablist_self_update` from `bevy_tempera::tabs` (and `TabList`, `Tab`,
   `SelectedTab` in the prelude). Set `TabList { activation: Automatic, .. }`
   for select-on-arrow-key.
 
@@ -659,14 +659,14 @@ no self-update observer globally any more.
 a change or keep the value in your own model:
 
 ```rust
-use tempera::{TemperaPlugins, TemperaSelfUpdatePlugin};
+use bevy_tempera::{TemperaPlugins, TemperaSelfUpdatePlugin};
 
 // everything updates itself, as before
 App::new()
     .add_plugins((TemperaPlugins, TemperaSelfUpdatePlugin));
 
 // or per widget kind
-use tempera::self_update::{checkbox_self_update, slider_self_update};
+use bevy_tempera::self_update::{checkbox_self_update, slider_self_update};
 app.add_observer(checkbox_self_update).add_observer(slider_self_update);
 
 // or decide yourself
@@ -679,7 +679,7 @@ commands.entity(checkbox).observe(|on: On<ValueChange<bool>>, mut commands: Comm
 });
 ```
 
-The observers, also re-exported from `tempera::self_update`: `checkbox_self_update`
+The observers, also re-exported from `bevy_tempera::self_update`: `checkbox_self_update`
 (checkbox, switch, multiple toggle group; Bevy's), `radio_self_update` (single
 toggle group; Bevy's), `slider_self_update` (tempera's, see below),
 `number_field_self_update`, `select_self_update`, `tabs_self_update`.
@@ -695,11 +695,11 @@ number field: it inserts `SliderValue` on any entity named by a
   and tabs' `trigger_on_activate`. Without an opt-in observer, `Checked`,
   `SliderValue`, `TabsActive` and the number field and select values never
   change on user input.
-- `tempera::button::Selected` (and the `prelude` one). Use `bevy::ui::Selected`,
-  which `tempera::button` now re-exports under the same name; it is a unit
+- `bevy_tempera::button::Selected` (and the `prelude` one). Use `bevy::ui::Selected`,
+  which `bevy_tempera::button` now re-exports under the same name; it is a unit
   marker with the same meaning.
-- `tempera::select::ValueChange` (with its `label` field) and
-  `tempera::number_field::NumberFieldValueChange`.
+- `bevy_tempera::select::ValueChange` (with its `label` field) and
+  `bevy_tempera::number_field::NumberFieldValueChange`.
 
 ### Changed
 
@@ -717,13 +717,13 @@ number field: it inserts `SliderValue` on any entity named by a
 - Tabs: `TabsChangeRequested { tabs, index }` is the proposal. `TabsChanged` is
   emitted only by `tabs_self_update`, after it applies the change. Tabs are
   rebuilt on `TabList` in B2.
-- `tempera::select::ValueChange`, `tempera::number_field::ValueChange`, and the
+- `bevy_tempera::select::ValueChange`, `bevy_tempera::number_field::ValueChange`, and the
   slider, checkbox, switch and toggle group ones are now all
   `bevy::ui_widgets::ValueChange<T>`, so the `prelude` name clash is gone.
 
 ### Added
 
-- `TemperaSelfUpdatePlugin`, `tempera::self_update`, `number_field_self_update`,
+- `TemperaSelfUpdatePlugin`, `bevy_tempera::self_update`, `number_field_self_update`,
   `select_self_update`, `tabs_self_update`, `TabsChangeRequested`.
 
 ## Unreleased: plugin layout (A2)
@@ -750,7 +750,7 @@ use bevy::input_focus::tab_navigation::TabNavigationPlugin;
 use bevy::picking::cursor::CursorIconPlugin;
 use bevy::prelude::*;
 use bevy_resvg::plugin::SvgPlugin;
-use tempera::TemperaPlugins;
+use bevy_tempera::TemperaPlugins;
 
 App::new()
     .add_plugins((DefaultPlugins, TabNavigationPlugin, CursorIconPlugin, SvgPlugin))
@@ -774,11 +774,11 @@ Also:
 - **`TemperaSettingsPlugin`** no longer adds `ScrollAreaPlugin` or initialises
   `MouseScrollPixelsPerLine`; it asserts `ScrollAreaPlugin` is present (it is in
   `DefaultPlugins`).
-- `tempera-dock` and `tempera-input` add no Bevy plugins and needed no change.
+- `bevy_tempera_dock` and `bevy_tempera_input` add no Bevy plugins and needed no change.
 
 ### Added
 
-- `tempera::TemperaCorePlugin`, first in `TemperaPlugins`: adds nothing, asserts
+- `bevy_tempera::TemperaCorePlugin`, first in `TemperaPlugins`: adds nothing, asserts
   the prerequisites above.
 
 ### Changed
@@ -791,31 +791,31 @@ Also:
 
 ### Added
 
-- New crate `tempera-widgets` (lib `tempera_widgets`): the unstyled behaviour
+- New crate `bevy_tempera_widgets` (lib `bevy_tempera_widgets`): the unstyled behaviour
   layer, modelled on `bevy_ui_widgets`. It depends on `bevy` only and has an
   empty `TemperaWidgetsPlugin`; behaviour moves in over later changes. See
   `docs/design/002-bevy-native-architecture.md`.
-- `tempera::TemperaPlugins`, a `PluginGroup` (modelled on `UiWidgetsPlugins`)
+- `bevy_tempera::TemperaPlugins`, a `PluginGroup` (modelled on `UiWidgetsPlugins`)
   that adds `ThemePlugin` first and then every widget plugin.
-- `tempera::TemperaSystems` (`Tokens`, `Repaint`, `Sync`, `Command`,
+- `bevy_tempera::TemperaSystems` (`Tokens`, `Repaint`, `Sync`, `Command`,
   `ContextMenu`), public system sets for ordering against tempera's `Update`
   systems. Membership only; no new ordering.
-- A workspace layering test (`crates/tempera-widgets/tests/layering.rs`):
-  `tempera-widgets`, `tempera-tree` and `tempera-input` must not depend on
-  `tempera-theme` or `tempera`, and `tempera-theme` must not depend on `tempera`.
+- A workspace layering test (`crates/bevy_tempera_widgets/tests/layering.rs`):
+  `bevy_tempera_widgets`, `bevy_tempera_tree` and `bevy_tempera_input` must not depend on
+  `bevy_tempera_theme` or `tempera`, and `bevy_tempera_theme` must not depend on `tempera`.
 
 ### Changed
 
-- Package `tempera-widgets` renamed to `tempera` (see migration notes below).
+- Package `bevy_tempera_widgets` renamed to `tempera` (see migration notes below).
 
 ## Unreleased: Bevy 0.20 migration
 
 ### Migration notes
 
-- **Package `tempera-widgets` is now `tempera`.** The styled widget crate moved
+- **Package `bevy_tempera_widgets` is now `tempera`.** The styled widget crate moved
   to `crates/tempera`. Its library name was already `tempera`, so `use
-  tempera::...` is unchanged; only `Cargo.toml` dependency lines that named the
-  package `tempera-widgets` (or `package = "tempera-widgets"`) must change to
+  bevy_tempera::...` is unchanged; only `Cargo.toml` dependency lines that named the
+  package `bevy_tempera_widgets` (or `package = "bevy_tempera_widgets"`) must change to
   `tempera`.
 - **`TemperaPlugin` is replaced** by `TemperaPlugins` (see A2 above). The group
   does not tolerate a host that already added some of the widget plugins
@@ -829,13 +829,13 @@ Also:
   To save, run a system on `resource_changed::<SavedKeybinds>` (rebinding
   mutates the resource through `ResMut`). See the `TemperaInputPlugin` docs
   for a full example.
-- **`tempera_dock::window_chrome::WindowChromeInset` removed.** The library no
+- **`bevy_tempera_dock::window_chrome::WindowChromeInset` removed.** The library no
   longer touches window chrome or reserves a macOS traffic-light inset. Apply
   your own leading padding in the host app if you use a transparent title bar.
 - **`SettingsLayout::scroll_speed` removed.** Scrolling is handled by Bevy's
   `ScrollArea`; tune scrolling through Bevy's scroll settings instead.
-- **`TooltipShortcutFor` moved** from `tempera::tooltip` to
-  `tempera_input::widgets` (feature `widgets`). `TemperaInputPlugin` now adds
+- **`TooltipShortcutFor` moved** from `bevy_tempera::tooltip` to
+  `bevy_tempera_input::widgets` (feature `widgets`). `TemperaInputPlugin` now adds
   `TemperaInputWidgetsPlugin` automatically under that feature.
 - The command palette focuses its input, and a dialog focuses its card,
   whenever it becomes visible. Escape closes a dialog through Bevy

@@ -3,19 +3,19 @@
 #
 # Four layers, one workspace (see docs/design/002-bevy-native-architecture.md):
 #
-#   crates/tempera-theme    the design tokens: a generated spacing scale, a
+#   crates/bevy_tempera_theme    the design tokens: a generated spacing scale, a
 #                           palette, a type ramp. Knows nothing about widgets —
 #                           the only thing it borrows from the UI layer is
 #                           `Val`, so a token can be assigned into a `Node`.
-#   crates/tempera-widgets  the unstyled behaviour layer, like `bevy_ui_widgets`:
+#   crates/bevy_tempera_widgets  the unstyled behaviour layer, like `bevy_ui_widgets`:
 #                           state, input handling, events, accessibility. No
 #                           colours, no sizes, no dependency on the tokens or
-#                           on `tempera`.
-#   crates/tempera          the styled widget library, like `bevy_feathers`:
+#                           on `bevy_tempera`.
+#   crates/bevy_tempera          the styled widget library, like `bevy_feathers`:
 #                           buttons, dialogs, menus, rows. Knows how to draw
 #                           itself and nothing about who asked. Re-exports the
-#                           tokens as `tempera::theme`.
-#   crates/tempera-*        the shell those widgets assemble into: keybinds and
+#                           tokens as `bevy_tempera::theme`.
+#   crates/bevy_tempera_*        the shell those widgets assemble into: keybinds and
 #                           commands, docking, trees, a settings dialog.
 #
 # The split is what each layer is allowed to know. A shell crate knows what an
@@ -31,13 +31,13 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/tempera-theme",
-    "crates/tempera",
-    "crates/tempera-widgets",
-    "crates/tempera-dock",
-    "crates/tempera-input",
-    "crates/tempera-settings",
-    "crates/tempera-tree",
+    "crates/bevy_tempera_theme",
+    "crates/bevy_tempera",
+    "crates/bevy_tempera_widgets",
+    "crates/bevy_tempera_dock",
+    "crates/bevy_tempera_input",
+    "crates/bevy_tempera_settings",
+    "crates/bevy_tempera_tree",
 ]
 
 [workspace.package]
@@ -69,33 +69,33 @@ ron = "0.12"
 # could use it. Consumers still pin *this* repo by rev; the point is that the
 # two layers now move together.
 #
-# The package and the library are both `tempera`, so every use site is
-# `tempera::button`.
-tempera = { path = "crates/tempera" }
+# The package and the library are both `bevy_tempera`, so every use site is
+# `bevy_tempera::button`.
+bevy_tempera = { path = "crates/bevy_tempera" }
 
 # The unstyled behaviour layer. Depends on bevy only.
-tempera-widgets = { path = "crates/tempera-widgets" }
+bevy_tempera_widgets = { path = "crates/bevy_tempera_widgets" }
 
 # The design tokens, separately depend-able.
 #
 # A crate that only needs to know what colour the surface is should not compile
-# a text-input widget to find out. `tempera-dock` is the case in point: it
+# a text-input widget to find out. `bevy_tempera_dock` is the case in point: it
 # reads a `ColorPalette` and nothing else, and depended on the whole widget
 # library to do it.
-tempera-theme = { path = "crates/tempera-theme" }
+bevy_tempera_theme = { path = "crates/bevy_tempera_theme" }
 
 # Keybinds, commands, and the keyboard vocabulary a keycap is drawn from.
 #
-# `tempera` depends on this, not the other way round. `KbdChord` and the
+# `bevy_tempera` depends on this, not the other way round. `KbdChord` and the
 # glyph tables are keyboard knowledge — `⌘` for Super does not depend on a
 # palette — so they live with the crate that owns bindings, and the widget that
-# draws a chip reads them. The reverse edge existed only so `tempera-input`
+# draws a chip reads them. The reverse edge existed only so `bevy_tempera_input`
 # could name one `Vec`, and it dragged the whole widget library along.
-tempera-input = { path = "crates/tempera-input" }
+bevy_tempera_input = { path = "crates/bevy_tempera_input" }
 
-# The layout tree, resize, drag, persistence. Behaviour only; `tempera`'s
+# The layout tree, resize, drag, persistence. Behaviour only; `bevy_tempera`'s
 # optional `dock` feature paints it.
-tempera-dock = { path = "crates/tempera-dock" }
+bevy_tempera_dock = { path = "crates/bevy_tempera_dock" }
 
 # Bevy is unusable in pure debug. Optimize third-party deps even in dev so an
 # example stays runnable; workspace crates stay unoptimized for fast
