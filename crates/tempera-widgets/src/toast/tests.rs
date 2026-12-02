@@ -246,6 +246,23 @@ fn the_close_button_proposes_a_dismissal() {
 }
 
 #[test]
+fn the_close_button_of_an_expired_toast_is_inert() {
+    let mut app = app();
+    let toast = spawn_timed(&mut app, 1);
+    let close = app.world_mut().spawn((ToastClose, ChildOf(toast))).id();
+    advance(&mut app, 0.1);
+    advance(&mut app, 2.0);
+    assert_eq!(app.world().resource::<Expired>().0, [toast]);
+
+    app.world_mut().trigger(Activate { entity: close });
+    app.update();
+    assert!(
+        app.world().resource::<Dismissed>().0.is_empty(),
+        "the end was announced once, as an expiry"
+    );
+}
+
+#[test]
 fn self_update_despawns_a_closed_toast() {
     let mut app = with_self_update();
     let toast = spawn_timed(&mut app, 60);

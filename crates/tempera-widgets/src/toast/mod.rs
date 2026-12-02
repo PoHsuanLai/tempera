@@ -197,6 +197,14 @@ pub struct ToastEnded;
 /// The toast's close button: a descendant of its [`Toast`], found through the
 /// hierarchy. A Bevy `Button`: activating it proposes [`ToastDismissed`] for
 /// the toast when that toast is [`ToastDismissible`].
+///
+/// A toast whose end has already been announced ([`ToastEnded`]: it expired and
+/// the app has kept it on screen, or it was dismissed or evicted) ignores the
+/// button. Each toast announces its end once, and the app that received
+/// [`ToastExpired`] is the one deciding what happens to it, so a second event
+/// from the button would contradict that. An app that keeps expired toasts
+/// visible and wants them closable removes them itself in its `ToastExpired`
+/// handler or from its own close handling.
 #[derive(Component, Reflect, Default, Debug)]
 #[reflect(Component, Default)]
 #[require(Button, TabIndex(0), AccessibilityNode(close_node()))]
@@ -463,6 +471,7 @@ fn on_close_activate(
     else {
         return;
     };
+    // The end was announced already (see `ToastClose`): stay inert.
     if ended {
         return;
     }
