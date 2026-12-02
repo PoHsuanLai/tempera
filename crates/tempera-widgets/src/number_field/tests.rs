@@ -180,6 +180,41 @@ fn losing_focus_commits_an_edit() {
     assert_eq!(buffer(&app, &f), "5");
 }
 
+fn focus_input(app: &mut App, f: &Field) {
+    app.world_mut()
+        .resource_mut::<InputFocus>()
+        .set(f.input, FocusCause::Pressed);
+    app.update();
+}
+
+#[test]
+fn focusing_and_blurring_without_an_edit_emits_nothing() {
+    let mut app = app(false);
+    let f = spawn(&mut app);
+    focus_input(&mut app, &f);
+    app.world_mut().resource_mut::<InputFocus>().clear();
+    app.update();
+    assert!(
+        seen(&app).is_empty(),
+        "no edit, no change: {:?}",
+        seen(&app)
+    );
+}
+
+#[test]
+fn enter_then_blur_commits_once() {
+    let mut app = app(true);
+    let f = spawn(&mut app);
+    focus_input(&mut app, &f);
+    type_into(&mut app, &f, "7");
+    press_enter(&mut app, &f);
+    app.world_mut().resource_mut::<InputFocus>().clear();
+    app.update();
+    let finals = seen(&app).iter().filter(|s| s.2).count();
+    assert_eq!(finals, 1, "one edit, one final change: {:?}", seen(&app));
+    assert_eq!(value(&app, &f), 7.0);
+}
+
 #[test]
 fn a_malformed_buffer_rolls_back_without_proposing() {
     let mut app = app(false);
