@@ -1,5 +1,4 @@
 use bevy::ecs::system::SystemParam;
-use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 use bevy_resvg::prelude::{SvgAsset, SvgColor, UiSvg};
 
@@ -16,7 +15,8 @@ use crate::theme::{Base, ColorPalette, FontHandle, Scale, Spacing, Step, Typogra
 /// tempera ships no icon assets and should not start. A row spawned with
 /// a chevron while these are `None` simply reserves the space, so layout
 /// does not shift once the handles arrive.
-#[derive(Resource, Clone, Debug)]
+#[derive(Resource, Clone, Debug, Reflect)]
+#[reflect(Resource)]
 pub struct TreeRowTokens {
     /// Row height in logical pixels.
     pub height: f32,
@@ -231,8 +231,6 @@ pub fn spawn_tree_row(commands: &mut Commands, style: &TreeRowStyle, spec: TreeR
                 ..default()
             },
             BackgroundColor(Color::NONE),
-            Hovered::default(),
-            crate::cursor::pointer(),
             Name::new("tempera::tree_row"),
         ))
         .id();

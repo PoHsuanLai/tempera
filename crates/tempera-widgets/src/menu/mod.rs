@@ -58,7 +58,7 @@ use bevy::input::keyboard::{KeyCode, KeyboardInput};
 use bevy::input_focus::tab_navigation::{NavAction, TabIndex, TabNavigation};
 use bevy::input_focus::{AutoFocus, FocusCause, FocusedInput, InputFocus, InputFocusSystems};
 use bevy::picking::Pickable;
-use bevy::picking::events::{PointerClick, PointerPress};
+use bevy::picking::events::PointerClick;
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 use bevy::ui::{FocusPolicy, InteractionDisabled, OverrideClip, UiTargetCamera};
@@ -79,37 +79,53 @@ pub const MENU_Z_INDEX: i32 = 3000;
 pub const MENU_WINDOW_MARGIN: f32 = 4.0;
 
 /// Message: open a context menu at a point. Any open menu is despawned first.
-#[derive(Message, Debug, Clone)]
+#[derive(Message, Debug, Clone, Reflect)]
 pub struct OpenContextMenu(pub MenuRequest);
 
-/// Message: the user clicked or keyboard-activated an item.
+/// Entity event: the user clicked or keyboard-activated an item. Targets the
+/// item row.
 ///
 /// Carries the string `id` supplied via [`MenuItemSpec::new`] and the
-/// caller-side definition `entity` from [`MenuItemSpec::origin`] (when set).
-#[derive(Message, Debug, Clone)]
+/// caller-side definition `origin` from [`MenuItemSpec::origin`] (when set).
+/// Observe it globally (`On<MenuItemActivated>`) or on the row.
+#[derive(EntityEvent, Debug, Clone, Reflect)]
+#[reflect(Event)]
 pub struct MenuItemActivated {
+    /// The activated item row.
+    #[event_target]
+    pub item: Entity,
     pub id: String,
-    pub entity: Option<Entity>,
+    pub origin: Option<Entity>,
 }
 
-/// Message: a context menu closed, for any reason (Escape, activation, a press
-/// outside, focus loss, despawn).
-#[derive(Message, Debug, Clone, Copy)]
-pub struct MenuClosed;
+/// Entity event: a context menu closed, for any reason (Escape, activation, a
+/// press outside, focus loss, despawn). Targets the menu's root popup, which is
+/// being removed.
+#[derive(EntityEvent, Debug, Clone, Copy, Reflect)]
+#[reflect(Event)]
+pub struct MenuClosed {
+    /// The root popup that closed.
+    #[event_target]
+    pub root: Entity,
+}
 
 /// The zero-size node at the point a context menu opened at. A UI root; the
 /// root popup is its child and `Popover` places the popup against it.
 /// Despawning it closes the whole menu.
-#[derive(Component, Debug, Clone, Copy)]
+#[derive(Component, Debug, Clone, Copy, Reflect)]
+#[reflect(Component)]
+#[component(immutable)]
 pub struct MenuAnchor;
 
 /// The root popup of an open context menu. Submenus do not carry it.
-#[derive(Component, Debug, Clone, Copy)]
+#[derive(Component, Debug, Clone, Copy, Reflect)]
+#[reflect(Component)]
 pub struct MenuRootMarker;
 
 /// The identity of a menu row: the caller's string id and definition entity.
 /// Sits next to Bevy's `MenuItem`, which drives focus, keyboard and click.
-#[derive(Component, Debug, Clone)]
+#[derive(Component, Debug, Clone, Reflect)]
+#[reflect(Component)]
 pub struct TemperaMenuItem {
     pub id: String,
     /// Mirrors [`MenuItemSpec::origin`], echoed back on activation.
@@ -117,17 +133,21 @@ pub struct TemperaMenuItem {
 }
 
 /// A row that has a submenu. Stores the child specs the popup is built from.
-#[derive(Component, Debug, Clone)]
+#[derive(Component, Debug, Clone, Reflect)]
+#[reflect(Component)]
 pub struct HasSubMenu(pub Vec<MenuItemSpec>);
 
 /// On a submenu popup: the row that owns it. A relationship, so the row's
 /// [`OpenSubMenu`] is kept in step however the popup goes away.
-#[derive(Component, Debug)]
+#[derive(Component, Debug, Reflect)]
+#[reflect(Component)]
+#[component(immutable)]
 #[relationship(relationship_target = OpenSubMenu)]
 pub struct SubMenuOf(pub Entity);
 
 /// On a row: its submenu popup, present exactly while the submenu is open.
-#[derive(Component, Debug)]
+#[derive(Component, Debug, Reflect)]
+#[reflect(Component)]
 #[relationship_target(relationship = SubMenuOf, linked_spawn)]
 pub struct OpenSubMenu(Vec<Entity>);
 
@@ -140,7 +160,9 @@ impl OpenSubMenu {
 
 /// Hover delays for a menu's submenus. Data on the root popup; replace it
 /// there to retime a menu. Not a theme token.
-#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Reflect)]
+#[reflect(Component)]
+#[component(immutable)]
 pub struct SubmenuTimings {
     /// Hover on a row before its submenu opens.
     pub open: Duration,
@@ -161,7 +183,8 @@ impl Default for SubmenuTimings {
 /// Fired on a popup when a menu level has been spawned, empty. The styled
 /// layer builds the rows (calling [`insert_item_behavior`] on each) and dresses
 /// the popup.
-#[derive(EntityEvent, Clone, Debug)]
+#[derive(EntityEvent, Clone, Debug, Reflect)]
+#[reflect(Event)]
 pub struct MenuLevelOpened {
     #[event_target]
     pub popup: Entity,
@@ -249,13 +272,24 @@ pub struct MenuBehaviorPlugin;
 
 impl Plugin for MenuBehaviorPlugin {
     fn build(&self, app: &mut App) {
+        app.register_type::<OpenContextMenu>();
+        app.register_type::<MenuItemActivated>();
+        app.register_type::<MenuClosed>();
+        app.register_type::<MenuAnchor>();
+        app.register_type::<MenuRootMarker>();
+        app.register_type::<TemperaMenuItem>();
+        app.register_type::<HasSubMenu>();
+        app.register_type::<SubMenuOf>();
+        app.register_type::<OpenSubMenu>();
+        app.register_type::<SubmenuTimings>();
+        app.register_type::<MenuLevelOpened>();
         app.add_message::<OpenContextMenu>()
-            .add_message::<MenuItemActivated>()
-            .add_message::<MenuClosed>()
             .add_observer(on_activate)
             .add_observer(on_close_all)
             .add_observer(report_menu_closed)
-            .add_observer(dismiss_on_outside_press)
+            .add_observer(
+                crate::popup::dismiss_on_outside_press::<MenuRootMarker, MenuAnchor, false>,
+            )
             .add_observer(open_on_click)
             .add_observer(open_on_key)
             .add_observer(close_on_arrow_left)
@@ -351,15 +385,12 @@ fn open_requested_menus(
 
 /// Bevy fires `Activate` for a clicked or keyboard-activated `MenuItem`;
 /// report it by id so callers need not know entities.
-fn on_activate(
-    on: On<Activate>,
-    items: Query<&TemperaMenuItem>,
-    mut writer: MessageWriter<MenuItemActivated>,
-) {
+fn on_activate(on: On<Activate>, items: Query<&TemperaMenuItem>, mut commands: Commands) {
     if let Ok(item) = items.get(on.entity) {
-        writer.write(MenuItemActivated {
+        commands.trigger(MenuItemActivated {
+            item: on.entity,
             id: item.id.clone(),
-            entity: item.origin,
+            origin: item.origin,
         });
     }
 }
@@ -390,41 +421,8 @@ fn on_close_all(
     on.propagate(false);
 }
 
-fn report_menu_closed(_on: On<Remove<MenuRootMarker>>, mut writer: MessageWriter<MenuClosed>) {
-    writer.write(MenuClosed);
-}
-
-/// Close the menu when a pointer press lands outside its tree.
-///
-/// Bevy closes a menu when focus leaves it, but a right-click on empty space
-/// moves no focus. A press is outside when its target is neither a root popup
-/// nor a descendant of one; submenus are descendants of their rows, so they
-/// count as inside. Any button counts, and the press is not consumed, so it
-/// still reaches whatever it landed on.
-///
-/// Picking events bubble; only the first hop (the original target) acts.
-fn dismiss_on_outside_press(
-    on: On<PointerPress>,
-    roots: Query<Entity, With<MenuRootMarker>>,
-    parents: Query<&ChildOf>,
-    mut commands: Commands,
-) {
-    if on.event_target() != on.original_event_target() || roots.is_empty() {
-        return;
-    }
-    let target = on.original_event_target();
-    let inside = roots
-        .iter()
-        .any(|root| root == target || parents.iter_ancestors(target).any(|a| a == root));
-    if inside {
-        return;
-    }
-    for root in &roots {
-        commands.trigger(MenuEvent {
-            source: root,
-            action: MenuAction::CloseAll,
-        });
-    }
+fn report_menu_closed(on: On<Remove<MenuRootMarker>>, mut commands: Commands) {
+    commands.trigger(MenuClosed { root: on.entity });
 }
 
 // ---------------------------------------------------------------------------

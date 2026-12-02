@@ -12,7 +12,8 @@ use serde::{Deserialize, Serialize};
 /// Without it an entity is invisible to [`visible_rows`](crate::visible_rows)
 /// no matter what else it carries, so a host can park half-built items in the
 /// world without them flickering into the list.
-#[derive(Component, Debug, Clone, Copy, Default)]
+#[derive(Component, Debug, Clone, Copy, Default, Reflect)]
+#[reflect(Component)]
 pub struct TreeItem;
 
 /// Which tree this item belongs to.
@@ -21,7 +22,9 @@ pub struct TreeItem;
 /// world; this is what keeps their rows apart. A host with exactly one tree
 /// still needs it — there is no "the tree" default, because two trees is the
 /// case that goes wrong silently.
-#[derive(Component, Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Component, Debug, Clone, PartialEq, Eq, Hash, Reflect)]
+#[reflect(Component)]
+#[component(immutable)]
 pub struct TreeId(pub String);
 
 /// The item's name: what sorts it, and what a query matches against.
@@ -30,7 +33,9 @@ pub struct TreeId(pub String);
 /// extension, a count, a device state — and it keeps that component and reads
 /// it off [`VisibleRow::item`](crate::VisibleRow::item) at render time. The
 /// tree needs a name to order and to match, and nothing else.
-#[derive(Component, Debug, Clone)]
+#[derive(Component, Debug, Clone, Reflect)]
+#[reflect(Component)]
+#[component(immutable)]
 pub struct TreeName(pub String);
 
 /// Present ⇒ this item is a group: it can hold children and can be collapsed.
@@ -41,7 +46,11 @@ pub struct TreeName(pub String);
 ///
 /// `Serialize`/`Deserialize` because [`TreeState`](crate::TreeState) persists
 /// these ids — it is the only part of a tree that survives a restart.
-#[derive(Component, Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[derive(
+    Component, Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, Reflect,
+)]
+#[reflect(Component)]
+#[component(immutable)]
 #[serde(transparent)]
 pub struct GroupId(pub String);
 
@@ -52,7 +61,9 @@ pub struct GroupId(pub String);
 /// filesystem walk mints `GroupId("src/widgets")` from a prefix long before it
 /// knows what entity carries it, and the two halves may not even be in the same
 /// frame.
-#[derive(Component, Debug, Clone)]
+#[derive(Component, Debug, Clone, Reflect)]
+#[reflect(Component)]
+#[component(immutable)]
 pub struct ParentGroup(pub GroupId);
 
 /// This group starts open. Absent ⇒ it starts closed.
@@ -61,7 +72,9 @@ pub struct ParentGroup(pub GroupId);
 /// the user has disagreed, so a host that later changes its mind about a
 /// default changes it for every user who never touched that group. That is the
 /// whole reason expansion is stored as two sets rather than one.
-#[derive(Component, Debug, Clone, Copy, Default)]
+#[derive(Component, Debug, Clone, Copy, Default, Reflect)]
+#[reflect(Component)]
+#[component(immutable)]
 pub struct DefaultOpen;
 
 impl TreeId {

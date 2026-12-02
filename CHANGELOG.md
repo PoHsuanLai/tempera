@@ -1,5 +1,49 @@
 # Changelog
 
+## Unreleased: ECS idioms (E1)
+
+### Breaking changes
+
+- **`DialogDismissed`, `MenuItemActivated`, `MenuClosed` and `SubmitText` are
+  `EntityEvent`s, not Messages.** Observe them (`app.add_observer(|on:
+  On<MenuItemActivated>| ..)`, or `commands.entity(e).observe(..)`) instead of
+  `MessageReader`. `DialogDismissed` targets the dialog root (`dialog`, still once
+  per close). `SubmitText` was both; the Message half is gone. `MenuItemActivated`
+  targets the row (`item`), and its `entity` field is renamed `origin` (matching
+  `MenuItemSpec::origin`). `MenuClosed` is no longer a unit struct: it carries the
+  closed `root` popup. `OpenContextMenu` stays a Message (a global request).
+- **Tooltip anchor/popup link is a relationship.** `TooltipPopup { target }` is the
+  source and `TooltipOpen` the (one-to-one) target, both maintained by Bevy;
+  `TooltipOpen` is no longer inserted by hand and is read with `.popup()` (its
+  field is private). The resolved side moved off `TooltipPopup.resolved` (a
+  relationship component is immutable) to a new `TooltipSide(TooltipPosition)`
+  component on the popup.
+- **`#[component(immutable)]`** on id and spec components that are only replaced
+  wholesale: `TreeId`, `TreeName`, `GroupId`, `ParentGroup`, `DefaultOpen`,
+  `TooltipPosition`, `OptionId`, `SelectOptions`, `DropdownItems`,
+  `SubmenuTimings`, `MenuAnchor`, `SubMenuOf`, `ButtonVariant`, `ButtonSize`,
+  `ListRowId`, `SliderSize`, `SwitchSize`, `TextInputPlaceholder`,
+  `TextInputVariant`, `ToggleGroupKind`, `ToggleItem`. Replace with `insert`
+  instead of `get_mut`.
+- `tempera-theme`: `Tokens` has a new `motion` field (see S1).
+
+### Additions
+
+- `Reflect` plus `#[reflect(Component/Resource/Event)]` and `register_type` on every
+  public component, resource and event that lacked it, across all crates
+  (`Base`, `Step`, `Scale` and the length newtypes are `reflect(opaque)`). The pure
+  `tempera-tree` crate registers its types with the new, optional
+  `TemperaTreePlugin`.
+- `#[require(Hovered, EntityCursor = pointer())]` on `TemperaButton`,
+  `TemperaCheckbox`, `Switch`, `ToggleItem` and `TreeRow`, replacing the lines in
+  their spawn helpers.
+- `CommandSystems` (`Query`, `Visibility`, `Focus`): the command palette's systems
+  now run in these sets, each behind a change-based run condition (the styled
+  repaint too), so an idle palette costs nothing per frame.
+- `dismiss_on_outside_press` and the `CloseAll`/`FocusRoot` handling of `on_menu_event`
+  were copied across dropdown, select and menu; they are now one generic observer
+  in `tempera-widgets` (internal, no API change).
+
 ## Unreleased: CSS transitions replace `Spring` and `EaseTween` (S1)
 
 ### What changed

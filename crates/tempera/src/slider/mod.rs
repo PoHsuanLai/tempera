@@ -54,6 +54,9 @@ pub struct SliderStylePlugin;
 
 impl Plugin for SliderStylePlugin {
     fn build(&self, app: &mut App) {
+        app.register_type::<components::SliderTrack>();
+        app.register_type::<components::SliderFill>();
+        app.register_type::<components::SliderSize>();
         app.add_systems(
             Update,
             (

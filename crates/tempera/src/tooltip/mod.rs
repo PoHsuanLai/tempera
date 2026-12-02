@@ -39,8 +39,8 @@ mod systems;
 pub use components::{TooltipArrow, TooltipShortcutExt, TooltipStyle};
 pub use tempera_widgets::tooltip::{
     DEFAULT_GAP, TOOLTIP_Z_INDEX, Tooltip, TooltipBehaviorPlugin, TooltipClosed, TooltipHover,
-    TooltipOpen, TooltipOpened, TooltipPopup, TooltipPosition, TooltipSystems, WINDOW_MARGIN,
-    placements,
+    TooltipOpen, TooltipOpened, TooltipPopup, TooltipPosition, TooltipSide, TooltipSystems,
+    WINDOW_MARGIN, placements,
 };
 
 /// The tooltip's appearance. Needs `tempera_widgets::TemperaWidgetsPlugin`
@@ -50,6 +50,8 @@ pub struct TooltipPlugin;
 
 impl Plugin for TooltipPlugin {
     fn build(&self, app: &mut App) {
+        app.register_type::<components::TooltipStyle>();
+        app.register_type::<components::TooltipArrow>();
         if !app.is_plugin_added::<tempera_widgets::TemperaWidgetsPlugin>() {
             app.add_plugins(tempera_widgets::TemperaWidgetsPlugin);
         }

@@ -8,9 +8,11 @@
 use bevy::prelude::*;
 
 /// Marker on the text child that displays the current selection.
-#[derive(Component, Debug)]
+#[derive(Component, Debug, Reflect)]
+#[reflect(Component)]
 pub struct SelectDisplayText;
 
 /// Marker on the chevron icon child.
-#[derive(Component, Debug)]
+#[derive(Component, Debug, Reflect)]
+#[reflect(Component)]
 pub struct SelectChevron;

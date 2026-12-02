@@ -22,7 +22,8 @@ fn main() {
         ))
         .add_plugins((TemperaPlugins, tempera::TemperaSelfUpdatePlugin))
         .add_systems(Startup, setup)
-        .add_systems(Update, (log_text_contents, log_submits))
+        .add_systems(Update, log_text_contents)
+        .add_observer(log_submits)
         .run();
 }
 
@@ -103,8 +104,6 @@ fn log_text_contents(q: Query<&EditableText, (With<BevyTextInput>, Changed<Edita
     }
 }
 
-fn log_submits(mut r: MessageReader<SubmitText>) {
-    for ev in r.read() {
-        info!("submitted: {:?}", ev.text);
-    }
+fn log_submits(on: On<SubmitText>) {
+    info!("submitted: {:?}", on.text);
 }

@@ -113,7 +113,8 @@ pub mod prelude {
         Command, CommandActivated, CommandEmpty, CommandGroup, CommandGroupHeading, CommandHidden,
         CommandInput, CommandInputRow, CommandItem, CommandItemLabel, CommandItemSpec,
         CommandItemSpecExt, CommandList, CommandMatchSpan, CommandPlugin, CommandQuery,
-        CommandSection, CommandStyle, MatchRanges, spawn_command, spawn_command_with_icon,
+        CommandSection, CommandStyle, CommandSystems, MatchRanges, spawn_command,
+        spawn_command_with_icon,
     };
     pub use crate::context_menu::{
         ContextMenuPlugin, MenuItemShortcutExt, MenuItemSpec, MenuRequest, OpenContextMenu,
@@ -180,7 +181,7 @@ pub mod prelude {
     };
     pub use crate::tooltip::{
         Tooltip, TooltipArrow, TooltipClosed, TooltipHover, TooltipOpened, TooltipPlugin,
-        TooltipPopup, TooltipPosition, TooltipShortcutExt, TooltipStyle,
+        TooltipPopup, TooltipPosition, TooltipShortcutExt, TooltipSide, TooltipStyle,
     };
     pub use crate::tree_row::{
         ChevronState, TreeRow, TreeRowChevron, TreeRowExpanded, TreeRowHeader, TreeRowLabel,

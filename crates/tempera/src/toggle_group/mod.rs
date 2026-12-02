@@ -36,6 +36,9 @@ pub struct ToggleGroupStylePlugin;
 
 impl Plugin for ToggleGroupStylePlugin {
     fn build(&self, app: &mut App) {
+        app.register_type::<components::ToggleGroup>();
+        app.register_type::<components::ToggleGroupKind>();
+        app.register_type::<components::ToggleItem>();
         // Bevy's `RadioGroupPlugin` and `CheckboxPlugin` (host-added) handle
         // the behaviour; applying a change is the app's, or the opt-in
         // `radio_self_update` / `checkbox_self_update` observers.

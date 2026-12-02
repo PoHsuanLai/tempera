@@ -38,6 +38,9 @@ pub struct SwitchStylePlugin;
 
 impl Plugin for SwitchStylePlugin {
     fn build(&self, app: &mut App) {
+        app.register_type::<components::Switch>();
+        app.register_type::<components::SwitchThumb>();
+        app.register_type::<components::SwitchSize>();
         crate::anim::add_transitions::<f32>(app);
         app.add_systems(
             Update,

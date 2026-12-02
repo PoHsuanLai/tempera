@@ -85,7 +85,7 @@ fn main() {
     ))
     .add_plugins((TemperaPlugins, tempera::TemperaSelfUpdatePlugin))
     .add_systems(Startup, setup)
-    .add_systems(Update, log_menu_clicks);
+    .add_observer(log_menu_clicks);
     if let Some(path) = parse_screenshot_arg() {
         app.insert_resource(ScreenshotRequest {
             path,
@@ -183,8 +183,6 @@ fn spawn_grid(
     commands.entity(dd).insert(ChildOf(root));
 }
 
-fn log_menu_clicks(mut reader: MessageReader<MenuItemActivated>) {
-    for ev in reader.read() {
-        info!("menu activated: {}", ev.id);
-    }
+fn log_menu_clicks(on: On<MenuItemActivated>) {
+    info!("menu activated: {}", on.id);
 }

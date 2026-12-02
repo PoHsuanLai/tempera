@@ -1,5 +1,4 @@
 use bevy::ecs::system::SystemParam;
-use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 use bevy::ui_widgets::Checkbox;
 
@@ -59,8 +58,6 @@ pub fn spawn_switch_sized(
         } else {
             style.palette.muted
         }),
-        Hovered::default(),
-        crate::cursor::pointer(),
         Name::new("tempera::switch"),
     ));
     if checked {

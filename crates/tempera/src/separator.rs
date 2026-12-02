@@ -48,7 +48,8 @@ pub fn spawn_separator(
 }
 
 /// Marker on a spawned separator, so its rule can be repainted.
-#[derive(Component, Default, Debug)]
+#[derive(Component, Default, Debug, Reflect)]
+#[reflect(Component)]
 pub struct Separator;
 
 /// Repaint the rule. One colour, and it is the whole widget.
@@ -67,6 +68,7 @@ pub struct SeparatorPlugin;
 
 impl Plugin for SeparatorPlugin {
     fn build(&self, app: &mut App) {
+        app.register_type::<Separator>();
         app.add_systems(
             Update,
             repaint_separators

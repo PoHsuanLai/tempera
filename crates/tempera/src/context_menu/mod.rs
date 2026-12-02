@@ -76,6 +76,11 @@ pub struct ContextMenuPlugin;
 
 impl Plugin for ContextMenuPlugin {
     fn build(&self, app: &mut App) {
+        app.register_type::<components::DestructiveRow>();
+        app.register_type::<components::MenuItemLabel>();
+        app.register_type::<components::MenuItemMutedText>();
+        app.register_type::<components::MenuPopoverSurface>();
+        app.register_type::<components::MenuSeparator>();
         if !app.is_plugin_added::<tempera_widgets::TemperaWidgetsPlugin>() {
             app.add_plugins(tempera_widgets::TemperaWidgetsPlugin);
         }
@@ -88,6 +93,7 @@ impl Plugin for ContextMenuPlugin {
         // them were hardcoded white-alpha lifts that read as white-on-white
         // in a light theme. `sync_menu_tokens` owns keeping them current.
         app.init_resource::<crate::menu_tokens::MenuTokens>()
+            .register_type::<crate::menu_tokens::MenuTokens>()
             .add_systems(
                 Update,
                 crate::menu_tokens::sync_menu_tokens.in_set(crate::TemperaSystems::Tokens),

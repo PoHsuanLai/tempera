@@ -68,6 +68,13 @@ pub struct SettingRowPlugin;
 
 impl Plugin for SettingRowPlugin {
     fn build(&self, app: &mut App) {
+        app.register_type::<components::SettingRow>();
+        app.register_type::<components::SettingRowLabel>();
+        app.register_type::<components::SettingRowDescription>();
+        app.register_type::<components::SettingRowControl>();
+        app.register_type::<components::SettingSectionLabel>();
+        app.register_type::<components::SettingSection>();
+        app.register_type::<spawn::SettingRowTokens>();
         app.init_resource::<SettingRowTokens>().add_systems(
             Update,
             // Only on the frames the theme moved: a row has no per-entity

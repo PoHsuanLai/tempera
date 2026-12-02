@@ -39,6 +39,8 @@ pub struct CheckboxStylePlugin;
 
 impl Plugin for CheckboxStylePlugin {
     fn build(&self, app: &mut App) {
+        app.register_type::<components::TemperaCheckbox>();
+        app.register_type::<components::CheckGlyph>();
         crate::anim::add_transitions::<f32>(app);
         app.add_systems(
             Update,

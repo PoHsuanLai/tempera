@@ -58,6 +58,13 @@ pub struct TreeRowPlugin;
 
 impl Plugin for TreeRowPlugin {
     fn build(&self, app: &mut App) {
+        app.register_type::<components::TreeRow>();
+        app.register_type::<components::TreeRowLabel>();
+        app.register_type::<components::TreeRowSuffix>();
+        app.register_type::<components::TreeRowChevron>();
+        app.register_type::<components::TreeRowExpanded>();
+        app.register_type::<components::TreeRowHeader>();
+        app.register_type::<spawn::TreeRowTokens>();
         app.init_resource::<TreeRowTokens>().add_systems(
             Update,
             (

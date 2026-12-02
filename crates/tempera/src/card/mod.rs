@@ -43,6 +43,7 @@ pub struct CardPlugin;
 
 impl Plugin for CardPlugin {
     fn build(&self, app: &mut App) {
+        app.register_type::<spawn::CardTokens>();
         if !app.is_plugin_added::<tempera_widgets::TemperaWidgetsPlugin>() {
             app.add_plugins(tempera_widgets::TemperaWidgetsPlugin);
         }

@@ -5,16 +5,20 @@ use bevy::prelude::*;
 /// Marker on the inner "track" Node — the horizontal background bar.
 /// The thumb's position is computed against this entity's measured
 /// width.
-#[derive(Component, Default, Debug)]
+#[derive(Component, Default, Debug, Reflect)]
+#[reflect(Component)]
 pub struct SliderTrack;
 
 /// Marker on the filled portion of the track (from `range.start` to
 /// the current value). Stretched per-frame by the paint system.
-#[derive(Component, Default, Debug)]
+#[derive(Component, Default, Debug, Reflect)]
+#[reflect(Component)]
 pub struct SliderFill;
 
 /// Sizing preset. Controls track height and thumb diameter.
-#[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq, Reflect)]
+#[reflect(Component)]
+#[component(immutable)]
 pub enum SliderSize {
     Sm,
     #[default]

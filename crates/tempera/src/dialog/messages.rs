@@ -7,9 +7,14 @@ use bevy::prelude::*;
 ///
 /// The dialog itself does **not** auto-hide on dismissal — consumers
 /// own the visibility state (and any associated app-state). React to
-/// this message by flipping your own state resource / the dialog
+/// this event by flipping your own state resource / the dialog
 /// root's `Visibility::Hidden`.
-#[derive(Message, Debug, Clone, Copy)]
+///
+/// An entity event targeting the dialog root: observe it on the dialog
+/// (`commands.entity(dialog).observe(...)`) or globally with `On<DialogDismissed>`.
+#[derive(EntityEvent, Debug, Clone, Copy, Reflect)]
+#[reflect(Event)]
 pub struct DialogDismissed {
+    #[event_target]
     pub dialog: Entity,
 }

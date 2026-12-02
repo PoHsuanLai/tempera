@@ -18,7 +18,8 @@ use bevy::prelude::*;
 /// and is consumed there; the disabled case was already recoverable from
 /// [`InteractionDisabled`](bevy::ui::InteractionDisabled), and
 /// this is the same fact for the remaining branch.
-#[derive(Component)]
+#[derive(Component, Reflect)]
+#[reflect(Component)]
 pub struct DestructiveRow;
 
 /// Text inside a menu row that follows the row's own foreground.
@@ -29,12 +30,14 @@ pub struct DestructiveRow;
 /// disabled. Marking the label specifically is what lets one system
 /// paint both without re-deriving which child is which from the
 /// hierarchy.
-#[derive(Component)]
+#[derive(Component, Reflect)]
+#[reflect(Component)]
 pub struct MenuItemLabel;
 
 /// Text inside a menu row that is always `muted_foreground` — the
 /// submenu arrow and the inline shortcut chord.
-#[derive(Component)]
+#[derive(Component, Reflect)]
+#[reflect(Component)]
 pub struct MenuItemMutedText;
 
 /// The popover surface of a menu (root or submenu).
@@ -45,9 +48,11 @@ pub struct MenuItemMutedText;
 /// Named for the *chrome*, not the menu: [`super::registry::MenuSurface`]
 /// already means "which menu an item belongs to", which is a different
 /// idea that happens to want the same word.
-#[derive(Component)]
+#[derive(Component, Reflect)]
+#[reflect(Component)]
 pub struct MenuPopoverSurface;
 
 /// A separator rule between menu rows.
-#[derive(Component)]
+#[derive(Component, Reflect)]
+#[reflect(Component)]
 pub struct MenuSeparator;

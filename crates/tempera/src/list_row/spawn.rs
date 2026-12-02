@@ -13,7 +13,8 @@ use crate::theme::{Base, ColorPalette, FontHandle, Scale, Spacing, Step, Typogra
 /// and so the trailing slot's floor is written in exactly one place. The
 /// code this widget replaces had `Val::Px(200.0)` hand-written at eight
 /// call sites beside a `CONTROL_WIDTH` constant that already said 200.
-#[derive(Resource, Clone, Debug)]
+#[derive(Resource, Clone, Debug, Reflect)]
+#[reflect(Resource)]
 pub struct ListRowTokens {
     /// Horizontal padding inside the row.
     pub padding_x: f32,

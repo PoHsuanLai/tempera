@@ -72,6 +72,15 @@ pub struct ListRowPlugin;
 
 impl Plugin for ListRowPlugin {
     fn build(&self, app: &mut App) {
+        app.register_type::<components::ListRow>();
+        app.register_type::<components::ListRowId>();
+        app.register_type::<components::ListRowLead>();
+        app.register_type::<components::ListRowTrail>();
+        app.register_type::<components::ListRowTitle>();
+        app.register_type::<components::ListRowSubtitle>();
+        app.register_type::<components::ListRowBadge>();
+        app.register_type::<components::ListRowMeta>();
+        app.register_type::<spawn::ListRowTokens>();
         app.init_resource::<ListRowTokens>().add_systems(
             Update,
             systems::repaint_rows

@@ -1,5 +1,4 @@
 use bevy::ecs::system::SystemParam;
-use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 use bevy::ui_widgets::{Checkbox, RadioButton, RadioGroup};
 
@@ -107,8 +106,6 @@ fn spawn_item(
             ..default()
         },
         BackgroundColor(Color::NONE),
-        Hovered::default(),
-        crate::cursor::pointer(),
         ChildOf(parent),
     ));
 

@@ -250,7 +250,8 @@ impl KbdColors {
 }
 
 /// Marker for caps whose colours the palette repaint must leave alone.
-#[derive(Component, Default, Debug)]
+#[derive(Component, Default, Debug, Reflect)]
+#[reflect(Component)]
 pub struct KbdCustomColors;
 
 /// Spawn a row of styled chips for a `KbdChord`. Returns the row
@@ -334,11 +335,13 @@ pub fn spawn_kbd_in(
 }
 
 /// Marker on one keycap, so its fill and border can be repainted.
-#[derive(Component, Default, Debug)]
+#[derive(Component, Default, Debug, Reflect)]
+#[reflect(Component)]
 pub struct KbdCap;
 
 /// Marker on a keycap's glyph.
-#[derive(Component, Default, Debug)]
+#[derive(Component, Default, Debug, Reflect)]
+#[reflect(Component)]
 pub struct KbdCapText;
 
 type ThemedCaps<'w, 's> = Query<
@@ -376,6 +379,9 @@ pub struct KbdPlugin;
 
 impl Plugin for KbdPlugin {
     fn build(&self, app: &mut App) {
+        app.register_type::<KbdCustomColors>();
+        app.register_type::<KbdCap>();
+        app.register_type::<KbdCapText>();
         app.add_systems(
             Update,
             repaint_kbd

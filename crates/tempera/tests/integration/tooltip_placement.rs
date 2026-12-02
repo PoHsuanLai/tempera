@@ -106,8 +106,8 @@ fn rect(app: &App, e: Entity) -> (Vec2, Vec2) {
 
 fn resolved(app: &App, popup: Entity) -> Option<TooltipPosition> {
     app.world()
-        .get::<TooltipPopup>(popup)
-        .and_then(|p| p.resolved)
+        .get::<tempera::tooltip::TooltipSide>(popup)
+        .map(|s| s.0)
 }
 
 #[test]

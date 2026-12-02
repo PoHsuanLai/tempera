@@ -28,7 +28,7 @@ use super::scale::{ControlHeight, FontSize, Radius, Scale};
 /// 8 would give 56/64/88, which is absurd. That is not a flaw in the model;
 /// it is the model correctly reporting that base and density are
 /// independent.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Reflect)]
 pub enum Density {
     /// Dense rows for tool windows and lists. Small controls sit at the
     /// accessibility floor, not below it.
@@ -64,7 +64,7 @@ impl Density {
 /// A separate input from [`Density`] because font sizes divide evenly by
 /// neither 4 nor 8 — type answers to hinting and x-height, not to the pixel
 /// grid.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Reflect)]
 pub enum TextScale {
     /// One notch down from default.
     Small,
@@ -91,7 +91,8 @@ impl TextScale {
 /// Stored as a [`Resource`] so a host can change density or base at runtime
 /// and have the layout follow — which is the point of making the theme a
 /// function rather than a table.
-#[derive(Resource, Clone, Copy, PartialEq, Eq, Hash, Debug, Default)]
+#[derive(Resource, Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Reflect)]
+#[reflect(Resource)]
 pub struct ThemeConfig {
     /// The grid unit the spacing scale is generated from.
     pub base: Base,
@@ -162,7 +163,8 @@ pub(crate) const LINE_HEIGHT_RATIO: f32 = 1.4;
 /// Control heights, **declared** from the grid rather than generated.
 ///
 /// See [`ControlHeight`] for why these are off the spacing scale on purpose.
-#[derive(Resource, Clone, Copy, PartialEq, Debug)]
+#[derive(Resource, Clone, Copy, PartialEq, Debug, Reflect)]
+#[reflect(Resource)]
 pub struct Sizing {
     /// Dense rows — menu items, list rows.
     pub control_sm: ControlHeight,
@@ -177,7 +179,7 @@ pub struct Sizing {
 ///
 /// Plain data so this crate stays free of animation code; `tempera`'s
 /// `Transition` reads it.
-#[derive(Clone, Copy, PartialEq, Debug)]
+#[derive(Clone, Copy, PartialEq, Debug, Reflect)]
 pub struct Motion {
     /// Duration in seconds.
     pub duration_secs: f32,
@@ -210,7 +212,8 @@ impl Default for Motion {
 /// buckets ([`super::Spacing`], [`super::Typography`]) are regenerated from
 /// this and stay separately readable so a system still declares only the
 /// slice it uses.
-#[derive(Resource, Clone, Copy, PartialEq, Debug)]
+#[derive(Resource, Clone, Copy, PartialEq, Debug, Reflect)]
+#[reflect(Resource)]
 pub struct Tokens {
     /// The generated spacing scale.
     pub scale: Scale,

@@ -58,8 +58,15 @@ pub struct DialogPlugin;
 
 impl Plugin for DialogPlugin {
     fn build(&self, app: &mut App) {
-        app.add_message::<DialogDismissed>()
-            .add_observer(systems::on_request_close)
+        app.register_type::<components::Dialog>();
+        app.register_type::<components::DialogBackdrop>();
+        app.register_type::<components::DialogCard>();
+        app.register_type::<components::DialogTitleBar>();
+        app.register_type::<components::DialogTitle>();
+        app.register_type::<components::DialogClose>();
+        app.register_type::<components::DialogContent>();
+        app.register_type::<messages::DialogDismissed>();
+        app.add_observer(systems::on_request_close)
             .add_systems(Update, systems::focus_dialog_on_show)
             .add_systems(
                 Update,

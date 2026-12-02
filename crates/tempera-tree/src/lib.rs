@@ -81,3 +81,22 @@ pub use state::{FORMAT_VERSION, TreeState};
 pub use visible::{
     RowOrder, TreeNode, VisibleRow, groups_first_then_name, visible_rows, visible_rows_by,
 };
+
+/// Registers this crate's components for reflection (scenes, inspectors).
+///
+/// The crate spawns and schedules nothing, so adding this is optional: it only
+/// makes [`TreeItem`], [`TreeId`], [`TreeName`], [`GroupId`], [`ParentGroup`],
+/// [`DefaultOpen`] and [`TreeState`] known to the type registry.
+pub struct TemperaTreePlugin;
+
+impl bevy::app::Plugin for TemperaTreePlugin {
+    fn build(&self, app: &mut bevy::app::App) {
+        app.register_type::<TreeItem>()
+            .register_type::<TreeId>()
+            .register_type::<TreeName>()
+            .register_type::<GroupId>()
+            .register_type::<ParentGroup>()
+            .register_type::<DefaultOpen>()
+            .register_type::<TreeState>();
+    }
+}

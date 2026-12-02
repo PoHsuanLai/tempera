@@ -40,6 +40,8 @@ pub struct TabsPlugin;
 
 impl Plugin for TabsPlugin {
     fn build(&self, app: &mut App) {
+        app.register_type::<components::Tabs>();
+        app.register_type::<components::TabIndicator>();
         // Behaviour (click, keys, a11y, `Selected`) is Bevy's `TabPlugin`, part
         // of `UiWidgetsPlugins`. Selection is applied by the app or by the
         // opt-in `tablist_self_update`; this plugin only paints.
