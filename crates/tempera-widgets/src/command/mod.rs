@@ -598,10 +598,18 @@ fn on_item_click(
 }
 
 /// Up/Down move the highlight over visible items, Enter activates it. The
-/// focus stays in the text input; the event bubbles up to the palette root,
-/// which is where this acts.
+/// focus stays in the text input and this acts *there*, at the hop where the
+/// event reaches the [`CommandInput`], then looks up the palette.
+///
+/// It cannot wait for the palette root: Bevy's `TextInput` consumes
+/// ArrowUp/ArrowDown (it moves its own caret, which on a single line just jumps
+/// to the start or end and is harmless) and stops the event, so the root never
+/// sees them. Enter is not consumed and keeps bubbling, which is why this acts
+/// at the input only and not again at the root.
 fn on_keyboard(
     on: On<FocusedInput<KeyboardInput>>,
+    inputs: Query<(), With<CommandInput>>,
+    parents: Query<&ChildOf>,
     palettes: Query<(), With<Command>>,
     children: Query<&Children>,
     items: Query<(&CommandItem, Has<CommandHidden>)>,
@@ -609,10 +617,12 @@ fn on_keyboard(
     mut commands: Commands,
 ) {
     let input = &on.event().input;
-    if !input.state.is_pressed() || !palettes.contains(on.focused_entity) {
+    if !input.state.is_pressed() || !inputs.contains(on.focused_entity) {
         return;
     }
-    let palette = on.focused_entity;
+    let Some(palette) = palette_of(on.focused_entity, &parents, &palettes) else {
+        return;
+    };
     let nav = navigable(palette, &children, &items);
     if nav.is_empty() {
         return;
@@ -641,7 +651,7 @@ fn on_keyboard(
             }
             commands.entity(target).insert(Selected);
         }
-        KeyCode::Enter => {
+        KeyCode::Enter if !input.repeat => {
             let target = current.map_or(nav[0], |i| nav[i]);
             if let Ok((item, _)) = items.get(target) {
                 commands.trigger(CommandActivated {

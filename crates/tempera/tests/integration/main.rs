@@ -4,6 +4,7 @@
 //! instead of one per file. Add new test files as modules below.
 
 mod button_alignment;
+mod command_keyboard;
 mod context_menu_placement;
 #[cfg(feature = "dock")]
 mod dock_section_containment;
