@@ -63,7 +63,7 @@ mod surface;
 
 pub use base::{Base, Step};
 pub use config::{Density, Incoherent, Sizing, TextScale, ThemeConfig, Tokens};
-pub use contrast::MAX_STEP;
+pub use contrast::{MAX_STEP, contrast_ratio};
 pub use metrics::{ControlSize, Metrics};
 pub use scale::{ControlHeight, FontSize as TextSize, Gap, Radius, Scale};
 pub use styled::{StyledNode, apply_styled_nodes};
