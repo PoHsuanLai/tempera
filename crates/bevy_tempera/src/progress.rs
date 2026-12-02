@@ -12,7 +12,7 @@
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
-use crate::theme::{ColorPalette, Metrics, Step, ThemeBg, ThemeToken};
+use crate::theme::{ColorPalette, Metrics, Step, ThemeBackgroundColor, tokens};
 
 /// Marker on a progress bar's track.
 #[derive(Component, Default, Debug, Reflect)]
@@ -63,7 +63,7 @@ pub fn spawn_progress(
                 border_radius: BorderRadius::all(Val::Px(height * 0.5)),
                 ..default()
             },
-            ThemeBg(ThemeToken::Muted),
+            ThemeBackgroundColor(tokens::MUTED),
             Name::new("bevy_tempera::progress"),
         ))
         .id();
@@ -76,7 +76,7 @@ pub fn spawn_progress(
             border_radius: BorderRadius::all(Val::Px(height * 0.5)),
             ..default()
         },
-        ThemeBg(ThemeToken::Primary),
+        ThemeBackgroundColor(tokens::PRIMARY),
         ChildOf(id),
     ));
 
@@ -85,7 +85,7 @@ pub fn spawn_progress(
 
 /// Resize the fill to match the value.
 ///
-/// The track and fill colours are `ThemeBg` tokens, so this is the widget's
+/// The track and fill colours are `ThemeBackgroundColor` tokens, so this is the widget's
 /// only system.
 fn resize_progress_fill(
     bars: Query<(&ProgressValue, &Children), (With<Progress>, Changed<ProgressValue>)>,

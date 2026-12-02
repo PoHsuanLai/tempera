@@ -47,9 +47,9 @@ fn main() {
     let mut app = App::new();
     app.add_plugins((
         DefaultPlugins,
-        // Host-owned: tempera adds no Bevy plugin on your behalf.
-        bevy::input_focus::tab_navigation::TabNavigationPlugin,
-        bevy::picking::cursor::CursorIconPlugin,
+        // Host-owned: tempera adds no Bevy plugin on your behalf. Feathers
+        // paints the theme and adds tab navigation and cursor icons.
+        bevy_feathers::FeathersPlugins,
         bevy_resvg::plugin::SvgPlugin,
     ))
     .add_plugins(TemperaPlugins)

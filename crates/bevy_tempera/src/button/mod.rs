@@ -59,6 +59,7 @@ impl Plugin for ButtonStylePlugin {
             Update,
             (
                 systems::repaint_buttons.in_set(crate::TemperaSystems::Repaint),
+                systems::repaint_button_labels.in_set(crate::TemperaSystems::Repaint),
                 systems::repaint_icon_tints.in_set(crate::TemperaSystems::Repaint),
             ),
         );

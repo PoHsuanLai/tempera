@@ -97,11 +97,24 @@ fn the_panic_names_the_missing_plugin() {
 }
 
 #[test]
-#[should_panic(expected = "SvgPlugin (bevy_resvg::plugin::SvgPlugin)")]
+#[should_panic(expected = "Missing: SvgPlugin")]
 fn temperaplugins_panics_without_the_svg_plugin() {
     let mut app = headless_app();
     bevy_prerequisites(&mut app);
-    app.add_plugins(bevy_tempera::TemperaPlugins);
+    app.add_plugins(bevy_feathers::FeathersPlugins)
+        .add_plugins(bevy_tempera::TemperaPlugins);
+    app.finish();
+}
+
+#[test]
+#[should_panic(expected = "Missing: FeathersCorePlugin")]
+fn temperaplugins_panics_without_feathers() {
+    // Feathers owns the systems that paint `Theme*Color` from `UiTheme`;
+    // without it every themed node keeps the default colour.
+    let mut app = headless_app();
+    bevy_prerequisites(&mut app);
+    app.add_plugins(bevy_resvg::plugin::SvgPlugin)
+        .add_plugins(bevy_tempera::TemperaPlugins);
     app.finish();
 }
 
@@ -122,18 +135,4 @@ fn the_host_owned_plugins_may_be_added_before_temperaplugins() {
     bevy_prerequisites(&mut app);
     app.add_plugins(bevy_tempera::TemperaPlugins);
     app.finish();
-}
-
-#[test]
-fn tab_navigation_and_cursor_icon_are_not_required() {
-    // Without them Tab does not move focus and the cursor never changes;
-    // nothing else breaks, so the group does not insist on them.
-    let mut app = headless_app();
-    bevy_prerequisites(&mut app);
-    app.add_plugins(bevy_resvg::plugin::SvgPlugin)
-        .add_plugins(bevy_tempera::TemperaPlugins);
-    app.finish();
-    for _ in 0..3 {
-        app.update();
-    }
 }

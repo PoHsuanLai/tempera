@@ -60,6 +60,10 @@ type_complexity = "allow"
 bevy = { version = "0.20", default-features = false }
 serde = { version = "1.0", features = ["derive"] }
 tracing = "0.1"
+# The theme layer: `UiTheme`, `ThemeToken` and the `Theme*Color` components that
+# paint from it. tempera's palette fills `UiTheme`, so Feathers widgets and
+# tempera widgets share colours. No cargo features exist or are needed.
+bevy_feathers = "0.20.1"
 # Only the dock's persistence tests need this — `capture`/`apply` hand back a
 # `Serialize` type and never pick a format. Pinned to the version dawai writes
 # its sidecars with, so the round-trip test exercises the real on-disk shape

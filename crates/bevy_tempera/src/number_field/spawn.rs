@@ -6,7 +6,7 @@ use bevy::prelude::*;
 use super::components::NumberFieldConfig;
 use crate::button::{ButtonContent, ButtonSize, ButtonStyle, ButtonVariant, spawn_button};
 use crate::text_input::{TextInputStyle, spawn_text_input};
-use crate::theme::{ControlSize, Spacing, Step, StyledNode};
+use crate::theme::{ControlSize, Spacing, Step, StyledNode, ThemeTextColor, tokens};
 use bevy_tempera_widgets::number_field::{
     NumberField, NumberFieldInput, NumberFieldKind, NumberFieldRange, NumberFieldStep,
     NumberFieldValue,
@@ -141,7 +141,6 @@ pub fn spawn_number_field_with(
         .text_input
         .font
         .text_font(style.text_input.typography.xs);
-    let stepper_text_color = TextColor(style.button.palette.muted_foreground);
     let bg = config.bg;
     let bg_hover = config.bg_hover;
 
@@ -171,7 +170,7 @@ pub fn spawn_number_field_with(
     commands.spawn((
         Text::new("−"),
         stepper_text_font.clone(),
-        stepper_text_color,
+        ThemeTextColor(tokens::MUTED_FOREGROUND),
         bevy::picking::Pickable::IGNORE,
         ChildOf(dec),
     ));
@@ -245,7 +244,7 @@ pub fn spawn_number_field_with(
     commands.spawn((
         Text::new("+"),
         stepper_text_font,
-        stepper_text_color,
+        ThemeTextColor(tokens::MUTED_FOREGROUND),
         bevy::picking::Pickable::IGNORE,
         ChildOf(inc),
     ));

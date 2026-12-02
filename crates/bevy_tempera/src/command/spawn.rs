@@ -10,7 +10,9 @@ use super::components::{
 };
 use crate::kbd::KbdChord;
 use crate::text_input::{TextInputStyle, spawn_text_input};
-use crate::theme::{ColorPalette, ControlSize, FontHandle, Spacing, Step, Typography};
+use crate::theme::{
+    ColorPalette, ControlSize, FontHandle, Spacing, Step, ThemeTextColor, Typography, tokens,
+};
 
 const PALETTE_WIDTH: f32 = 520.0;
 const PALETTE_MAX_LIST_HEIGHT: f32 = 300.0;
@@ -238,7 +240,7 @@ fn spawn_empty_placeholder(
     commands.spawn((
         Text::new("No results found.".to_string()),
         label_font.clone(),
-        TextColor(style.palette.muted_foreground),
+        ThemeTextColor(tokens::MUTED_FOREGROUND),
         bevy::picking::Pickable::IGNORE,
         ChildOf(row),
     ));
@@ -287,7 +289,7 @@ fn spawn_section(
     commands.spawn((
         Text::new(section.heading.clone()),
         heading_font.clone(),
-        TextColor(style.palette.muted_foreground),
+        ThemeTextColor(tokens::MUTED_FOREGROUND),
         bevy::picking::Pickable::IGNORE,
         ChildOf(heading),
     ));

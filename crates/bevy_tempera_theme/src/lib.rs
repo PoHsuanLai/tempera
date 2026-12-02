@@ -12,7 +12,12 @@
 //! ```
 //!
 //! [`TemperaThemePlugin`] installs dark-mode defaults (shadcn zinc); override any
-//! sub-resource to restyle every widget:
+//! sub-resource to restyle every widget. [`ColorPalette`] is the source of
+//! truth for colour and the plugin publishes it into `bevy_feathers`' [`UiTheme`]
+//! under the keys in [`tokens`] (compare-before-write, so an unchanged palette
+//! repaints nothing). Feathers' `FeathersCorePlugin`, which the host adds,
+//! repaints every node that declares a token with `ThemeBackgroundColor`,
+//! `ThemeBorderColor` or `ThemeTextColor`:
 //!
 //! ```ignore
 //! app.add_plugins(TemperaThemePlugin)
@@ -38,7 +43,7 @@ mod metrics;
 mod scale;
 mod styled;
 mod surface;
-mod token;
+pub mod tokens;
 
 pub use base::{Base, Step};
 pub use config::{Density, Incoherent, Motion, Sizing, TextScale, ThemeConfig, Tokens};
@@ -47,7 +52,11 @@ pub use metrics::{ControlSize, Metrics};
 pub use scale::{ControlHeight, FontSize as TextSize, Gap, Radius, Scale};
 pub use styled::{StyledNode, apply_styled_nodes};
 pub use surface::{Emphasis, HOVER, PRESS, Reactivity, SELECT, Surface, SurfaceVisuals, visuals};
-pub use token::{ThemeBg, ThemeBorder, ThemeFg, ThemeToken, repaint_theme_tokens};
+// Feathers' theme layer, re-exported so a widget names one path for the token
+// type and the three components that paint from it.
+pub use bevy_feathers::theme::{
+    ThemeBackgroundColor, ThemeBorderColor, ThemeTextColor, ThemeToken, UiTheme,
+};
 
 // ---------------------------------------------------------------------------
 // Plugin
@@ -72,10 +81,6 @@ impl Plugin for TemperaThemePlugin {
         app.register_type::<Spacing>();
         app.register_type::<Typography>();
         app.register_type::<styled::StyledNode>();
-        app.register_type::<ThemeToken>()
-            .register_type::<ThemeBg>()
-            .register_type::<ThemeFg>()
-            .register_type::<ThemeBorder>();
         app.register_type::<base::Base>()
             .register_type::<base::Step>()
             .register_type::<scale::Gap>()
@@ -104,11 +109,41 @@ impl Plugin for TemperaThemePlugin {
                 PreUpdate,
                 sync_tokens_from_config.run_if(resource_changed::<ThemeConfig>),
             )
-            // Tokens: paint on insert, repaint when the palette moves.
-            .add_observer(token::paint_bg_on_insert)
-            .add_observer(token::paint_fg_on_insert)
-            .add_observer(token::paint_border_on_insert)
-            .add_systems(Update, token::repaint_theme_tokens.run_if(palette_changed));
+            // `ColorPalette` is the source of truth for the colour tokens;
+            // `UiTheme` is derived from it. Feathers' own systems (from
+            // `FeathersCorePlugin`, which the host adds) repaint every
+            // `Theme*Color` node when `UiTheme` changes.
+            .init_resource::<UiTheme>()
+            .add_systems(PreUpdate, sync_ui_theme.run_if(palette_or_theme_changed));
+
+        // Fill `UiTheme` now, so a node spawned before the first frame is
+        // painted from the palette by Feathers' insert observers.
+        sync_ui_theme_now(app.world_mut());
+    }
+}
+
+/// Derives [`UiTheme`]'s colour tokens from [`ColorPalette`].
+///
+/// Runs when the palette changes, and when `UiTheme` is replaced (a host
+/// inserting `UiTheme(create_dark_theme())` after us would otherwise wipe the
+/// keys). It compares before it writes, so a no-op leaves `UiTheme`'s change
+/// tick alone and nothing repaints; the write it does make marks `UiTheme`
+/// changed once, and the next run finds nothing stale.
+fn sync_ui_theme(palette: Res<ColorPalette>, mut theme: ResMut<UiTheme>) {
+    if let Some(fresh) = tokens::pending(&theme, &palette) {
+        tokens::apply(&mut theme, fresh);
+    }
+}
+
+fn palette_or_theme_changed(palette: Res<ColorPalette>, theme: Res<UiTheme>) -> bool {
+    palette.is_changed() || theme.is_changed()
+}
+
+fn sync_ui_theme_now(world: &mut World) {
+    let palette = world.resource::<ColorPalette>().clone();
+    let mut theme = world.resource_mut::<UiTheme>();
+    if let Some(fresh) = tokens::pending(&theme, &palette) {
+        tokens::apply(&mut theme, fresh);
     }
 }
 

@@ -100,7 +100,7 @@ pub fn tablist_self_update(
 ///
 /// ```ignore
 /// App::new()
-///     .add_plugins((DefaultPlugins, TabNavigationPlugin, CursorIconPlugin, SvgPlugin))
+///     .add_plugins((DefaultPlugins, FeathersPlugins, SvgPlugin))
 ///     .add_plugins((TemperaPlugins, TemperaSelfUpdatePlugin))
 ///     .run();
 /// ```

@@ -20,7 +20,10 @@ use super::components::{
     ToastMessageText, ToastProgressFill, ToastStackRoot, ToastStyled, ToastTitleText,
 };
 use crate::anim::Transition;
-use crate::theme::{ColorPalette, FontHandle, Step, Tokens, Typography};
+use crate::theme::{
+    ColorPalette, FontHandle, Step, ThemeBackgroundColor, ThemeBorderColor, ThemeTextColor, Tokens,
+    Typography, tokens,
+};
 use bevy_tempera_widgets::toast::{
     Toast, ToastClose, ToastCreated, ToastDismissible, ToastDuration, ToastMessage,
     ToastShowProgress, ToastStack, ToastState, ToastTitle, ToastVariant,
@@ -125,8 +128,8 @@ pub(crate) fn reconcile_toast_ui(
                 row_gap: Val::Px(metrics.spacing),
                 ..default()
             },
-            BackgroundColor(palette.popover),
-            BorderColor::all(palette.border),
+            ThemeBackgroundColor(tokens::POPOVER),
+            ThemeBorderColor(tokens::BORDER),
             // The card lets the pointer through; its close button does not.
             bevy::picking::Pickable::IGNORE,
             // Starts fully off-edge and slides in.
@@ -179,7 +182,7 @@ pub(crate) fn reconcile_toast_ui(
                 ToastTitleText,
                 Text::new(title.0.clone()),
                 title_font.clone(),
-                TextColor(palette.foreground),
+                ThemeTextColor(tokens::FOREGROUND),
                 ChildOf(text_col),
             ));
         }
@@ -187,7 +190,7 @@ pub(crate) fn reconcile_toast_ui(
             ToastMessageText,
             Text::new(message.0.clone()),
             label_font.clone(),
-            TextColor(palette.muted_foreground),
+            ThemeTextColor(tokens::MUTED_FOREGROUND),
             ChildOf(text_col),
         ));
 
@@ -208,7 +211,7 @@ pub(crate) fn reconcile_toast_ui(
                 .with_child((
                     Text::new("×"),
                     label_font.clone(),
-                    TextColor(palette.muted_foreground),
+                    ThemeTextColor(tokens::MUTED_FOREGROUND),
                     bevy::picking::Pickable::IGNORE,
                 ));
         }
