@@ -20,8 +20,11 @@
 //! Observe `ValueChange<bool>` on the root entity to react to flips, and
 //! insert or remove [`Checked`] in response.
 
+use bevy::ecs::schedule::common_conditions::any_match_filter;
 use bevy::prelude::*;
 use bevy::ui::InteractionDisabled;
+
+use crate::anim::Transition;
 
 mod components;
 mod spawn;
@@ -36,10 +39,14 @@ pub struct CheckboxStylePlugin;
 
 impl Plugin for CheckboxStylePlugin {
     fn build(&self, app: &mut App) {
+        crate::anim::add_transitions::<f32>(app);
         app.add_systems(
             Update,
             (
-                systems::retarget_checkbox,
+                systems::retarget_checkbox.run_if(
+                    any_match_filter::<(With<TemperaCheckbox>, Changed<Checked>)>
+                        .or_else(crate::checked_removed_on::<TemperaCheckbox>),
+                ),
                 systems::repaint_checkbox.run_if(
                     crate::repaint_needed_on::<
                         TemperaCheckbox,
@@ -47,7 +54,9 @@ impl Plugin for CheckboxStylePlugin {
                     >
                         .or_else(crate::checked_removed_on::<TemperaCheckbox>),
                 ),
-                systems::drive_checkbox,
+                systems::drive_checkbox
+                    .run_if(any_match_filter::<(With<TemperaCheckbox>, Changed<Transition<f32>>)>)
+                    .after(crate::anim::TransitionSystems),
             )
                 .chain()
                 .in_set(crate::TemperaSystems::Repaint),

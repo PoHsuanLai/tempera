@@ -3,26 +3,20 @@ use bevy::prelude::*;
 use bevy::ui::{Checked, InteractionDisabled, Pressed};
 
 use super::components::{CheckGlyph, TemperaCheckbox};
-use crate::anim::Spring;
+use crate::anim::Transition;
 use crate::theme::{ColorPalette, HOVER};
 
-/// Glyph-reveal feel: firmer than the switch, so the checkmark pops in
-/// crisply rather than easing. Lives beside the system that steps the
-/// spring — see the note in `switch::systems`.
-const SPRING_K: f32 = 2000.0;
-const SPRING_DAMPING: f32 = 55.0;
-
-/// Re-target the spring on `Checked` flips. Runs unfiltered every
-/// frame: `Checked` is a marker that's *removed* on toggle-off, and
-/// Bevy's `Changed<T>` doesn't fire on removal — so a filtered query
-/// would miss the ON→OFF transition.
+/// Re-target the transition on `Checked` flips. The plugin gates this on
+/// `Changed<Checked>` or a removal (`Changed` cannot see the ON→OFF removal).
+/// The target is compared before it is written so nothing is marked changed
+/// needlessly.
 pub(crate) fn retarget_checkbox(
-    mut boxes: Query<(Has<Checked>, &mut Spring<f32>), With<TemperaCheckbox>>,
+    mut boxes: Query<(Has<Checked>, &mut Transition<f32>), With<TemperaCheckbox>>,
 ) {
-    for (checked, mut spring) in &mut boxes {
+    for (checked, mut transition) in &mut boxes {
         let target = if checked { 1.0 } else { 0.0 };
-        if (spring.target - target).abs() > f32::EPSILON {
-            spring.target = target;
+        if transition.target() != target {
+            transition.set_target(target);
         }
     }
 }
@@ -79,20 +73,14 @@ pub(crate) fn repaint_checkbox(
     }
 }
 
-/// Drive the spring and apply scale + alpha to the glyph child.
+/// Apply scale + alpha to the glyph child from the transition's value.
 pub(crate) fn drive_checkbox(
-    time: Res<Time>,
     palette: Res<ColorPalette>,
-    mut boxes: Query<(&mut Spring<f32>, &Children), With<TemperaCheckbox>>,
+    boxes: Query<(&Transition<f32>, &Children), (With<TemperaCheckbox>, Changed<Transition<f32>>)>,
     mut glyphs: Query<(&mut Transform, &mut TextColor), With<CheckGlyph>>,
 ) {
-    let dt = time.delta_secs();
-    for (mut spring, kids) in &mut boxes {
-        if spring.settled() {
-            continue;
-        }
-        spring.step(dt, SPRING_K, SPRING_DAMPING);
-        let t = spring.value.clamp(0.0, 1.0);
+    for (transition, kids) in &boxes {
+        let t = transition.value().clamp(0.0, 1.0);
         let scale = t;
         let alpha = (t * 1.5).clamp(0.0, 1.0);
         for child in kids.iter() {

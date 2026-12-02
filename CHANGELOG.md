@@ -1,5 +1,43 @@
 # Changelog
 
+## Unreleased: CSS transitions replace `Spring` and `EaseTween` (S1)
+
+### What changed
+
+`tempera::anim` is now CSS `transition` semantics: fixed duration plus
+cubic-bezier easing (`bevy::curve::CubicSegment::new_bezier_easing`), driven by
+elapsed `Time` (frame-rate independent), retargeting from the current value, and
+the CSS reversing shortening factor (reversing to the previous start takes
+proportionally less time). `Spring`, `EaseTween`, `Lerpable` and
+`SMOOTH_DURATION_SECS` are **deleted**.
+
+- `Transition<T>` component (`T: Animatable`: `f32`, `Vec2`, `Color` mixed in
+  Oklab, `Val`). `Transition::new(v)`, `::themed(v, &Motion)`,
+  `.with_duration(secs)`, `.with_easing(Easing)`, `set_target`, `snap_to`,
+  `finish`, `tick(dt)`, `value()`, `target()`, `is_running()`.
+- `TransitionPlugin<T>` (one per animated type; use `add_transitions::<T>(app)`
+  from a plugin to avoid double-adding) ticks them in `TransitionSystems`, behind
+  a run condition, so idle frames cost nothing. Switch, checkbox and toast plugins
+  add `TransitionPlugin<f32>` themselves.
+- `ReducedMotion(bool)` resource: `true` makes every transition instant.
+- New theme token `tempera_theme::Motion` (`Tokens::motion`): default
+  `150ms cubic-bezier(0.4, 0, 0.2, 1)` (`Motion::STANDARD`); `Motion::EASE` is CSS
+  `ease`.
+- `SwitchStyle` gains a `tokens: Res<Tokens>` field (a `SystemParam`; only code
+  constructing it by hand is affected).
+
+### Migration notes
+
+| before | after |
+| --- | --- |
+| `Spring::<f32>::new(v)` component | `Transition::<f32>::themed(v, &tokens.motion)` |
+| `spring.target = x; spring.step(dt, k, damping)` | `if t.target() != x { t.set_target(x) }` (the plugin ticks it); compare first so the component is not marked changed |
+| `spring.value` | `transition.value()` |
+| `EaseTween::smooth(v)` / `tick(dt)` | `Transition::new(v)` (150 ms, standard easing) or `.with_duration(0.125)` |
+
+Motion differs on purpose: springs overshoot-free but took 300-400 ms; the switch
+thumb, checkbox glyph and toast slide now take 150 ms with the standard curve.
+
 ## Unreleased: relative luminance from `bevy_color` (S2)
 
 - `tempera-theme`'s hand-rolled sRGB linearisation is replaced by

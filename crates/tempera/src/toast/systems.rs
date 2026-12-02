@@ -6,7 +6,7 @@
 //! - [`reconcile_toast_ui`] — gives every toast without a body its node tree
 //!   (the toast entity *is* the card node, a child of the [`ToastStackRoot`]).
 //! - [`tick_toasts`] — every frame: anchor the stack root at its corner, advance
-//!   the slide spring, offset each toast by the measured height of the toasts
+//!   the slide transition, offset each toast by the measured height of the toasts
 //!   newer than it, keep the message text and progress bar current.
 //!
 //! Nothing here despawns a toast. Expiry and dismissal are events (see the
@@ -19,7 +19,7 @@ use super::ToastConfig;
 use super::components::{
     ToastMessageText, ToastProgressFill, ToastStackRoot, ToastStyled, ToastTitleText,
 };
-use crate::anim::Spring;
+use crate::anim::Transition;
 use crate::theme::{ColorPalette, FontHandle, Step, Tokens, Typography};
 use tempera_widgets::toast::{
     Toast, ToastClose, ToastCreated, ToastDismissible, ToastDuration, ToastMessage,
@@ -55,11 +55,6 @@ impl ToastMetrics {
 /// this is only the figure used for the one frame before its `ComputedNode`
 /// has a size.
 const TOAST_HEIGHT: f32 = 70.0;
-
-/// Slide-in feel: softer than the switch, so the toast glides rather than
-/// snaps.
-const SLIDE_K: f32 = 250.0;
-const SLIDE_DAMPING: f32 = 25.0;
 
 /// Slide offset in logical pixels at slide=0.0 (toast fully off-edge).
 const SLIDE_OFFSET: f32 = 50.0;
@@ -135,8 +130,12 @@ pub(crate) fn reconcile_toast_ui(
             BorderColor::all(palette.border),
             // The card lets the pointer through; its close button does not.
             bevy::picking::Pickable::IGNORE,
-            // Starts fully off-edge; the tick targets 1.0.
-            Spring::<f32>::new(0.0),
+            // Starts fully off-edge and slides in.
+            {
+                let mut slide = Transition::<f32>::themed(0.0, &tokens.motion);
+                slide.set_target(1.0);
+                slide
+            },
             ChildOf(stack_root),
         ));
 
@@ -252,7 +251,7 @@ pub(crate) fn tick_toasts(
     config: Res<ToastConfig>,
     stack: Res<ToastStack>,
     mut roots: Query<&mut Node, (With<ToastStackRoot>, Without<Toast>)>,
-    mut toasts: Query<(Entity, &mut Spring<f32>, &mut Node), (With<Toast>, With<ToastStyled>)>,
+    mut toasts: Query<(Entity, &Transition<f32>, &mut Node), (With<Toast>, With<ToastStyled>)>,
     sizes: Query<&ComputedNode, With<Toast>>,
     data: Query<(Option<&ToastCreated>, &ToastDuration, &ToastState), With<Toast>>,
     changed_messages: Query<(), Changed<ToastMessage>>,
@@ -270,7 +269,6 @@ pub(crate) fn tick_toasts(
 ) {
     let metrics = ToastMetrics::from(&tokens);
     let now = time.elapsed_secs();
-    let dt = time.delta_secs();
     let position = config.position;
 
     // 1. Anchor the stack root at its corner.
@@ -326,10 +324,8 @@ pub(crate) fn tick_toasts(
     // 3. Slide and stack every toast. A toast's offset is the measured height
     //    of each toast newer than it, plus the gap; one not laid out yet counts
     //    as `TOAST_HEIGHT`.
-    for (entity, mut slide, mut node) in &mut toasts {
-        slide.target = 1.0;
-        slide.step(dt, SLIDE_K, SLIDE_DAMPING);
-        let slide_t = slide.value.clamp(0.0, 1.0);
+    for (entity, slide, mut node) in &mut toasts {
+        let slide_t = slide.value().clamp(0.0, 1.0);
 
         let offset: f32 = stack
             .newer_than(entity)

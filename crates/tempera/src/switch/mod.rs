@@ -4,7 +4,7 @@
 //! [`bevy::ui_widgets::Checkbox`] with the accessibility role
 //! overridden to `Switch`. Visually distinct — a pill-shaped track
 //! with a circular thumb that springs between left and right on
-//! toggle (damped-spring animation via [`crate::anim::Spring`]).
+//! toggle (CSS-style animation via [`crate::anim::Transition`]).
 //!
 //! ## Composition
 //!
@@ -19,8 +19,11 @@
 //! Like the checkbox, a switch only proposes: it emits `ValueChange<bool>`
 //! and the app applies it (or opts in to `checkbox_self_update`).
 
+use bevy::ecs::schedule::common_conditions::any_match_filter;
 use bevy::prelude::*;
 use bevy::ui::InteractionDisabled;
+
+use crate::anim::Transition;
 
 mod components;
 mod spawn;
@@ -35,10 +38,14 @@ pub struct SwitchStylePlugin;
 
 impl Plugin for SwitchStylePlugin {
     fn build(&self, app: &mut App) {
+        crate::anim::add_transitions::<f32>(app);
         app.add_systems(
             Update,
             (
-                systems::retarget_switch,
+                systems::retarget_switch.run_if(
+                    any_match_filter::<(With<Switch>, Changed<Checked>)>
+                        .or_else(crate::checked_removed_on::<Switch>),
+                ),
                 systems::repaint_switch_track.run_if(
                     crate::repaint_needed_on::<
                         Switch,
@@ -46,7 +53,9 @@ impl Plugin for SwitchStylePlugin {
                     >
                         .or_else(crate::checked_removed_on::<Switch>),
                 ),
-                systems::drive_switch,
+                systems::drive_switch
+                    .run_if(any_match_filter::<(With<Switch>, Changed<Transition<f32>>)>)
+                    .after(crate::anim::TransitionSystems),
             )
                 .chain()
                 .in_set(crate::TemperaSystems::Repaint),
@@ -68,9 +77,12 @@ mod tests {
         // test needs.
         app.init_resource::<Time>()
             .add_plugins(ThemePlugin)
+            .add_plugins(crate::anim::TransitionPlugin::<f32>::default())
             .add_systems(
                 Update,
-                (systems::retarget_switch, systems::drive_switch).chain(),
+                (systems::retarget_switch, systems::drive_switch)
+                    .chain()
+                    .after(crate::anim::TransitionSystems),
             );
         app
     }
@@ -165,7 +177,7 @@ mod tests {
             let toggled = spawn(&mut app, false, size);
             app.world_mut().entity_mut(toggled).insert(Checked);
             // `Time` does not advance on its own in a headless app, so the
-            // spring would never move. Step it by hand.
+            // transition would never move. Step it by hand.
             for _ in 0..600 {
                 app.world_mut()
                     .resource_mut::<Time>()
