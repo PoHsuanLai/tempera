@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased: dock minimums in layout
+
+### Changes
+
+- **Behaviour change: `PaneMinSize` now holds during layout, not only while
+  dragging.** The dock maps it onto each node's `min_width` / `min_height` along
+  its split's axis (nested splits get the total of their children), so a window
+  shrink stops a pane at its minimum like CSS `min-width` instead of squeezing it
+  below. When the minimums cannot all fit, panes stay at their minimums and the
+  dock root, which now has `Overflow::clip()`, clips the overflow. A hidden pane
+  holds no minimum. Drag clamping uses the same values, so the two agree.
+
+### Additions
+
+- **`tempera-dock`: `DockMinSize(Vec2)`**, on the `DockRoot`: the smallest size
+  the current layout needs (children's minimums plus visible dividers along a
+  split, the largest across it). `Reflect`, kept up to date when a minimum, a
+  pane's visibility or the tree changes. A host copies it into
+  `Window::resize_constraints` (example in its docs); the dock never touches a
+  window.
+
 ## Unreleased: theme tokens (Phase C step one)
 
 ### Additions

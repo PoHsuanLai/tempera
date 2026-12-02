@@ -106,6 +106,7 @@
 
 pub mod boundary;
 pub mod build;
+pub mod min_size;
 pub mod mutate;
 pub mod node;
 pub mod page;
@@ -121,6 +122,7 @@ pub mod visibility;
 
 pub use boundary::{Boundaries, PaneBoundary, declare_pane_boundaries};
 pub use build::{DockBuildSet, DockChipSet};
+pub use min_size::DockMinSize;
 pub use mutate::{DockCommands, Side};
 pub use node::{
     Axis, Divider, DockNode, DockRoot, Pane, PaneId, PaneMinSize, PaneSize, PaneVisibility, Split,

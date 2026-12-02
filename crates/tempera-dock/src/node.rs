@@ -26,6 +26,7 @@ pub struct DockNode;
 /// to span the window and to outlive every layout change.
 #[derive(Component, Debug, Clone, Copy, Default, Reflect)]
 #[reflect(Component, Default)]
+#[require(crate::min_size::DockMinSize)]
 pub struct DockRoot;
 
 /// A leaf of the tree — the **pane frame**.
@@ -121,7 +122,16 @@ impl PaneSize {
     }
 }
 
-/// Floor, in logical pixels, below which a drag will not shrink this node.
+/// Floor, in logical pixels, below which this node will not shrink — in a drag
+/// *or* in layout.
+///
+/// Mapped onto the node's `min_width` / `min_height` along its split's axis, so
+/// a shrinking window stops at the minimum like CSS `min-width`, and a drag is
+/// clamped to the same value. When the minimums of a split cannot all fit, the
+/// panes stay at their minimums and the [`DockRoot`] clips the overflow; see
+/// [`DockMinSize`](crate::DockMinSize) for the total a host can feed to the
+/// window. A hidden pane ([`PaneVisibility::Hidden`]) is not laid out and holds
+/// no minimum.
 ///
 /// Absent means the node may collapse to zero — the default, because a pane
 /// the user can squash out of the way is usually what they want. Present when
