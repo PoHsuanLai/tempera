@@ -50,14 +50,14 @@ use bevy::reflect::Reflect;
 mod components;
 mod systems;
 
-pub use components::{
-    ToastMessageText, ToastPosition, ToastProgressFill, ToastStackRoot, ToastStyled, ToastTitleText,
-};
 pub use bevy_tempera_widgets::toast::{
     ProgressToast, Toast, ToastBehaviorPlugin, ToastClose, ToastCreated, ToastDismissReason,
     ToastDismissed, ToastDismissible, ToastDuration, ToastEnded, ToastExpired, ToastMessage,
     ToastShowProgress, ToastSpec, ToastStack, ToastState, ToastSystems, ToastTitle, ToastVariant,
     complete, progress, spawn, spawn_error, toast_dismiss_self_update, toast_self_update,
+};
+pub use components::{
+    ToastMessageText, ToastPosition, ToastProgressFill, ToastStackRoot, ToastStyled, ToastTitleText,
 };
 
 /// Toast-stack appearance configuration. Mutate to change where toasts anchor

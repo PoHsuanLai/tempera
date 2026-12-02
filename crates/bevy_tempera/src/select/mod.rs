@@ -44,12 +44,12 @@ mod spawn;
 mod systems;
 
 pub use bevy::ui_widgets::ValueChange;
-pub use components::{SelectChevron, SelectDisplayText};
-pub use spawn::{SelectStyle, spawn_select};
 pub use bevy_tempera_widgets::select::{
     OptionId, Select, SelectButton, SelectListBox, SelectOption, SelectOptions, SelectPopup,
     SelectPopupOpened, SelectValue, select_placements, select_self_update,
 };
+pub use components::{SelectChevron, SelectDisplayText};
+pub use spawn::{SelectStyle, spawn_select};
 
 pub struct SelectPlugin;
 

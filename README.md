@@ -1,8 +1,27 @@
-# tempera
+# bevy_tempera
 
 Theme-aware widgets for `bevy_ui`, and the application shell built out of them.
 
-Layers, one workspace (see [the design](docs/design/002-bevy-native-architecture.md)):
+## Install
+
+```sh
+cargo add bevy_tempera
+# optional integrations: the dock's chrome and the keybind/command widgets
+cargo add bevy_tempera --features dock,input
+```
+
+Compatibility:
+
+| bevy | bevy_tempera |
+| --- | --- |
+| 0.20 | 0.1 |
+
+The crates were renamed from `tempera*` to `bevy_tempera*` before their first
+publication; see the [changelog](https://github.com/PoHsuanLai/tempera/blob/main/CHANGELOG.md).
+
+## Crates
+
+Layers, one workspace (see [the design](https://github.com/PoHsuanLai/tempera/blob/main/docs/design/002-bevy-native-architecture.md)):
 
 | crate | what it owns |
 | --- | --- |
@@ -33,7 +52,7 @@ host still adds `TemperaInputPlugin` / `TemperaDockPlugin` itself.
 
 ## Setup
 
-tempera never adds a Bevy plugin on your behalf. Add Bevy's, the three
+bevy_tempera never adds a Bevy plugin on your behalf. Add Bevy's, the three
 host-owned ones, then `TemperaPlugins`:
 
 ```rust
@@ -62,7 +81,7 @@ framework with no key binding, and `DefaultPlugins` does not add it. To get it
 add `DirectionalNavigationPlugin` and `bevy_tempera::directional::ArrowKeyNavigationPlugin`;
 entities carrying `AutoDirectionalNavigation` (the settings sidebar entries and
 the dock's page-strip chips already do) then move focus with the arrow keys. See the
-[changelog](CHANGELOG.md) for migrating.
+[changelog](https://github.com/PoHsuanLai/tempera/blob/main/CHANGELOG.md) for migrating.
 
 ## The line the layers hold
 
@@ -71,25 +90,19 @@ knows what an application *shape* is — that panes divide, that commands have
 conditions, that a tree collapses — and still nothing about any particular
 application.
 
-**Neither may name a specific app.** The shell crates came from the
-[dawai](https://github.com/PoHsuanLai/dawai) repo, where that rule was enforced
-by a cargo workspace `exclude`: a shell crate could not depend on `dawai-*`
-because those packages were not members. Living in a separate repository is the
-stronger form of the same rule — there is no lint to configure and no
+**Neither may name a specific app.** The shell crates were extracted from a host application, where that rule was
+enforced by a cargo workspace `exclude`: a shell crate could not depend on the
+application's packages because they were not members. Living in a separate
+repository is the stronger form of the same rule — there is no lint to configure and no
 convention to remember, because the dependency cannot resolve.
 
 The practical test:
 
 ```sh
-cargo test --workspace --lib --tests
+cargo test --workspace --all-features
 ```
 
 This must pass with no application checked out at all.
-
-> **Note** — four examples (`context_menu`, `singletons`, `tabs_dropdown`,
-> `toast`) do not currently compile, against `ToastId` / `ToastManager` and
-> `KbdChord: From<&str>`. Pre-existing and unrelated to the shell crates; hence
-> `--lib --tests` above.
 
 ## Design notes
 

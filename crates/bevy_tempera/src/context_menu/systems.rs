@@ -8,7 +8,9 @@
 use bevy::picking::Pickable;
 use bevy::prelude::*;
 use bevy::ui::InteractionDisabled;
-use bevy_tempera_widgets::menu::{MenuItemSpec, MenuLevelOpened, TemperaMenuItem, insert_item_behavior};
+use bevy_tempera_widgets::menu::{
+    MenuItemSpec, MenuLevelOpened, TemperaMenuItem, insert_item_behavior,
+};
 
 use super::components::{
     DestructiveRow, MenuItemLabel, MenuItemMutedText, MenuPopoverSurface, MenuSeparator,

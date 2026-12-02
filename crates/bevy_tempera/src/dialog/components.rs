@@ -8,7 +8,7 @@ use bevy::prelude::*;
 pub struct Dialog;
 
 /// Marker on the full-screen translucent backdrop child. Clicking the
-/// backdrop fires [`DialogDismissed`] for the parent [`Dialog`].
+/// backdrop fires [`DialogDismissed`](crate::dialog::DialogDismissed) for the parent [`Dialog`].
 #[derive(Component, Debug, Clone, Copy, Reflect)]
 #[reflect(Component)]
 pub struct DialogBackdrop;

@@ -19,7 +19,7 @@
 //! - [`Slider`] (re-exported from bevy_ui_widgets) — behavior + drag
 //! - [`SliderValue`] / [`SliderRange`] / [`SliderStep`] — value state
 //! - [`SliderSize`] — visual sizing preset (Sm / Md / Lg)
-//! - [`InteractionDisabled`] (Bevy built-in) — disabled state
+//! - [`InteractionDisabled`](bevy::ui::InteractionDisabled) (Bevy built-in) — disabled state
 //!
 //! ## Spawning
 //!

@@ -270,7 +270,7 @@ pub fn spawn_kbd(commands: &mut Commands, style: &KbdStyle, chord: impl Into<Kbd
 /// Whether the palette repaint owns a cap's colours, or the caller does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Repaint {
-    /// [`repaint_kbd`] keeps these caps on the current palette.
+    /// `repaint_kbd` keeps these caps on the current palette.
     FollowsPalette,
     /// The caller owns them; the repaint leaves them alone.
     CallerOwns,

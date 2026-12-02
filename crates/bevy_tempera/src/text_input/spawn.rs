@@ -79,7 +79,7 @@ impl From<TextInputHandle> for Entity {
 ///
 /// Layout is two entities: a **surround** that owns the border /
 /// background / padding and centers the inner Node vertically via
-/// flex, and an **inner** that owns the [`TextInputNode`]. cosmic-text
+/// flex, and an **inner** that owns the `TextInputNode`. cosmic-text
 /// always anchors text to the top of its Node, so the inner is sized
 /// to the line-height and the surround handles vertical centering.
 ///

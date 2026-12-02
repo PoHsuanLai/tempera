@@ -4,7 +4,9 @@ use bevy::prelude::*;
 
 use super::components::{SelectChevron, SelectDisplayText};
 use crate::theme::{ColorPalette, FontHandle, Step, StyledNode, Typography};
-use bevy_tempera_widgets::select::{Select, SelectButton, SelectOption, SelectOptions, SelectValue};
+use bevy_tempera_widgets::select::{
+    Select, SelectButton, SelectOption, SelectOptions, SelectValue,
+};
 
 #[derive(SystemParam)]
 pub struct SelectStyle<'w> {

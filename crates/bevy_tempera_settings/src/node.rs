@@ -20,7 +20,7 @@ pub struct SettingsDialog;
 pub struct SettingsContentRow;
 
 /// The sidebar column of tab entries: a vertical Bevy
-/// [`TabList`](bevy::ui_widgets::TabList) whose [`SelectedTab`](bevy::ui_widgets::SelectedTab)
+/// [`TabList`] whose [`SelectedTab`](bevy::ui_widgets::SelectedTab)
 /// is the dialog's selection.
 ///
 /// Bevy owns the behaviour: click, Enter/Space, Up/Down/Home/End, roving

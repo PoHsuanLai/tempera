@@ -30,7 +30,7 @@ pub struct TreeRowSuffix;
 
 /// Marker on the disclosure chevron's `ImageNode`.
 ///
-/// Present only on rows spawned with [`TreeRowSpec::chevron`]. Flip
+/// Present only on rows spawned with `TreeRowSpec::chevron`. Flip
 /// [`TreeRowExpanded`] on the row and the paint system swaps the image.
 #[derive(Component, Default, Debug, Reflect)]
 #[reflect(Component)]
@@ -46,7 +46,7 @@ pub struct TreeRowChevron;
 #[reflect(Component)]
 pub struct TreeRowExpanded;
 
-/// Marker on a row spawned with [`TreeRowSpec::header`] — rendered at the
+/// Marker on a row spawned with `TreeRowSpec::header` — rendered at the
 /// brighter foreground token, for a row that names a group rather than
 /// an item inside one.
 #[derive(Component, Default, Debug, Reflect)]

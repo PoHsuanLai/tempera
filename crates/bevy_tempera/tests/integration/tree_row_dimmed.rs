@@ -23,7 +23,9 @@ use bevy::ecs::system::SystemState;
 use bevy::prelude::*;
 use bevy_resvg::prelude::{SvgAsset, SvgColor, UiSvg};
 use bevy_tempera::theme::{ColorPalette, ThemePlugin};
-use bevy_tempera::tree_row::{TreeRowLabel, TreeRowSpec, TreeRowStyle, TreeRowSuffix, spawn_tree_row};
+use bevy_tempera::tree_row::{
+    TreeRowLabel, TreeRowSpec, TreeRowStyle, TreeRowSuffix, spawn_tree_row,
+};
 
 /// A headless app with the theme resources, in `palette`.
 fn app(palette: ColorPalette) -> App {

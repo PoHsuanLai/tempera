@@ -80,12 +80,21 @@ fn reachable(graph: &HashMap<String, HashSet<String>>, root: &str) -> HashSet<St
 
 fn check_layers(all_features: bool) {
     let graph = normal_deps(all_features);
-    assert!(graph.contains_key("bevy_tempera"), "workspace graph not found");
+    assert!(
+        graph.contains_key("bevy_tempera"),
+        "workspace graph not found"
+    );
 
     let rules: [(&str, &[&str]); 5] = [
-        ("bevy_tempera_widgets", &["bevy_tempera_theme", "bevy_tempera"]),
+        (
+            "bevy_tempera_widgets",
+            &["bevy_tempera_theme", "bevy_tempera"],
+        ),
         ("bevy_tempera_tree", &["bevy_tempera_theme", "bevy_tempera"]),
-        ("bevy_tempera_input", &["bevy_tempera_theme", "bevy_tempera"]),
+        (
+            "bevy_tempera_input",
+            &["bevy_tempera_theme", "bevy_tempera"],
+        ),
         ("bevy_tempera_dock", &["bevy_tempera_theme", "bevy_tempera"]),
         ("bevy_tempera_theme", &["bevy_tempera"]),
     ];

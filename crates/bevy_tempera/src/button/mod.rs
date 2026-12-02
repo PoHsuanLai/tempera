@@ -13,7 +13,7 @@
 //! - [`Button`] (re-exported from bevy_ui_widgets) — the behavior marker
 //! - [`ButtonVariant`] — visual style enum (Default / Secondary / Outline / Ghost / Link / Destructive)
 //! - [`ButtonSize`] — sizing enum (Xs / Sm / Md / Lg)
-//! - [`InteractionDisabled`] (Bevy built-in) — disabled state
+//! - [`InteractionDisabled`](bevy::ui::InteractionDisabled) (Bevy built-in) — disabled state
 //!
 //! Insert / remove these independently to change a button at runtime.
 //! Missing variant / size default to `Default` / `Md`.

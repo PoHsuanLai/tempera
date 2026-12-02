@@ -190,7 +190,7 @@ impl ActivePage {
 ///
 /// # Works without a dock
 ///
-/// The queries deliberately do **not** filter on [`Pane`]: carrying an
+/// The queries deliberately do **not** filter on [`Pane`](crate::node::Pane): carrying an
 /// [`ActivePage`] is what makes an entity a page container, and a pane is only
 /// the usual one. A demo binary or a test harness can spawn a single
 /// full-window node, hang pages off it, and switch between them with no dock in

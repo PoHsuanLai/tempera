@@ -550,7 +550,9 @@ fn pages_work_with_no_dock_present() {
     assert_eq!(display_of(&app, pages[0]), Display::Flex);
     assert_eq!(display_of(&app, pages[1]), Display::None);
     assert!(
-        app.world().get::<bevy_tempera_dock::Pane>(container).is_none(),
+        app.world()
+            .get::<bevy_tempera_dock::Pane>(container)
+            .is_none(),
         "no pane was involved, and none was needed"
     );
 }

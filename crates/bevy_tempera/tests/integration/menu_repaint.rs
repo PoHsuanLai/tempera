@@ -190,7 +190,9 @@ fn a_separator_follows_the_theme() {
         .0;
     // Sourced from `MenuTokens`, which itself follows the palette — so
     // this pins the seam between the two rather than a literal.
-    let want = app.world().resource::<bevy_tempera::menu_tokens::MenuTokens>();
+    let want = app
+        .world()
+        .resource::<bevy_tempera::menu_tokens::MenuTokens>();
     assert_eq!(rule, want.separator, "the separator kept the old theme");
 }
 

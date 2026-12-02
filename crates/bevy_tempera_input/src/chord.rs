@@ -128,7 +128,7 @@ impl Chord {
 /// On-disk spelling of the platform-resolving command modifier.
 ///
 /// Deliberately not `"Cmd"` or `"Ctrl"` — both of those are *also* literal
-/// key names in [`KEY_NAMES`], and a binding that means "the command key"
+/// key names in `KEY_NAMES`, and a binding that means "the command key"
 /// must be distinguishable from one that means "Control specifically".
 pub const MOD_NAME: &str = "Mod";
 

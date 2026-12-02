@@ -8,7 +8,7 @@
 //!
 //! ## Composition
 //!
-//! - [`Checkbox`] (re-exported) — behavior marker
+//! - `Checkbox` (re-exported) — behavior marker
 //! - [`Switch`] — tempera marker so paint systems target switches, not
 //!   checkboxes
 //! - [`SwitchThumb`] — child marker; paint system updates its `left`

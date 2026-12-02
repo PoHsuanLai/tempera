@@ -45,7 +45,7 @@ pub struct MenuItemMutedText;
 /// Both carry it: a submenu is a peer popup with the same chrome, and a
 /// theme change reaches whichever are open.
 ///
-/// Named for the *chrome*, not the menu: [`super::registry::MenuSurface`]
+/// Named for the *chrome*, not the menu: `MenuSurface`
 /// already means "which menu an item belongs to", which is a different
 /// idea that happens to want the same word.
 #[derive(Component, Reflect)]

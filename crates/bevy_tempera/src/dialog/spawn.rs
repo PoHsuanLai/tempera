@@ -149,7 +149,7 @@ pub struct DialogParts {
 /// ```
 ///
 /// The dialog **does not auto-hide** on dismissal; consumers react to
-/// [`DialogDismissed`] and flip `Visibility` themselves. This keeps
+/// [`DialogDismissed`](crate::dialog::DialogDismissed) and flip `Visibility` themselves. This keeps
 /// dialogs source-of-truth-agnostic (the open flag can live anywhere).
 pub fn spawn_dialog(
     commands: &mut Commands,

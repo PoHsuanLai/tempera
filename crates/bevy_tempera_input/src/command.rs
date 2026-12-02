@@ -34,7 +34,7 @@
 //! ```
 //!
 //! Optional behaviour is an **absent component**, never an `Option` field: a
-//! command with no [`When`] is unconditional, one with no [`Priority`] sits at
+//! command with no [`When`](crate::When) is unconditional, one with no [`Priority`](crate::Priority) sits at
 //! zero, one with no [`OnRelease`] ignores key release. This is why the
 //! registration call did not need to grow a seventh positional argument to
 //! gain conditions.
@@ -136,7 +136,7 @@ pub struct Keybind(pub Chord);
 /// The scope this command's binding belongs to, for persistence grouping.
 ///
 /// Scopes exist *only* so the keybind file and the settings UI can group
-/// related bindings. They do not gate dispatch — that is [`When`]'s job.
+/// related bindings. They do not gate dispatch — that is [`When`](crate::When)'s job.
 #[derive(Component, Clone, Debug, Reflect)]
 #[reflect(Component, Default)]
 pub struct BindScope(pub Cow<'static, str>);
@@ -155,7 +155,7 @@ impl Default for BindScope {
 /// is handed back on release. Returning `None` means "declined": no claim is
 /// recorded, and release will not fire. That is not an error path — it is how
 /// a command says "the preconditions I could only check while acting were not
-/// met", which is exactly the case a [`When`] condition cannot express.
+/// met", which is exactly the case a [`When`](crate::When) condition cannot express.
 #[derive(Component, Clone, Reflect)]
 #[reflect(from_reflect = false)]
 pub struct OnPress(
@@ -394,7 +394,7 @@ impl AppCommandExt for App {
 
 // ── firing ───────────────────────────────────────────────────────────────
 
-/// Run a statically-known command's press handler, ignoring its [`When`].
+/// Run a statically-known command's press handler, ignoring its [`When`](crate::When).
 ///
 /// This is the *deliberate* path for UI affordances — a toolbar button or a
 /// menu item that is only visible when it applies, and whose visibility the

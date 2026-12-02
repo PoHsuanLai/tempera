@@ -3,7 +3,7 @@
 //! [`Chord::Custom`] existed to receive this from the day it was written; its
 //! doc comment names this recorder. Everything downstream of it already
 //! shipped — [`rebind`](crate::rebind) writes the component *and* persists,
-//! and [`KbdChord`](crate::KbdChord) renders the result — so this is the one
+//! and `bevy_tempera::kbd::KbdChord` renders the result — so this is the one
 //! missing link between a keypress and a saved binding.
 //!
 //! # Who owns what

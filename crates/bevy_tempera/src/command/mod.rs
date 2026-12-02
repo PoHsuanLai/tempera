@@ -68,13 +68,13 @@ mod components;
 mod spawn;
 mod systems;
 
+pub use bevy_tempera_widgets::command::{CommandBehaviorPlugin, CommandSystems};
 pub use components::{
     Command, CommandActivated, CommandEmpty, CommandGroup, CommandGroupHeading, CommandHidden,
     CommandInput, CommandInputRow, CommandItem, CommandItemLabel, CommandItemSpec,
     CommandItemSpecExt, CommandList, CommandMatchSpan, CommandQuery, CommandSection, MatchRanges,
 };
 pub use spawn::{CommandStyle, spawn_command, spawn_command_with_icon};
-pub use bevy_tempera_widgets::command::{CommandBehaviorPlugin, CommandSystems};
 
 /// `MatchRanges` was removed from some item, so its label needs its plain text
 /// back (`Changed` cannot see a removal).

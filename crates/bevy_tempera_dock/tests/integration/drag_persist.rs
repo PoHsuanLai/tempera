@@ -132,8 +132,8 @@ fn a_drag_survives_an_unrelated_dock_edit() {
 #[test]
 fn dock_types_are_registered_for_reflection() {
     use bevy::ecs::reflect::{ReflectComponent, ReflectResource};
-    use std::any::TypeId;
     use bevy_tempera_dock::{PaneId, PaneRegistry};
+    use std::any::TypeId;
 
     let mut app = App::new();
     app.add_plugins(TemperaDockPlugin);

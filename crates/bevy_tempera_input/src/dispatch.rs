@@ -3,7 +3,7 @@
 //! Each frame, for every chord that became pressed:
 //!
 //! 1. find the commands bound to it,
-//! 2. drop the ones whose [`When`] does not hold,
+//! 2. drop the ones whose [`When`](crate::When) does not hold,
 //! 3. run the highest-[`Priority`] survivor's [`OnPress`],
 //! 4. if it returned a payload and the command has an [`OnRelease`], record a
 //!    claim on that chord.

@@ -36,12 +36,12 @@ mod components;
 mod spawn;
 mod systems;
 
-pub use components::{TooltipArrow, TooltipShortcutExt, TooltipStyle};
 pub use bevy_tempera_widgets::tooltip::{
     DEFAULT_GAP, TOOLTIP_Z_INDEX, Tooltip, TooltipBehaviorPlugin, TooltipClosed, TooltipHover,
     TooltipOpen, TooltipOpened, TooltipPopup, TooltipPosition, TooltipSide, TooltipSystems,
     WINDOW_MARGIN, placements,
 };
+pub use components::{TooltipArrow, TooltipShortcutExt, TooltipStyle};
 
 /// The tooltip's appearance. Needs `bevy_tempera_widgets::TemperaWidgetsPlugin`
 /// (which [`TemperaPlugins`](crate::TemperaPlugins) adds first) for the

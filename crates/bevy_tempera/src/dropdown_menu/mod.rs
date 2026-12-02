@@ -8,7 +8,7 @@
 //! activation, Escape and focus-loss dismissal. It does not go through
 //! `OpenContextMenu`; that stays for cursor-anchored context menus.
 //!
-//! The rows are the shared menu rows: the same [`MenuItemSpec`], the same look
+//! The rows are the shared menu rows: the same [`MenuItemSpec`](bevy_tempera_widgets::menu::MenuItemSpec), the same look
 //! (this module reuses the context menu's surface), the same
 //! [`MenuItemActivated`](crate::context_menu::MenuItemActivated) message. A
 //! dropdown is an *action* menu with nothing selected; a select, which is a
@@ -38,11 +38,11 @@ use crate::context_menu::ContextMenuPlugin;
 
 mod spawn;
 
-pub use spawn::{DropdownStyle, spawn_dropdown};
 pub use bevy_tempera_widgets::dropdown::{
     Dropdown, DropdownButton, DropdownItems, DropdownPopup, DropdownPopupOpened,
     dropdown_placements,
 };
+pub use spawn::{DropdownStyle, spawn_dropdown};
 
 pub struct DropdownMenuPlugin;
 

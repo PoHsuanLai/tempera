@@ -1,6 +1,6 @@
 //! Right-click context menu — bevy_ui-based.
 //!
-//! Built on [`bevy::ui_widgets::menu`] (focus, keyboard navigation, click
+//! Built on `bevy::ui_widgets::menu` (focus, keyboard navigation, click
 //! activation, focus-loss dismissal) and [`bevy::ui_widgets::popover`]
 //! (placement). The behaviour Bevy lacks — open at a point, dismissal by an
 //! outside press, submenus, accessibility — is `bevy_tempera_widgets::menu`,
@@ -59,16 +59,16 @@ mod request;
 mod systems;
 pub(crate) use systems::dress_popup;
 
-pub use components::{
-    DestructiveRow, MenuItemLabel, MenuItemMutedText, MenuPopoverSurface, MenuSeparator,
-};
-pub use request::MenuItemShortcutExt;
 pub use bevy_tempera_widgets::menu::{
     HasSubMenu, MENU_WINDOW_MARGIN, MENU_Z_INDEX, MenuAnchor, MenuBehaviorPlugin, MenuClosed,
     MenuItemActivated, MenuItemSpec, MenuLevelOpened, MenuRequest, MenuRootMarker, MenuSystems,
     OpenContextMenu, OpenSubMenu, SubMenuOf, SubmenuTimings, TemperaMenuItem, root_placements,
     submenu_placements,
 };
+pub use components::{
+    DestructiveRow, MenuItemLabel, MenuItemMutedText, MenuPopoverSurface, MenuSeparator,
+};
+pub use request::MenuItemShortcutExt;
 
 /// The context menu's appearance. Needs `bevy_tempera_widgets::TemperaWidgetsPlugin`
 /// (which [`TemperaPlugins`](crate::TemperaPlugins) adds first) for the

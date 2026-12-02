@@ -2,16 +2,17 @@
 
 **Status:** accepted (2026-12-02)
 **Scope:** every crate in the workspace
+**Naming:** the crates were published as `bevy_tempera*`; before first publication they were named `tempera*` (this document's history uses the final names throughout).
 
 ## The rule
 
 Mirror Bevy 0.20's own UI split, including its names:
 
-| Bevy | tempera | Owns |
+| Bevy | bevy_tempera family | Owns |
 |---|---|---|
 | `bevy_ui` / `bevy_ui_render` | (used as-is) | layout, drawing |
 | `bevy_ui_widgets` — "unstyled common widgets" | **`bevy_tempera_widgets`** | behaviour Bevy lacks: state markers, input handling, events, accessibility. No colours, no sizes, no theme dependency. |
-| `bevy_feathers` — styled widgets | **`bevy_tempera`** (package; lib was already `bevy_tempera`) | appearance: palette, tokens, `StyledNode`, motion |
+| `bevy_feathers` — styled widgets | **`bevy_tempera`** (package and lib) | appearance: palette, tokens, `StyledNode`, motion |
 
 Bevy owns what a widget *does*; tempera owns what it *looks like*, plus the
 behaviour Bevy does not have yet (tooltip delay, submenus, command palette,
@@ -87,9 +88,9 @@ Enforced by a `cargo metadata` layering test and per-widget tests that run
 - *Is a new crate worth it?* Yes: a module boundary is not enforced by
   anything, and today `ColorPalette` is reachable from every widget's
   components. A crate makes a palette read in behaviour a compile error.
-- *Renaming `bevy_tempera_widgets` → `bevy_tempera` changes what the old package name
-  means.* Accepted: breaking release, the lib name `bevy_tempera` is unchanged, and
-  the workspace alias already reads `tempera = …`.
+- *Renaming the old styled-widget package to the styled crate, `bevy_tempera`,
+  changes what the old package name means.* Accepted: breaking release, and the
+  library name was already the styled crate's.
 - *Removing global self-update observers silently stops checkboxes/sliders/tabs
   updating in hosts that relied on it.* Mitigation: a `TemperaSelfUpdatePlugin`
   that registers all of them in one line, plus a CHANGELOG migration note.
@@ -107,7 +108,7 @@ Enforced by a `cargo metadata` layering test and per-widget tests that run
 Stacked, each buildable and tested on its own.
 
 **Phase A — shape**
-1. A1: rename package `bevy_tempera_widgets` → `bevy_tempera` (dir `crates/tempera`);
+1. A1: rename the styled-widget package to `bevy_tempera` (dir `crates/bevy_tempera`);
    create the unstyled `bevy_tempera_widgets` crate skeleton and the layering test;
    add `TemperaPlugins` and `TemperaSystems`.
 2. A2: stop adding Bevy plugins (startup assert instead), remove per-widget

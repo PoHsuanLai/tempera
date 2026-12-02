@@ -666,8 +666,8 @@ fn the_scroll_area_plugin_may_come_after_the_settings_plugin() {
 #[test]
 fn settings_types_are_registered_for_reflection() {
     use bevy::ecs::reflect::{ReflectComponent, ReflectResource};
-    use std::any::TypeId;
     use bevy_tempera_settings::{SettingsLayout, TabId};
+    use std::any::TypeId;
 
     let app = test_app();
     let registry = app.world().resource::<AppTypeRegistry>().read();

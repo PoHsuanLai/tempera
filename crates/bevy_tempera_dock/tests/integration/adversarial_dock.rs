@@ -68,15 +68,29 @@ fn relayout(app: &mut App) -> Vec<f32> {
 fn drag_first_divider(app: &mut App, dx: f32) {
     let a = app.world().resource::<PaneRegistry>().get("a").unwrap();
     let split = app.world().get::<ChildOf>(a).unwrap().parent();
-    let divider = app.world().get::<Children>(split).unwrap().iter()
-        .find(|c| app.world().get::<Divider>(*c).is_some()).unwrap();
+    let divider = app
+        .world()
+        .get::<Children>(split)
+        .unwrap()
+        .iter()
+        .find(|c| app.world().get::<Divider>(*c).is_some())
+        .unwrap();
     let pointer = Pointer::new(
         PointerId::Mouse,
-        Location { target: NormalizedRenderTarget::None { width: 300, height: 100 }, position: Vec2::ZERO },
+        Location {
+            target: NormalizedRenderTarget::None {
+                width: 300,
+                height: 100,
+            },
+            position: Vec2::ZERO,
+        },
     );
     app.world_mut().trigger(PointerDrag {
-        entity: divider, pointer, button: PointerButton::Primary,
-        distance: Vec2::new(dx, 0.0), delta: Vec2::new(dx, 0.0),
+        entity: divider,
+        pointer,
+        button: PointerButton::Primary,
+        distance: Vec2::new(dx, 0.0),
+        delta: Vec2::new(dx, 0.0),
     });
     app.update();
 }
@@ -84,10 +98,16 @@ fn drag_first_divider(app: &mut App, dx: f32) {
 fn check(app: &mut App, what: &str) -> Vec<f32> {
     let sizes = relayout(app);
     for (id, s) in IDS.iter().zip(&sizes) {
-        assert!(*s >= MIN - 0.01, "{what}: {id} is {s}px, under its {MIN}px minimum");
+        assert!(
+            *s >= MIN - 0.01,
+            "{what}: {id} is {s}px, under its {MIN}px minimum"
+        );
     }
     let sum: f32 = sizes.iter().sum();
-    assert!((sum - TOTAL).abs() < 0.01, "{what}: panes sum to {sum}, not {TOTAL}");
+    assert!(
+        (sum - TOTAL).abs() < 0.01,
+        "{what}: panes sum to {sum}, not {TOTAL}"
+    );
     sizes
 }
 
@@ -100,27 +120,44 @@ fn t13_dragging_past_min_and_max_keeps_every_pane_in_bounds_and_drag_back_restor
         check(&mut app, &format!("right step {i}"));
     }
     let sizes = check(&mut app, "after right");
-    assert!((sizes[0] - 140.0).abs() < 0.5, "a stops at 140 (b at its min): {sizes:?}");
+    assert!(
+        (sizes[0] - 140.0).abs() < 0.5,
+        "a stops at 140 (b at its min): {sizes:?}"
+    );
     // Left, past a's minimum.
     for i in 0..80 {
         drag_first_divider(&mut app, -5.0);
         check(&mut app, &format!("left step {i}"));
     }
     let sizes = check(&mut app, "after left");
-    assert!((sizes[0] - MIN).abs() < 0.5, "a stops at its min: {sizes:?}");
+    assert!(
+        (sizes[0] - MIN).abs() < 0.5,
+        "a stops at its min: {sizes:?}"
+    );
     // And back to the middle.
     for _ in 0..8 {
         drag_first_divider(&mut app, 5.0);
         check(&mut app, "back");
     }
     let sizes = check(&mut app, "restored");
-    assert!((sizes[0] - 100.0).abs() < 0.5 && (sizes[1] - 100.0).abs() < 0.5, "restored: {sizes:?}");
+    assert!(
+        (sizes[0] - 100.0).abs() < 0.5 && (sizes[1] - 100.0).abs() < 0.5,
+        "restored: {sizes:?}"
+    );
 
     // Capture reflects the live sizes.
     let captured = DockLayout::capture(app.world()).unwrap();
     for id in IDS {
-        let f = captured.root.find_pane(id).and_then(|p| p.size().flex()).unwrap();
-        assert!((f - flex(&app, id)).abs() < 1e-3, "{id}: captured {f} vs live {}", flex(&app, id));
+        let f = captured
+            .root
+            .find_pane(id)
+            .and_then(|p| p.size().flex())
+            .unwrap();
+        assert!(
+            (f - flex(&app, id)).abs() < 1e-3,
+            "{id}: captured {f} vs live {}",
+            flex(&app, id)
+        );
     }
 }
 
@@ -148,13 +185,19 @@ fn t14_chips_activate_with_enter_and_space() {
     app.add_plugins(TemperaDockPlugin);
     let pane = app.world_mut().spawn(ActivePage::at("one")).id();
     for id in ["one", "two", "three"] {
-        app.world_mut().spawn((Page, PageId::from(id), Node::default(), ChildOf(pane)));
+        app.world_mut()
+            .spawn((Page, PageId::from(id), Node::default(), ChildOf(pane)));
     }
     let strip = app.world_mut().spawn((PageStrip(pane), ChildOf(pane))).id();
     app.update();
     app.update();
-    let chips: Vec<Entity> = app.world().get::<Children>(strip).unwrap().iter()
-        .filter(|c| app.world().get::<PageChip>(*c).is_some()).collect();
+    let chips: Vec<Entity> = app
+        .world()
+        .get::<Children>(strip)
+        .unwrap()
+        .iter()
+        .filter(|c| app.world().get::<PageChip>(*c).is_some())
+        .collect();
     assert_eq!(chips.len(), 3);
     let window = app.world_mut().spawn(Window::default()).id();
     // Chip order is the strip's business; activate each chip and require
@@ -164,14 +207,31 @@ fn t14_chips_activate_with_enter_and_space() {
         for chip in &chips {
             app.world_mut().trigger(FocusedInput::new(
                 *chip,
-                KeyboardInput { key_code: code, logical_key: Key::Character("x".into()), state: ButtonState::Pressed, text: None, repeat: false, window },
+                KeyboardInput {
+                    key_code: code,
+                    logical_key: Key::Character("x".into()),
+                    state: ButtonState::Pressed,
+                    text: None,
+                    repeat: false,
+                    window,
+                },
                 window,
             ));
             app.update();
-            seen.push(app.world().get::<ActivePage>(pane).unwrap().id().map(str::to_string));
+            seen.push(
+                app.world()
+                    .get::<ActivePage>(pane)
+                    .unwrap()
+                    .id()
+                    .map(str::to_string),
+            );
         }
         seen.sort();
         seen.dedup();
-        assert_eq!(seen.len(), 3, "{code:?} selects a distinct page per chip: {seen:?}");
+        assert_eq!(
+            seen.len(),
+            3,
+            "{code:?} selects a distinct page per chip: {seen:?}"
+        );
     }
 }

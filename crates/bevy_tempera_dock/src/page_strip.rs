@@ -28,7 +28,7 @@
 //! That is why nothing here caches "am I selected". A chip that stored a `bool`
 //! would go stale the moment something *other* than the strip changed the page,
 //! and the strip would highlight the wrong chip with nothing pointing at the
-//! cause. [`sync_chip_selection`] recomputes from [`ActivePage`] whenever it
+//! cause. `sync_chip_selection` recomputes from [`ActivePage`] whenever it
 //! changes and mirrors it onto the chips as [`Checked`]; painting that state is
 //! a styled layer's job (`bevy_tempera`'s `dock` feature).
 //!
@@ -48,7 +48,7 @@
 //! exists. The implementation this replaces guarded with
 //! `if !existing.is_empty() { return; }` and so showed a page registered at
 //! startup and nothing after — a plugin ordering change was enough to lose a
-//! chip. [`reconcile_chips`] diffs instead, in the same spirit as the dock's own
+//! chip. `reconcile_chips` diffs instead, in the same spirit as the dock's own
 //! rebuild: declare the pages, resolve the chips.
 
 use bevy::input::ButtonState;
@@ -113,7 +113,7 @@ pub struct PageStripLayout {
     /// Glyph size inside a chip.
     pub icon_size: f32,
     /// Font size of a chip's label, used when its page has no
-    /// [`PageIcon`](crate::PageIcon).
+    /// [`PageIcon`].
     ///
     /// Separate from [`icon_size`](Self::icon_size) rather than reusing it:
     /// they coincide at the default but mean different things, and a host

@@ -11,7 +11,7 @@ use bevy::reflect::Reflect;
 /// # Even bases only
 ///
 /// The scale interleaves two strands, the second at ×3/2 of the first (see
-/// [`super::scale`]). An odd base makes that strand land on a half-pixel at
+/// `super::scale`). An odd base makes that strand land on a half-pixel at
 /// the very first step — base 3 gives 4.5 — and a fractional pixel blurs at
 /// non-integer display scaling, which is exactly the case a base exists to
 /// survive.

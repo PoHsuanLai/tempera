@@ -34,7 +34,7 @@ pub struct SubmitText {
 /// field has, so it spawns tempera's input and then overwrites its `Node`,
 /// `BackgroundColor` and `BorderColor` from outside.
 ///
-/// **That workaround does not work.** [`super::systems`] owns the border and
+/// **That workaround does not work.** `super::systems` owns the border and
 /// repaints it whenever focus or the palette changes, so an
 /// externally-cleared border comes back on the next such frame. It went
 /// unnoticed only because the same patch set the border *width* to zero,

@@ -1,11 +1,11 @@
-//! The query a host runs to reach [`visible_rows`].
+//! The query a host runs to reach [`visible_rows`](crate::visible::visible_rows).
 //!
 //! There is no plugin, and that is the honest shape: this crate has no systems,
 //! no resources and no schedule, because it renders nothing. A host adds no
-//! plugin — it calls [`visible_rows`] where it wants rows.
+//! plugin — it calls [`visible_rows`](crate::visible::visible_rows) where it wants rows.
 //!
 //! What is here is [`TreeQuery`], the ergonomic half: collecting a world's
-//! items into the borrowed slice [`visible_rows`] wants is mechanical, and
+//! items into the borrowed slice [`visible_rows`](crate::visible::visible_rows) wants is mechanical, and
 //! every host would otherwise write it identically.
 
 use bevy::ecs::system::SystemParam;
@@ -15,7 +15,7 @@ use crate::item::{DefaultOpen, GroupId, ParentGroup, TreeId, TreeItem, TreeName}
 use crate::state::TreeState;
 use crate::visible::{RowOrder, TreeNode, VisibleRow, groups_first_then_name, visible_rows_by};
 
-/// Everything [`visible_rows`] needs, gathered from the world.
+/// Everything [`visible_rows`](crate::visible::visible_rows) needs, gathered from the world.
 ///
 /// ```ignore
 /// fn rebuild(tree: TreeQuery, views: Query<(&TreeId, &TreeState)>) {

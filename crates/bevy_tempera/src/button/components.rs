@@ -100,7 +100,7 @@ impl ButtonSize {
     /// restated here as a literal with nothing linking the two.
     ///
     /// The other three return `None`, and that is a finding rather than
-    /// unfinished work. `Lg` is 40 while [`Sizing::control_lg`] is 44; `Xs`
+    /// unfinished work. `Lg` is 40 while `Sizing::control_lg` is 44; `Xs`
     /// is 22 and `IconSm` is 24. Mapping them anyway would move pixels, and
     /// inventing a fourth and fifth `ControlSize` to fit would make the enum
     /// a list of every height in use rather than a set of alignment classes.
