@@ -60,6 +60,7 @@ mod metrics;
 mod scale;
 mod styled;
 mod surface;
+mod token;
 
 pub use base::{Base, Step};
 pub use config::{Density, Incoherent, Motion, Sizing, TextScale, ThemeConfig, Tokens};
@@ -67,6 +68,7 @@ pub use contrast::{MAX_STEP, contrast_ratio};
 pub use metrics::{ControlSize, Metrics};
 pub use scale::{ControlHeight, FontSize as TextSize, Gap, Radius, Scale};
 pub use styled::{StyledNode, apply_styled_nodes};
+pub use token::{ThemeBg, ThemeBorder, ThemeFg, ThemeToken, repaint_theme_tokens};
 pub use surface::{Emphasis, HOVER, PRESS, Reactivity, SELECT, Surface, SurfaceVisuals, visuals};
 
 // ---------------------------------------------------------------------------
@@ -88,6 +90,10 @@ impl Plugin for ThemePlugin {
         app.register_type::<Spacing>();
         app.register_type::<Typography>();
         app.register_type::<styled::StyledNode>();
+        app.register_type::<ThemeToken>()
+            .register_type::<ThemeBg>()
+            .register_type::<ThemeFg>()
+            .register_type::<ThemeBorder>();
         app.register_type::<base::Base>()
             .register_type::<base::Step>()
             .register_type::<scale::Gap>()
@@ -109,7 +115,15 @@ impl Plugin for ThemePlugin {
             // widget states which theme step a field takes and never
             // recomputes it — one system for every widget, rather than one
             // per widget holding a mutable query per part.
-            .add_systems(Update, styled::apply_styled_nodes);
+            .add_systems(Update, styled::apply_styled_nodes)
+            // Tokens: paint on insert, repaint when the palette moves.
+            .add_observer(token::paint_bg_on_insert)
+            .add_observer(token::paint_fg_on_insert)
+            .add_observer(token::paint_border_on_insert)
+            .add_systems(
+                Update,
+                token::repaint_theme_tokens.run_if(palette_changed),
+            );
     }
 }
 
