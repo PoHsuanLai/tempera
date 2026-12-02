@@ -227,7 +227,13 @@ fn spawn_shell(
             ChildOf(row),
         ))
         .id();
-    if self_update.0 {
+    if !self_update.0 {
+        // A host-wide `TemperaSelfUpdatePlugin` would otherwise apply this list
+        // too: its `tablist_self_update` skips lists carrying this marker.
+        commands
+            .entity(sidebar)
+            .insert(tempera::self_update::SelfUpdateOptOut);
+    } else {
         // Scoped to this entity: `ValueChange` targets its `source`, so an
         // entity observer sees only this list's proposals. The global
         // `tablist_self_update` would apply every `TabList` in the app.

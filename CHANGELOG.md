@@ -69,7 +69,11 @@ Settings:
   to its *own* sidebar entity so the dialog works out of the box. It is scoped (the
   global observer would stamp every `TabList`). Insert `SettingsSelfUpdate(false)`
   before the dialog builds to receive proposals (`ValueChange<Option<Entity>>`
-  from the sidebar) and decide yourself.
+  from the sidebar) and decide yourself. The opt-out holds when the host also
+  adds `TemperaSelfUpdatePlugin`: that plugin now registers tempera's own
+  `tablist_self_update` (same behaviour as Bevy's), which skips a `TabList`
+  carrying `SelfUpdateOptOut` (`tempera_widgets`, re-exported from
+  `tempera::self_update`), and the settings sidebar carries it.
 - Sidebar entries are repainted from `SelectedTab`/`Hovered` by one system
   (`repaint_sidebar_hover` is gone).
 

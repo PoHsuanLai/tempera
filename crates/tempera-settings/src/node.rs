@@ -53,7 +53,9 @@ pub struct SidebarEntry(pub TabId);
 ///
 /// Set `false` before the dialog is built to take over: the sidebar then only
 /// *proposes* (`ValueChange<Option<Entity>>` from the sidebar) and the host
-/// decides, for example to ask about unsaved changes first.
+/// decides, for example to ask about unsaved changes first. The opt-out holds
+/// even when the host adds `TemperaSelfUpdatePlugin`: the sidebar then carries
+/// `SelfUpdateOptOut`, which tempera's `tablist_self_update` honours.
 #[derive(Resource, Debug, Clone, Copy, PartialEq, Eq, Reflect)]
 #[reflect(Resource, Default)]
 pub struct SettingsSelfUpdate(pub bool);

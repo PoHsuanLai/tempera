@@ -483,6 +483,27 @@ fn a_host_can_opt_out_of_the_self_update_and_decide_itself() {
 }
 
 #[test]
+fn the_opt_out_holds_when_the_host_also_adds_the_global_self_update() {
+    // `TemperaSelfUpdatePlugin` registers a *global* `tablist_self_update`.
+    // It must not override a host that opted the settings sidebar out.
+    let mut app = test_app();
+    app.add_plugins(tempera::TemperaSelfUpdatePlugin);
+    app.insert_resource(SettingsSelfUpdate(false));
+    declare(&mut app, "general", "General", 10);
+    declare(&mut app, "audio", "Audio", 20);
+    app.update();
+    app.update();
+
+    let (sidebar, audio) = entry_of(&mut app, "audio");
+    propose(&mut app, sidebar, audio);
+    assert_eq!(
+        app.world().get::<SelectedTab>(sidebar).unwrap().0,
+        None,
+        "the global self-update applied a sidebar that opted out"
+    );
+}
+
+#[test]
 fn settings_tabs_selects_by_id_and_ignores_unknown_ids() {
     let mut app = test_app();
     declare(&mut app, "general", "General", 10);
