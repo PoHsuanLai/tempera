@@ -2,12 +2,18 @@
 //! window. Type to filter, Up/Down to move selection, Enter to
 //! activate, click to activate.
 //!
+//! The palette does no matching: it emits the query (`ValueChange<String>`)
+//! and this app hides the items that do not match and tells the palette which
+//! characters matched (`MatchRanges`), here with a tiny inline subsequence
+//! matcher ("cal" matches "Calendar", "pfl" matches "Profile").
+//!
 //! `--screenshot <path>` captures frame 120 and exits.
 
 use std::path::PathBuf;
 
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, save_to_disk};
+use bevy::ui_widgets::ValueChange;
 use tempera::prelude::*;
 
 fn parse_screenshot_arg() -> Option<PathBuf> {
@@ -130,5 +136,45 @@ fn spawn_palette(mut commands: Commands, command_style: CommandStyle, palette: R
     commands
         .entity(cmd)
         .insert(ChildOf(backdrop))
-        .observe(|on: On<CommandActivated>| info!("activated: {}", on.id));
+        .observe(|on: On<CommandActivated>| info!("activated: {}", on.id))
+        .observe(match_items);
+}
+
+/// The app's matcher: case-insensitive subsequence. Matching items are shown
+/// with their matched characters recorded; the rest are hidden.
+fn match_items(
+    on: On<ValueChange<String>>,
+    items: Query<(Entity, &CommandItem)>,
+    mut commands: Commands,
+) {
+    for (entity, item) in &items {
+        match subsequence(&item.label, &on.value) {
+            Some(ranges) => {
+                commands.entity(entity).remove::<CommandHidden>();
+                if ranges.is_empty() {
+                    commands.entity(entity).remove::<MatchRanges>();
+                } else {
+                    commands.entity(entity).insert(MatchRanges(ranges));
+                }
+            }
+            None => {
+                commands.entity(entity).insert(CommandHidden);
+            }
+        }
+    }
+}
+
+/// Byte ranges of `label` that spell `query` in order, ignoring case; `None`
+/// when it does not. An empty query matches with no ranges.
+fn subsequence(label: &str, query: &str) -> Option<Vec<std::ops::Range<usize>>> {
+    let mut wanted = query.chars().flat_map(char::to_lowercase).peekable();
+    let mut ranges = Vec::new();
+    for (at, c) in label.char_indices() {
+        let Some(&w) = wanted.peek() else { break };
+        if c.to_lowercase().next() == Some(w) {
+            ranges.push(at..at + c.len_utf8());
+            wanted.next();
+        }
+    }
+    wanted.peek().is_none().then_some(ranges)
 }
