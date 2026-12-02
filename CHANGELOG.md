@@ -1,5 +1,30 @@
 # Changelog
 
+## Unreleased: theme tokens (Phase C step one)
+
+### Additions
+
+- **`tempera-theme`: `ThemeToken`, `ThemeBg`, `ThemeFg`, `ThemeBorder`.** A widget
+  declares which palette slot paints a node (`ThemeBg(ThemeToken::Card)`) instead
+  of copying the colour at spawn. `ThemeToken` has one variant per `ColorPalette`
+  field and `ThemeToken::resolve(&palette)`. The components are immutable,
+  `Reflect`, registered, and `#[require]` `BackgroundColor` / `TextColor` /
+  `BorderColor`. `ThemePlugin` paints on `Insert` (no flash of the default
+  colour) and `repaint_theme_tokens` repaints when `ColorPalette` changes,
+  comparing before writing. Mirrors `bevy_feathers`' `ThemeBackgroundColor` and
+  friends.
+
+### Changes
+
+- `separator`, `progress`, `card`, `setting_row` and `dialog` paint their static
+  colours with these tokens, so their per-widget repaint systems are gone
+  (`repaint_cards`, `repaint_dialog_surfaces` and the others were crate-private;
+  `setting_row::systems` is removed). They now need `ThemePlugin`'s observers,
+  which `TemperaPlugins` already adds. A bare `App` that spawns them without
+  `ThemePlugin` gets default colours.
+- `spawn_separator`'s `style` parameter is now unused (kept for signature
+  compatibility).
+
 ## Unreleased: focus fixes
 
 - **Closing a context menu restores the focus it found.** `MenuAnchor` is now

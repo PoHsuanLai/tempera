@@ -12,7 +12,7 @@
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
-use crate::theme::{ColorPalette, Metrics, Step};
+use crate::theme::{ColorPalette, Metrics, Step, ThemeBg, ThemeToken};
 
 #[derive(Component, Default, Debug, Reflect)]
 #[reflect(Component)]
@@ -58,7 +58,7 @@ pub fn spawn_progress(
                 border_radius: BorderRadius::all(Val::Px(height * 0.5)),
                 ..default()
             },
-            BackgroundColor(style.palette.muted),
+            ThemeBg(ThemeToken::Muted),
             Name::new("tempera::progress"),
         ))
         .id();
@@ -71,7 +71,7 @@ pub fn spawn_progress(
             border_radius: BorderRadius::all(Val::Px(height * 0.5)),
             ..default()
         },
-        BackgroundColor(style.palette.primary),
+        ThemeBg(ThemeToken::Primary),
         ChildOf(id),
     ));
 
@@ -80,9 +80,8 @@ pub fn spawn_progress(
 
 /// Resize the fill to match the value.
 ///
-/// Named for what it writes — `Node.width` — because the widget's *other*
-/// system writes its colours, and two functions called `repaint_*` on one
-/// widget is a coin toss over which one you are reading.
+/// The track and fill colours are `ThemeBg` tokens, so this is the widget's
+/// only system.
 fn resize_progress_fill(
     bars: Query<(&ProgressValue, &Children), (With<Progress>, Changed<ProgressValue>)>,
     mut fills: Query<&mut Node, With<ProgressFill>>,
@@ -103,30 +102,6 @@ fn resize_progress_fill(
     }
 }
 
-/// Repaint the track and the fill.
-///
-/// Separate from [`resize_progress_fill`] because the two answer to different
-/// inputs: this runs when the *theme* moves, that one when the *value* does.
-/// One system would need `Changed<ProgressValue> || palette_changed` and would
-/// then recalculate a width on every theme swap and rewrite two colours on
-/// every value tick — each doing the other's work for the other's trigger.
-fn repaint_progress(
-    palette: Res<crate::theme::ColorPalette>,
-    mut tracks: Query<&mut BackgroundColor, (With<Progress>, Without<ProgressFill>)>,
-    mut fills: Query<&mut BackgroundColor, With<ProgressFill>>,
-) {
-    for mut bg in &mut tracks {
-        if bg.0 != palette.muted {
-            bg.0 = palette.muted;
-        }
-    }
-    for mut bg in &mut fills {
-        if bg.0 != palette.primary {
-            bg.0 = palette.primary;
-        }
-    }
-}
-
 pub struct ProgressPlugin;
 
 impl Plugin for ProgressPlugin {
@@ -136,12 +111,7 @@ impl Plugin for ProgressPlugin {
         app.register_type::<ProgressFill>();
         app.add_systems(
             Update,
-            (
-                resize_progress_fill.in_set(crate::TemperaSystems::Sync),
-                repaint_progress
-                    .run_if(crate::theme::palette_changed)
-                    .in_set(crate::TemperaSystems::Repaint),
-            ),
+            resize_progress_fill.in_set(crate::TemperaSystems::Sync),
         );
     }
 }
