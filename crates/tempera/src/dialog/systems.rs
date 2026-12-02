@@ -10,7 +10,7 @@ use crate::theme::ColorPalette;
 /// Escape inside the modal, or close button click) into [`DialogDismissed`]
 /// targeting the ancestor [`Dialog`] root.
 pub(crate) fn on_request_close(
-    on: On<RequestClose>,
+    mut on: On<RequestClose>,
     dialogs: Query<(), With<Dialog>>,
     parents: Query<&ChildOf>,
     mut writer: MessageWriter<DialogDismissed>,
@@ -19,6 +19,9 @@ pub(crate) fn on_request_close(
     loop {
         if dialogs.contains(cur) {
             writer.write(DialogDismissed { dialog: cur });
+            // `RequestClose` propagates and this is a global observer, so it
+            // would run again at every ancestor and write once per hop.
+            on.propagate(false);
             return;
         }
         let Ok(parent) = parents.get(cur) else {
