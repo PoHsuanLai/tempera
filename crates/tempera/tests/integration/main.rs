@@ -12,6 +12,8 @@ mod command_palette_input;
 mod context_menu_placement;
 #[cfg(feature = "dock")]
 mod dock_section_containment;
+#[cfg(feature = "dock")]
+mod dock_strip_arrows;
 mod layout_containment;
 mod menu_repaint;
 mod palette_repaints;
