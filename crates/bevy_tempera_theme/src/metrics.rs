@@ -221,14 +221,9 @@ mod tests {
         app.insert_resource(ThemeConfig {
             base: Base::EIGHT,
             ..default()
-        });
-        let tokens = ThemeConfig {
-            base: Base::EIGHT,
-            ..default()
-        }
-        .build()
-        .expect("base 8 comfortable is coherent");
-        app.insert_resource(tokens).add_plugins(crate::ThemePlugin);
+        })
+        .add_plugins(crate::ThemePlugin);
+        app.update();
 
         let (gap, height) = read(&mut app, |m| {
             (m.gap(Step::new(2)).get(), m.control(ControlSize::Md).get())

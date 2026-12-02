@@ -109,8 +109,7 @@ mod styled_animation_tests {
             density: crate::theme::Density::Spacious,
             ..default()
         };
-        app.insert_resource(coarse)
-            .insert_resource(coarse.build().expect("coherent"));
+        app.insert_resource(coarse);
         app.update();
 
         let node = app.world().get::<Node>(indicator).unwrap();

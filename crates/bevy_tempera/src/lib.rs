@@ -538,8 +538,7 @@ mod styled_widgets_tests {
             base: Base::EIGHT,
             ..default()
         };
-        app.insert_resource(coarse)
-            .insert_resource(coarse.build().expect("base 8 is coherent"));
+        app.insert_resource(coarse);
         app.update();
 
         assert_eq!(

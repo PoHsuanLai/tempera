@@ -98,6 +98,9 @@ unchanged; only crate and package names moved.
   `#[component(immutable)]`: replace by inserting a new value.
 - Closing a context menu restores the focus it found; Escape on a dropdown row
   refocuses the trigger.
+- **`ThemeConfig` drives the tokens.** `Tokens`, `Spacing` and `Typography` are rebuilt
+  from it whenever it changes, insertion included; an incoherent config logs and keeps
+  the old tokens. Do not insert `Tokens` yourself.
 - Relative luminance uses `bevy_color`.
 - The unused `tracing` dependencies of the dock, settings and tree crates and the
   unused `serde` dependency of settings are dropped. The styled crate now packages

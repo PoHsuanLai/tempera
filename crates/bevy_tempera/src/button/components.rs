@@ -224,8 +224,8 @@ mod tests {
             ..default()
         };
         app.insert_resource(spacious)
-            .insert_resource(spacious.build().expect("spacious is coherent"))
             .add_plugins(crate::theme::ThemePlugin);
+        app.update();
 
         assert_eq!(
             height_of(&mut app, ButtonSize::Md),
@@ -270,8 +270,8 @@ mod tests {
             };
             let mut app = App::new();
             app.insert_resource(config)
-                .insert_resource(config.build().expect("coherent"))
                 .add_plugins(crate::theme::ThemePlugin);
+            app.update();
 
             let mut state: bevy::ecs::system::SystemState<(Commands, crate::button::ButtonStyle)> =
                 bevy::ecs::system::SystemState::new(app.world_mut());

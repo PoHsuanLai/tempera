@@ -301,8 +301,7 @@ mod tests {
             density: crate::theme::Density::Spacious,
             ..default()
         };
-        app.insert_resource(spacious)
-            .insert_resource(spacious.build().expect("spacious is coherent"));
+        app.insert_resource(spacious);
         app.update();
 
         let after = app.world().get::<Node>(header).unwrap().height;
