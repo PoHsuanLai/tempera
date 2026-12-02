@@ -65,7 +65,11 @@ pub(crate) fn repaint_triggers(
         let Ok((active, _)) = tabs.get(parent.0) else {
             continue;
         };
-        let color = trigger_text_color(&palette, trigger.index == active.0, hovered.get() || pressed);
+        let color = trigger_text_color(
+            &palette,
+            trigger.index == active.0,
+            hovered.get() || pressed,
+        );
         for child in kids.iter() {
             if let Ok(mut tc) = texts.get_mut(child)
                 && tc.0 != color

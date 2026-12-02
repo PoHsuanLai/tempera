@@ -6,7 +6,13 @@ use tempera::prelude::*;
 
 fn main() {
     App::new()
-        .add_plugins(DefaultPlugins)
+        .add_plugins((
+            DefaultPlugins,
+            // Host-owned: tempera adds no Bevy plugin on your behalf.
+            bevy::input_focus::tab_navigation::TabNavigationPlugin,
+            bevy::picking::cursor::CursorIconPlugin,
+            bevy_resvg::plugin::SvgPlugin,
+        ))
         .add_plugins(TemperaPlugins)
         .add_systems(Startup, setup)
         .add_systems(Update, animate_progress)

@@ -18,6 +18,33 @@ The styled crate's package and library are both `tempera`, so a use site reads
 `tempera::button`. `tempera-widgets` (lib `tempera_widgets`) holds behaviour
 only and depends on neither `tempera-theme` nor `tempera`; a test enforces it.
 
+## Setup
+
+tempera never adds a Bevy plugin on your behalf. Add Bevy's, the three
+host-owned ones, then `TemperaPlugins`:
+
+```rust
+use bevy::input_focus::tab_navigation::TabNavigationPlugin;
+use bevy::picking::cursor::CursorIconPlugin;
+use bevy::prelude::*;
+use bevy_resvg::plugin::SvgPlugin;
+use tempera::TemperaPlugins;
+
+App::new()
+    .add_plugins((DefaultPlugins, TabNavigationPlugin, CursorIconPlugin, SvgPlugin))
+    .add_plugins(TemperaPlugins)
+    .run();
+```
+
+`DefaultPlugins` supplies Bevy's headless widgets, input focus and dispatch (or
+add `UiWidgetsPlugins` + `InputFocusPlugin` + `InputDispatchPlugin`). `SvgPlugin`
+is asserted, because icons are blank without it; `TabNavigationPlugin` (Tab
+moves focus) and `CursorIconPlugin` (cursor changes) are not, since nothing
+breaks without them. If a prerequisite is missing, `TemperaPlugins` panics at
+startup and names it. `TemperaSettingsPlugin` additionally needs
+`ScrollAreaPlugin`, which `DefaultPlugins` has. See the
+[changelog](CHANGELOG.md) for migrating.
+
 ## The line the layers hold
 
 A widget knows how to draw itself and nothing about who asked. A shell crate

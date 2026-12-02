@@ -8,4 +8,5 @@ mod layout_containment;
 mod menu_repaint;
 mod palette_repaints;
 mod plugin_self_sufficiency;
+mod support;
 mod tree_row_dimmed;

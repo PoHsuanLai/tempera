@@ -11,8 +11,8 @@ use tempera_settings::{
     TabBody, TabId, TabLabel, TabOrder, TemperaSettingsPlugin, tab_exists,
 };
 
-/// An app with the theme resources tempera needs and a loaded font, so the
-/// build does not park waiting for one.
+/// An app with the Bevy plugins the host owns, the theme resources tempera
+/// needs and a loaded font, so the build does not park waiting for one.
 fn test_app() -> App {
     let mut app = App::new();
     // `ThemePlugin` rather than three hand-rolled `init_resource` calls: the
@@ -21,8 +21,14 @@ fn test_app() -> App {
     // from green to a `SystemParam` panic the moment a widget reads a new
     // one. The plugin is idempotent, so this composes with whatever the
     // settings plugin already installed.
-    app.add_plugins((TemperaSettingsPlugin, tempera::ThemePlugin))
-        .init_resource::<Assets<Font>>();
+    // The host supplies Bevy's `ScrollAreaPlugin` (it is in `DefaultPlugins`);
+    // `TemperaSettingsPlugin` adds no Bevy plugin and asserts it is there.
+    app.add_plugins((
+        bevy::ui_widgets::ScrollAreaPlugin,
+        TemperaSettingsPlugin,
+        tempera::ThemePlugin,
+    ))
+    .init_resource::<Assets<Font>>();
 
     let handle = app
         .world_mut()
@@ -82,7 +88,9 @@ fn the_body_uses_bevys_scroll_area() {
     let body = q.iter(app.world()).next().expect("a body exists");
 
     assert!(
-        app.world().get::<bevy::ui_widgets::ScrollArea>(body).is_some(),
+        app.world()
+            .get::<bevy::ui_widgets::ScrollArea>(body)
+            .is_some(),
         "SettingsBody carries Bevy's ScrollArea component"
     );
     assert_eq!(
@@ -412,4 +420,21 @@ fn a_palette_swap_repaints_the_selected_entry() {
         ColorPalette::light().accent,
         "the selected entry kept the old theme's accent"
     );
+}
+
+#[test]
+#[should_panic(expected = "TemperaSettingsPlugin requires DefaultPlugins")]
+fn the_plugin_names_the_missing_scroll_area_plugin() {
+    let mut app = App::new();
+    app.add_plugins((TemperaSettingsPlugin, tempera::ThemePlugin));
+    app.finish();
+}
+
+#[test]
+fn the_scroll_area_plugin_may_come_after_the_settings_plugin() {
+    // Checked in `finish`, after every plugin is built, so order is free.
+    let mut app = App::new();
+    app.add_plugins((TemperaSettingsPlugin, tempera::ThemePlugin))
+        .add_plugins(bevy::ui_widgets::ScrollAreaPlugin);
+    app.finish();
 }

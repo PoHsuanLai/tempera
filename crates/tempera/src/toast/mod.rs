@@ -41,8 +41,6 @@
 
 use bevy::prelude::*;
 
-use crate::theme::ThemePlugin;
-
 mod components;
 mod spawn;
 mod systems;
@@ -76,9 +74,6 @@ pub struct ToastPlugin;
 
 impl Plugin for ToastPlugin {
     fn build(&self, app: &mut App) {
-        if !app.is_plugin_added::<ThemePlugin>() {
-            app.add_plugins(ThemePlugin);
-        }
         app.init_resource::<ToastConfig>().add_systems(
             Update,
             (systems::reconcile_toast_ui, systems::tick_toasts)
@@ -102,7 +97,8 @@ mod tests {
     /// `Time<Virtual>` each frame, which clobbers a manual `advance_by`.
     fn app() -> App {
         let mut app = App::new();
-        app.init_resource::<Time>().add_plugins(ToastPlugin);
+        app.init_resource::<Time>()
+            .add_plugins((crate::theme::ThemePlugin, ToastPlugin));
         app
     }
 

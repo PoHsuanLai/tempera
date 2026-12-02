@@ -17,36 +17,18 @@
 //! Both were invisible to the existing tests because those build worlds by
 //! hand rather than by adding the plugin and running a frame. These add the
 //! plugin the way a consumer does, then run frames.
+//!
+//! Since A2 the second gap is closed the other way round: tempera adds no Bevy
+//! plugin, so `InputFocusPlugin` and friends are the *host's*, and
+//! `TemperaPlugins` asserts they are there (see the last tests in this file).
 
-use bevy::input_focus::InputFocus;
-use bevy::prelude::*;
 use tempera::menu_tokens::MenuTokens;
 
-/// The minimum an app needs before tempera's own plugins are the variable
-/// under test.
-///
-/// Deliberately *not* `DefaultPlugins`: that would supply `InputFocus` and
-/// friends itself and mask exactly the gaps being tested.
-///
-/// `ImagePlugin` is here because it registers `Assets<Image>`, which the SVG
-/// rasteriser writes into. That one is *not* a tempera gap: `SvgPlugin` is
-/// tempera's to add and does add itself, but the `Image` asset type belongs to
-/// bevy's rendering stack, and a widget library that pulled that in would make
-/// every headless consumer pay for a renderer. Supplying it is the app's job,
-/// which is the line this file is drawing — a plugin owes its own resources,
-/// not the engine's.
-fn bare_app() -> App {
-    let mut app = App::new();
-    app.add_plugins(MinimalPlugins)
-        .add_plugins(bevy::asset::AssetPlugin::default())
-        .add_plugins(bevy::image::ImagePlugin::default())
-        .add_plugins(bevy::input::InputPlugin);
-    app
-}
+use super::support::{bevy_prerequisites, headless_app, host_app, host_owned};
 
 #[test]
 fn the_context_menu_plugin_brings_its_own_menu_tokens() {
-    let mut app = bare_app();
+    let mut app = host_app();
     app.add_plugins(tempera::context_menu::ContextMenuPlugin);
 
     assert!(
@@ -56,27 +38,18 @@ fn the_context_menu_plugin_brings_its_own_menu_tokens() {
 }
 
 #[test]
-fn the_context_menu_plugin_brings_the_focus_resource_it_dispatches_against() {
-    let mut app = bare_app();
-    app.add_plugins(tempera::context_menu::ContextMenuPlugin);
-
-    assert!(
-        app.world().get_resource::<InputFocus>().is_some(),
-        "InputDispatchPlugin's systems read InputFocus; \
-         only InputFocusPlugin inserts it"
-    );
-}
-
-#[test]
-fn a_bare_app_survives_frames_with_the_context_menu_plugin() {
-    // The property the two assertions above stand in for. A resource can be
-    // present and a system still fail validation on something else, so this
-    // runs the schedule rather than inspecting the world.
+fn a_host_app_survives_frames_with_the_context_menu_plugin() {
+    // A resource can be present and a system still fail validation on
+    // something else, so this runs the schedule rather than inspecting the
+    // world.
     //
     // bevy's default error handler panics inside a task pool thread, which
     // surfaces here as the update itself panicking.
-    let mut app = bare_app();
-    app.add_plugins(tempera::context_menu::ContextMenuPlugin);
+    let mut app = host_app();
+    app.add_plugins((
+        tempera::theme::ThemePlugin,
+        tempera::context_menu::ContextMenuPlugin,
+    ));
 
     for _ in 0..3 {
         app.update();
@@ -84,29 +57,82 @@ fn a_bare_app_survives_frames_with_the_context_menu_plugin() {
 }
 
 #[test]
-fn a_bare_app_survives_frames_with_the_whole_widget_set() {
+fn a_host_app_survives_frames_with_the_whole_widget_set() {
     // `TemperaPlugins` is what a consumer actually adds, and it composes ~20
     // sub-plugins. Any one of them with a tempera-owned resource it forgot to
     // insert fails here.
-    //
-    // The bevy-stack plugins below are the price of running the real schedule
-    // rather than a hand-built world, and each is here because a *third-party*
-    // system reads something bevy owns:
-    //
-    // - `ImagePlugin` — `Assets<Image>`, written by the SVG rasteriser.
-    // - `bevy_text::TextPlugin` — `Assets<Font>`, `FontCx`, `LayoutCx`,
-    //   and `Clipboard` read by `TextInputPlugin` / `EditableText`.
-    // - `PickingPlugin` + `InteractionPlugin` — `HoverMap`, read by text-input
-    //   scroll handling. `PickingPlugin` alone is not enough: the resource is
-    //   `InteractionPlugin`'s, the same split as `InputDispatchPlugin` and
-    //   `InputFocusPlugin` above.
-    // - `PrimaryWindow`? No, `TextInputPlugin` handles empty `Query<..., With<PrimaryWindow>>`.
-    let mut app = bare_app();
-    app.add_plugins(bevy::text::TextPlugin)
-        .add_plugins(bevy::picking::PickingPlugin)
-        .add_plugins(bevy::picking::InteractionPlugin)
-        .add_plugins(tempera::TemperaPlugins);
+    let mut app = host_app();
+    app.add_plugins(tempera::TemperaPlugins);
 
+    for _ in 0..3 {
+        app.update();
+    }
+}
+
+// --- The prerequisite assert -------------------------------------------------
+//
+// The assert runs in `Plugin::finish`, which `App::finish` (and `App::run`)
+// calls once every plugin is built. That is what makes the order the host
+// calls `add_plugins` in irrelevant, and these tests call `finish` the way
+// `run` would.
+
+#[test]
+#[should_panic(
+    expected = "TemperaPlugins requires DefaultPlugins (or UiWidgetsPlugins + InputFocusPlugin + InputDispatchPlugin)"
+)]
+fn temperaplugins_panics_without_bevys_widget_plugins() {
+    let mut app = headless_app();
+    host_owned(&mut app);
+    app.add_plugins(tempera::TemperaPlugins);
+    app.finish();
+}
+
+#[test]
+#[should_panic(expected = "InputFocusPlugin")]
+fn the_panic_names_the_missing_plugin() {
+    let mut app = headless_app();
+    host_owned(&mut app);
+    app.add_plugins(tempera::TemperaPlugins);
+    app.finish();
+}
+
+#[test]
+#[should_panic(expected = "SvgPlugin (bevy_resvg::plugin::SvgPlugin)")]
+fn temperaplugins_panics_without_the_svg_plugin() {
+    let mut app = headless_app();
+    bevy_prerequisites(&mut app);
+    app.add_plugins(tempera::TemperaPlugins);
+    app.finish();
+}
+
+#[test]
+fn the_host_owned_plugins_may_be_added_after_temperaplugins() {
+    // Added *after* the group: a build-time assert would have fired already.
+    let mut app = headless_app();
+    app.add_plugins(tempera::TemperaPlugins);
+    bevy_prerequisites(&mut app);
+    host_owned(&mut app);
+    app.finish();
+}
+
+#[test]
+fn the_host_owned_plugins_may_be_added_before_temperaplugins() {
+    let mut app = headless_app();
+    host_owned(&mut app);
+    bevy_prerequisites(&mut app);
+    app.add_plugins(tempera::TemperaPlugins);
+    app.finish();
+}
+
+#[test]
+fn tab_navigation_and_cursor_icon_are_not_required() {
+    // Without them Tab does not move focus and the cursor never changes;
+    // nothing else breaks, so the group does not insist on them.
+    let mut app = headless_app();
+    bevy_prerequisites(&mut app);
+    app.add_plugins(bevy_resvg::plugin::SvgPlugin)
+        .add_plugins(tempera::TemperaPlugins);
+    app.finish();
     for _ in 0..3 {
         app.update();
     }

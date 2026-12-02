@@ -5316,6 +5316,7 @@ name = "tempera-input"
 version = "0.2.0"
 dependencies = [
  "bevy",
+ "bevy_resvg",
  "serde",
  "serde_json",
  "tempera",

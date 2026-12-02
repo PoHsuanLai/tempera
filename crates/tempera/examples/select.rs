@@ -45,9 +45,15 @@ fn auto_screenshot(
 
 fn main() {
     let mut app = App::new();
-    app.add_plugins(DefaultPlugins)
-        .add_plugins(TemperaPlugins)
-        .add_systems(Startup, setup);
+    app.add_plugins((
+        DefaultPlugins,
+        // Host-owned: tempera adds no Bevy plugin on your behalf.
+        bevy::input_focus::tab_navigation::TabNavigationPlugin,
+        bevy::picking::cursor::CursorIconPlugin,
+        bevy_resvg::plugin::SvgPlugin,
+    ))
+    .add_plugins(TemperaPlugins)
+    .add_systems(Startup, setup);
 
     if let Some(path) = parse_screenshot_arg() {
         app.insert_resource(ScreenshotRequest {

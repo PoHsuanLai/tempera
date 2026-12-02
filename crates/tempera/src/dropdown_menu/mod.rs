@@ -30,7 +30,6 @@
 use bevy::prelude::*;
 
 use crate::context_menu::ContextMenuPlugin;
-use crate::theme::ThemePlugin;
 
 mod components;
 mod spawn;
@@ -43,9 +42,6 @@ pub struct DropdownMenuPlugin;
 
 impl Plugin for DropdownMenuPlugin {
     fn build(&self, app: &mut App) {
-        if !app.is_plugin_added::<ThemePlugin>() {
-            app.add_plugins(ThemePlugin);
-        }
         // Pull the full context-menu stack — that's where the popup
         // spawn / activation / dismissal lives.
         if !app.is_plugin_added::<ContextMenuPlugin>() {

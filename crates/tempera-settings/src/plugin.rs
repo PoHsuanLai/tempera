@@ -21,15 +21,19 @@ use crate::systems::{
 /// commands.spawn((SettingsTab, TabId::from("general"), TabLabel::from("General"), TabOrder(10)));
 /// commands.spawn((SettingsTab, TabId::from("audio"), TabLabel::from("Audio"), TabOrder(20)));
 /// ```
+///
+/// # Prerequisites
+///
+/// This plugin adds no Bevy plugin. The host supplies `ScrollAreaPlugin`
+/// (part of `DefaultPlugins` through `UiWidgetsPlugins`), which makes each tab
+/// body scroll, and `tempera::TemperaPlugins` for the dialog chrome and the
+/// setting-row styling. `finish` panics with a message naming
+/// `ScrollAreaPlugin` if it is missing.
 pub struct TemperaSettingsPlugin;
 
 impl Plugin for TemperaSettingsPlugin {
     fn build(&self, app: &mut App) {
-        if !app.is_plugin_added::<bevy::ui_widgets::ScrollAreaPlugin>() {
-            app.add_plugins(bevy::ui_widgets::ScrollAreaPlugin);
-        }
-        app.init_resource::<bevy::input::mouse::MouseScrollPixelsPerLine>()
-            .init_resource::<SettingsLayout>()
+        app.init_resource::<SettingsLayout>()
             .init_resource::<SettingsTitle>()
             .init_resource::<SettingsCloseIcon>();
 
@@ -52,5 +56,16 @@ impl Plugin for TemperaSettingsPlugin {
                 )
                     .after(SettingsBuildSet),
             );
+    }
+
+    /// Checked after every plugin is built, so the order the host added them
+    /// in does not matter.
+    fn finish(&self, app: &mut App) {
+        assert!(
+            app.is_plugin_added::<bevy::ui_widgets::ScrollAreaPlugin>(),
+            "TemperaSettingsPlugin requires DefaultPlugins (or UiWidgetsPlugins, or at \
+             least bevy::ui_widgets::ScrollAreaPlugin): a settings tab body is a ScrollArea \
+             and does not scroll without it",
+        );
     }
 }

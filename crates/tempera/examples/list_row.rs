@@ -54,13 +54,19 @@ struct Enabled(HashSet<&'static str>);
 
 fn main() {
     let mut app = App::new();
-    app.add_plugins(DefaultPlugins)
-        .add_plugins(TemperaPlugins)
-        .insert_resource(Enabled(
-            ENTRIES.iter().map(|e| e.id).collect::<HashSet<_>>(),
-        ))
-        .add_systems(Startup, setup)
-        .add_systems(Update, build_once);
+    app.add_plugins((
+        DefaultPlugins,
+        // Host-owned: tempera adds no Bevy plugin on your behalf.
+        bevy::input_focus::tab_navigation::TabNavigationPlugin,
+        bevy::picking::cursor::CursorIconPlugin,
+        bevy_resvg::plugin::SvgPlugin,
+    ))
+    .add_plugins(TemperaPlugins)
+    .insert_resource(Enabled(
+        ENTRIES.iter().map(|e| e.id).collect::<HashSet<_>>(),
+    ))
+    .add_systems(Startup, setup)
+    .add_systems(Update, build_once);
     if let Some(path) = parse_screenshot_arg() {
         app.insert_resource(ScreenshotRequest {
             path,

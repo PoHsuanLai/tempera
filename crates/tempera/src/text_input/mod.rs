@@ -28,12 +28,7 @@
 //! });
 //! ```
 
-use bevy::input_focus::pointer_focus::PointerFocusPlugin;
-use bevy::input_focus::{InputDispatchPlugin, InputFocusPlugin};
 use bevy::prelude::*;
-use bevy::ui_widgets::TextInputPlugin as UpstreamPlugin;
-
-use crate::theme::ThemePlugin;
 
 mod components;
 mod spawn;
@@ -56,26 +51,6 @@ pub struct TextInputStylePlugin;
 
 impl Plugin for TextInputStylePlugin {
     fn build(&self, app: &mut App) {
-        if !app.is_plugin_added::<ThemePlugin>() {
-            app.add_plugins(ThemePlugin);
-        }
-        if !app.is_plugin_added::<InputDispatchPlugin>() {
-            app.add_plugins(InputDispatchPlugin);
-        }
-        if !app.is_plugin_added::<InputFocusPlugin>() {
-            app.add_plugins(InputFocusPlugin);
-        }
-        if !app.is_plugin_added::<PointerFocusPlugin>() {
-            app.add_plugins(PointerFocusPlugin);
-        }
-        if !app.is_plugin_added::<UpstreamPlugin>() {
-            app.add_plugins(UpstreamPlugin);
-        }
-        // Owns the SVG asset loader and the `UiSvg` → `ImageNode` step that
-        // makes an icon child visible at all.
-        if !app.is_plugin_added::<bevy_resvg::plugin::SvgPlugin>() {
-            app.add_plugins(bevy_resvg::plugin::SvgPlugin);
-        }
         // TextInputPlugin's IME systems read `Res<UiScale>` and `MessageReader<Ime>`,
         // which headless apps without `UiPlugin`/`WindowPlugin` do not insert.
         app.init_resource::<bevy::ui::UiScale>()

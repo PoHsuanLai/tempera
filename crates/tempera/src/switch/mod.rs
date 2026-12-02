@@ -20,7 +20,6 @@ use bevy::prelude::*;
 use bevy::ui::InteractionDisabled;
 
 use crate::checkbox_behavior::CheckboxBehaviorPlugin;
-use crate::theme::ThemePlugin;
 
 mod components;
 mod spawn;
@@ -35,9 +34,6 @@ pub struct SwitchStylePlugin;
 
 impl Plugin for SwitchStylePlugin {
     fn build(&self, app: &mut App) {
-        if !app.is_plugin_added::<ThemePlugin>() {
-            app.add_plugins(ThemePlugin);
-        }
         if !app.is_plugin_added::<CheckboxBehaviorPlugin>() {
             app.add_plugins(CheckboxBehaviorPlugin);
         }

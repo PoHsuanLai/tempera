@@ -36,12 +36,8 @@
 //! });
 //! ```
 
-use bevy::input_focus::InputDispatchPlugin;
-use bevy::input_focus::tab_navigation::TabNavigationPlugin;
 use bevy::prelude::*;
-use bevy::ui_widgets::{SliderPlugin as BevySliderPlugin, slider_self_update};
-
-use crate::theme::ThemePlugin;
+use bevy::ui_widgets::slider_self_update;
 
 mod components;
 mod spawn;
@@ -57,19 +53,6 @@ pub struct SliderStylePlugin;
 
 impl Plugin for SliderStylePlugin {
     fn build(&self, app: &mut App) {
-        if !app.is_plugin_added::<ThemePlugin>() {
-            app.add_plugins(ThemePlugin);
-        }
-        if !app.is_plugin_added::<InputDispatchPlugin>() {
-            app.add_plugins(InputDispatchPlugin);
-        }
-        if !app.is_plugin_added::<TabNavigationPlugin>() {
-            app.add_plugins(TabNavigationPlugin);
-        }
-        if !app.is_plugin_added::<BevySliderPlugin>() {
-            app.add_plugins(BevySliderPlugin);
-        }
-
         // Bevy's SliderPlugin does NOT install `slider_self_update` by
         // default (the headless slider lets you choose internal vs
         // external state). Tempera defaults to self-updating so callers

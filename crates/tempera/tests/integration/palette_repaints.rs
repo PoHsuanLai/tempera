@@ -103,8 +103,9 @@ fn a_selects_display_text_follows_the_theme() {
     // validation rather than reading empty. The menu plugin owns it.
     app.add_plugins(bevy::input::InputPlugin)
         .add_plugins(bevy::picking::PickingPlugin)
-        .add_plugins(bevy::picking::InteractionPlugin)
-        .add_plugins(tempera::context_menu::ContextMenuPlugin)
+        .add_plugins(bevy::picking::InteractionPlugin);
+    super::support::bevy_prerequisites(&mut app);
+    app.add_plugins(tempera::context_menu::ContextMenuPlugin)
         .add_plugins(SelectPlugin);
 
     let world = app.world_mut();
@@ -378,8 +379,9 @@ fn the_menu_tokens_follow_the_palette() {
     let mut app = app();
     app.add_plugins(bevy::input::InputPlugin)
         .add_plugins(bevy::picking::PickingPlugin)
-        .add_plugins(bevy::picking::InteractionPlugin)
-        .add_plugins(tempera::context_menu::ContextMenuPlugin);
+        .add_plugins(bevy::picking::InteractionPlugin);
+    super::support::bevy_prerequisites(&mut app);
+    app.add_plugins(tempera::context_menu::ContextMenuPlugin);
     app.update();
 
     let dark_hover = app.world().resource::<MenuTokens>().item_hover_bg;

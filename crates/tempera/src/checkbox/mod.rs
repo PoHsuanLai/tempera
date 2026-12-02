@@ -19,7 +19,6 @@ use bevy::prelude::*;
 use bevy::ui::InteractionDisabled;
 
 use crate::checkbox_behavior::CheckboxBehaviorPlugin;
-use crate::theme::ThemePlugin;
 
 mod components;
 mod spawn;
@@ -34,9 +33,6 @@ pub struct CheckboxStylePlugin;
 
 impl Plugin for CheckboxStylePlugin {
     fn build(&self, app: &mut App) {
-        if !app.is_plugin_added::<ThemePlugin>() {
-            app.add_plugins(ThemePlugin);
-        }
         if !app.is_plugin_added::<CheckboxBehaviorPlugin>() {
             app.add_plugins(CheckboxBehaviorPlugin);
         }
@@ -68,12 +64,8 @@ mod tests {
     /// see; the repaint must still run.
     #[test]
     fn unchecking_from_code_repaints() {
-        let mut app = App::new();
-        app.add_plugins(MinimalPlugins)
-            .add_plugins(bevy::asset::AssetPlugin::default())
-            .add_plugins(bevy::image::ImagePlugin::default())
-            .add_plugins(bevy::input::InputPlugin)
-            .add_plugins(bevy::input_focus::InputFocusPlugin)
+        let mut app = crate::test_support::host_app();
+        app.add_plugins(crate::theme::ThemePlugin)
             .add_plugins(CheckboxStylePlugin);
 
         let mut state: SystemState<(Commands, CheckboxStyle)> = SystemState::new(app.world_mut());

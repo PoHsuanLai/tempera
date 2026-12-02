@@ -53,13 +53,7 @@
 //! screen-space anchor. For command-backed or condition-gated menu
 //! registries, see `tempera-input` (feature `widgets`).
 
-use bevy::input_focus::tab_navigation::TabNavigationPlugin;
-use bevy::input_focus::{InputDispatchPlugin, InputFocusPlugin};
 use bevy::prelude::*;
-use bevy::ui_widgets::MenuPlugin;
-use bevy::ui_widgets::popover::PopoverPlugin;
-
-use crate::theme::ThemePlugin;
 
 mod components;
 mod request;
@@ -101,35 +95,6 @@ pub struct ContextMenuPlugin;
 
 impl Plugin for ContextMenuPlugin {
     fn build(&self, app: &mut App) {
-        // Idempotent — `is_plugin_added` keeps these registrations
-        // safe if the consumer has already added the plugins (e.g.
-        // because they use other bevy_ui_widgets widgets or
-        // `TemperaPlugins`).
-        if !app.is_plugin_added::<ThemePlugin>() {
-            app.add_plugins(ThemePlugin);
-        }
-        if !app.is_plugin_added::<InputDispatchPlugin>() {
-            app.add_plugins(InputDispatchPlugin);
-        }
-        // `InputDispatchPlugin` adds `dispatch_focused_input`, which reads an
-        // `InputFocus` resource it does not insert — `InputFocusPlugin` owns
-        // that. Adding the dispatcher alone leaves systems scheduled against a
-        // missing resource, and a missing resource fails system-parameter
-        // validation outright rather than reading empty, so the app panics on
-        // its first frame.
-        if !app.is_plugin_added::<InputFocusPlugin>() {
-            app.add_plugins(InputFocusPlugin);
-        }
-        if !app.is_plugin_added::<TabNavigationPlugin>() {
-            app.add_plugins(TabNavigationPlugin);
-        }
-        if !app.is_plugin_added::<MenuPlugin>() {
-            app.add_plugins(MenuPlugin);
-        }
-        if !app.is_plugin_added::<PopoverPlugin>() {
-            app.add_plugins(PopoverPlugin);
-        }
-
         systems::observe_submenu_hover(app);
 
         // `paint_item_highlight` and `MenuStyle` read `MenuTokens`. It has a

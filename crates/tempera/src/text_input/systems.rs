@@ -143,8 +143,7 @@ mod tests {
             .add_systems(
                 Update,
                 repaint_text_input.run_if(
-                    crate::repaint_needed::<TextInput>
-                        .or_else(resource_changed::<InputFocus>),
+                    crate::repaint_needed::<TextInput>.or_else(resource_changed::<InputFocus>),
                 ),
             );
         app

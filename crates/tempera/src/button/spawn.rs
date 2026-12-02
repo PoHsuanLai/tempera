@@ -59,7 +59,10 @@ impl<'w> ButtonStyle<'w> {
 pub enum ButtonContent {
     Text(String),
     Icon(Handle<SvgAsset>),
-    TextAndIcon { text: String, icon: Handle<SvgAsset> },
+    TextAndIcon {
+        text: String,
+        icon: Handle<SvgAsset>,
+    },
 }
 
 impl ButtonContent {
