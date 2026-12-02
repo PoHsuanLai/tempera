@@ -92,8 +92,8 @@ pub mod prelude {
         IconTint, Selected, TemperaButton, spawn_button, spawn_button_sized,
     };
     pub use crate::card::{
-        Card, CardBody, CardChevron, CardExpanded, CardHeader, CardParts, CardPlugin, CardState,
-        CardStyle, CardTokens, spawn_card,
+        Card, CardBody, CardChevron, CardHeader, CardParts, CardPlugin, CardStyle, CardTokens,
+        spawn_card,
     };
     pub use crate::checkbox::{
         CheckGlyph, Checkbox, CheckboxStyle, CheckboxStylePlugin, Checked, TemperaCheckbox,
@@ -159,10 +159,10 @@ pub mod prelude {
     };
     pub use crate::theme::{ColorPalette, FontHandle, Spacing, ThemePlugin, Typography};
     pub use crate::toast::{
-        ProgressToast, Toast, ToastConfig, ToastDismissible, ToastDuration, ToastMessage,
-        ToastNodes, ToastPlugin, ToastPosition, ToastShowProgress, ToastSpec, ToastState,
-        ToastTitle, ToastVariant, complete as complete_toast, progress as progress_toast,
-        spawn as spawn_toast, spawn_error as spawn_toast_error,
+        ProgressToast, Toast, ToastConfig, ToastDismissReason, ToastDismissed, ToastDismissible,
+        ToastDuration, ToastExpired, ToastMessage, ToastPlugin, ToastPosition, ToastShowProgress,
+        ToastSpec, ToastStack, ToastState, ToastTitle, ToastVariant, complete as complete_toast,
+        progress as progress_toast, spawn as spawn_toast, spawn_error as spawn_toast_error,
     };
     pub use crate::toggle_group::{
         RadioButton, RadioGroup, ToggleGroup, ToggleGroupItem, ToggleGroupKind, ToggleGroupStyle,

@@ -1,9 +1,9 @@
 //! NumberField — numeric input with +/- steppers.
 //!
-//! Composes a [`crate::text_input::TextInput`] flanked by two
-//! [`crate::button::Button`] children. The text input filters
-//! non-numeric characters, and the steppers nudge the value by
-//! [`NumberFieldStep`].
+//! Composes a [`crate::text_input::TextInput`] flanked by two stepper buttons.
+//! The behaviour — value, range, step, precision, the steppers, the buffer and
+//! its commit and rollback, the spin-button accessibility — is
+//! `tempera_widgets::number_field`; this module is the styled spawn.
 //!
 //! ## Widgets propose, the app decides
 //!
@@ -24,12 +24,13 @@
 //!
 //! ## Composition
 //!
-//! - [`NumberField`] — root marker
+//! - [`NumberField`] — root marker (requires the value, range and step)
 //! - [`NumberFieldValue`] — current f32 value
 //! - [`NumberFieldRange`] — min/max clamps
 //! - [`NumberFieldStep`] — increment used by the steppers
 //! - [`NumberFieldKind::Increment`] / `Decrement` — child marker on
 //!   the two stepper buttons
+//! - [`NumberFieldInput`] — the text entity
 
 use bevy::prelude::*;
 
@@ -38,38 +39,28 @@ use crate::text_input::TextInputStylePlugin;
 
 mod components;
 mod spawn;
-mod systems;
 
 pub use bevy::ui_widgets::ValueChange;
-pub use components::{
-    NumberField, NumberFieldConfig, NumberFieldKind, NumberFieldPrecision, NumberFieldRange,
-    NumberFieldStep, NumberFieldValue,
-};
+pub use components::NumberFieldConfig;
 pub use spawn::{NumberFieldStyle, spawn_number_field, spawn_number_field_configured};
-pub use systems::number_field_self_update;
+pub use tempera_widgets::number_field::{
+    NumberField, NumberFieldBehaviorPlugin, NumberFieldInput, NumberFieldKind,
+    NumberFieldPrecision, NumberFieldRange, NumberFieldStep, NumberFieldValue, format_value,
+    is_partial_number, number_char, number_field_self_update,
+};
 
 pub struct NumberFieldPlugin;
 
 impl Plugin for NumberFieldPlugin {
     fn build(&self, app: &mut App) {
+        if !app.is_plugin_added::<tempera_widgets::TemperaWidgetsPlugin>() {
+            app.add_plugins(tempera_widgets::TemperaWidgetsPlugin);
+        }
         if !app.is_plugin_added::<ButtonStylePlugin>() {
             app.add_plugins(ButtonStylePlugin);
         }
         if !app.is_plugin_added::<TextInputStylePlugin>() {
             app.add_plugins(TextInputStylePlugin);
         }
-        app.add_observer(systems::stepper_on_activate)
-            .add_observer(systems::commit_on_submit);
-        app.add_systems(
-            Update,
-            (
-                systems::sync_buffer_from_value,
-                systems::reject_invalid_buffer,
-                systems::propose_from_buffer,
-                systems::commit_on_blur,
-            )
-                .chain()
-                .in_set(crate::TemperaSystems::Sync),
-        );
     }
 }

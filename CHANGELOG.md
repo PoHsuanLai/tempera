@@ -1,5 +1,66 @@
 # Changelog
 
+## Unreleased: toast, number field and card behaviour in `tempera-widgets` (B7)
+
+### What moved
+
+Behaviour is in `tempera_widgets::{toast, number_field, card}` (no theme
+dependency), re-exported from `tempera::{toast, number_field, card}`, so paths
+keep working. `tempera` keeps the appearance. Every new or moved component,
+resource and event derives `Reflect` and is registered.
+
+- **Toast.** State, lifetime clock, `ProgressToast` / `progress` / `complete`,
+  `ToastSpec`, the queue (`ToastStack`: `max` and the oldest-first `order`) and
+  the expiry decision are `tempera_widgets::toast`. Error toasts are `Alert`
+  (assertive) and the rest `Status` (polite) for assistive technology.
+- **Number field.** Value, range, step, precision, the steppers, the
+  buffer-to-value parse/clamp, the Enter/blur commit with rollback,
+  `is_partial_number` and the spin-button accessibility (value, min, max, step)
+  are `tempera_widgets::number_field`. The styled spawn stays in `tempera`.
+- **Card.** The header is a Bevy `Checkbox` (`Checked` = expanded) and proposes
+  `ValueChange<bool>`. A small always-on system mirrors the header's `Checked`
+  onto the body's `Display` and onto the header's accessible `expanded`; that is
+  presentation of state, not policy. Chevron art and appearance stay in `tempera`.
+
+### Migration notes
+
+- **Toasts no longer vanish on their own.** When a toast's time is up it fires
+  `ToastExpired` on its entity (once) and stays. A close click or eviction by the
+  cap fires `ToastDismissed { reason }`. Either handle them yourself, or add
+  `TemperaSelfUpdatePlugin` (or `toast_self_update` and
+  `toast_dismiss_self_update`) to despawn the toast on either event.
+  `examples/toast.rs` adds the plugin. Two observers, not one, because an
+  observer watches one event type.
+- **Toast close button.** Dismissible toasts (the default) now show a close
+  button; `ToastSpec::dismissible(false)` removes it.
+- **The stack is no longer positioned from the primary window.** Toasts are
+  children of one absolutely positioned `ToastStackRoot` at the corner named by
+  `ToastConfig::position`; each is offset by the measured `ComputedNode` height
+  of the toasts newer than it. The slide motion is unchanged (still a `Spring`).
+- `ToastConfig::max_toasts` is now `ToastStack::max` (a resource of the
+  behaviour crate). An evicted toast fires `ToastDismissed` with
+  `ToastDismissReason::Evicted` instead of being despawned.
+- **The toast entity is its own card node.** `ToastNodes` is removed (the toast
+  entity carries the `Node`; the message, title and progress fill are found by
+  the `ToastMessageText` / `ToastTitleText` / `ToastProgressFill` markers).
+  Despawning the toast removes everything.
+- `ToastPosition` stays in `tempera`; `ToastVariant`, `ToastDuration` and
+  `ToastState` are now immutable components: insert a new one rather than
+  mutating in place.
+- **`CardExpanded` and `CardState` are removed.** Expanded is `Checked` on the
+  card's header (`CardParts::header`, new). `spawn_card` takes `expanded: bool`
+  instead of `CardState`. To react to a click, observe `ValueChange<bool>` on the
+  header and write `Checked`, or add `TemperaSelfUpdatePlugin` /
+  `checkbox_self_update`; **without one a card no longer collapses on click.**
+- `CardChevron` is now a plain marker: it finds its state through its parent
+  header, not a stored `Entity`.
+- `Card`, `CardHeader` and `CardBody` are now `tempera_widgets::card`'s.
+- `NumberFieldInput` (new marker) goes on the field's `EditableText` entity; the
+  commit on Enter is now the behaviour's own (it no longer waits for
+  `SubmitText`, which is still sent). `NumberFieldRange`, `NumberFieldStep` and
+  `NumberFieldPrecision` are immutable components.
+- `TemperaSelfUpdatePlugin` now also registers the toast observers.
+
 ## Unreleased: command palette behaviour in `tempera-widgets` (B6)
 
 ### What moved

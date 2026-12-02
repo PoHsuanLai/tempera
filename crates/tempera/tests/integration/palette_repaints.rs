@@ -151,13 +151,7 @@ fn a_cards_surface_and_title_follow_the_theme() {
     {
         let (mut commands, style) = state.get(world).expect("theme resources present");
         let root = commands.spawn(Node::default()).id();
-        spawn_card(
-            &mut commands,
-            &style,
-            root,
-            "Details",
-            tempera::card::CardState::Expanded,
-        );
+        spawn_card(&mut commands, &style, root, "Details", true);
     }
     state.apply(world);
 

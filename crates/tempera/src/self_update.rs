@@ -53,6 +53,8 @@
 //! | number field | [`number_field_self_update`] | `NumberFieldValue` |
 //! | select | [`select_self_update`] | `SelectValue` |
 //! | tabs | [`tablist_self_update`] | `SelectedTab` |
+//! | card header (a `Checkbox`) | [`checkbox_self_update`] | `Checked` on the header |
+//! | toast | [`toast_self_update`], [`toast_dismiss_self_update`] | despawns the toast on `ToastExpired` / `ToastDismissed` |
 //!
 //! ```ignore
 //! // only sliders and checkboxes apply themselves
@@ -65,10 +67,11 @@ use bevy::prelude::*;
 pub use crate::number_field::number_field_self_update;
 pub use crate::select::select_self_update;
 pub use crate::slider::slider_self_update;
+pub use crate::toast::{toast_dismiss_self_update, toast_self_update};
 pub use bevy::ui_widgets::{checkbox_self_update, radio_self_update, tablist_self_update};
 
-/// Registers every self-update observer: the checkbox/switch, slider, radio
-/// group, number field, select and tabs ones.
+/// Registers every self-update observer: the checkbox/switch/card, slider,
+/// radio group, number field, select, tabs and toast ones.
 ///
 /// **Not** part of [`TemperaPlugins`](crate::TemperaPlugins). Without it, a
 /// tempera widget emits its change event and does nothing else, so the app
@@ -95,7 +98,9 @@ impl Plugin for TemperaSelfUpdatePlugin {
             .add_observer(radio_self_update)
             .add_observer(number_field_self_update)
             .add_observer(select_self_update)
-            .add_observer(tablist_self_update);
+            .add_observer(tablist_self_update)
+            .add_observer(toast_self_update)
+            .add_observer(toast_dismiss_self_update);
     }
 }
 
@@ -207,6 +212,10 @@ mod tests {
         app.world_mut()
             .trigger(FocusedInput::new(target, input, window));
         app.update();
+    }
+
+    fn enter(app: &mut App, target: Entity) {
+        press(app, target, KeyCode::Enter);
     }
 
     fn checked(app: &App, e: Entity) -> bool {
@@ -443,11 +452,7 @@ mod tests {
         assert_eq!(value_of(&app, field), 5.0, "typing never writes the value");
         assert_eq!(buffer(&app, inner), "99", "the buffer shows what was typed");
 
-        app.world_mut().trigger(crate::text_input::SubmitText {
-            entity: inner,
-            text: "99".into(),
-        });
-        app.update();
+        enter(&mut app, inner);
         let seen = &app.world().resource::<Seen<f32>>().0;
         assert_eq!(seen[1], (field, 10.0, true), "Enter commits");
         assert_eq!(value_of(&app, field), 5.0, "the app did not apply it");
@@ -465,11 +470,7 @@ mod tests {
         let inner = inner_of(&mut app, field);
         type_into(&mut app, field, "7");
         assert_eq!(value_of(&app, field), 7.0);
-        app.world_mut().trigger(crate::text_input::SubmitText {
-            entity: inner,
-            text: "7".into(),
-        });
-        app.update();
+        enter(&mut app, inner);
         assert_eq!(value_of(&app, field), 7.0);
         assert_eq!(buffer(&app, inner), "7");
     }

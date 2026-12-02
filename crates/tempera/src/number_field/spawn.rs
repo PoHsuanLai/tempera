@@ -2,15 +2,15 @@ use bevy::ecs::system::SystemParam;
 use bevy::picking::events::{PointerClick, PointerOut, PointerOver};
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
-use bevy::text::EditableTextFilter;
 
-use super::components::{
-    NumberField, NumberFieldConfig, NumberFieldKind, NumberFieldRange, NumberFieldStep,
-    NumberFieldValue,
-};
+use super::components::NumberFieldConfig;
 use crate::button::{ButtonContent, ButtonSize, ButtonStyle, ButtonVariant, spawn_button};
 use crate::text_input::{TextInputStyle, spawn_text_input};
 use crate::theme::{ControlSize, Spacing, Step, StyledNode};
+use tempera_widgets::number_field::{
+    NumberField, NumberFieldInput, NumberFieldKind, NumberFieldRange, NumberFieldStep,
+    NumberFieldValue,
+};
 
 #[derive(SystemParam)]
 pub struct NumberFieldStyle<'w> {
@@ -61,9 +61,7 @@ pub fn spawn_number_field(
         .insert(ChildOf(root));
 
     let handle = spawn_text_input(commands, &style.text_input, format!("{initial}"), "0");
-    commands
-        .entity(handle.inner)
-        .insert(EditableTextFilter::new(super::systems::number_char));
+    commands.entity(handle.inner).insert(NumberFieldInput);
     // Overriding the text input's own declaration, not adding to it: a
     // number field is narrower and shorter than a bare input, so it
     // re-declares the two theme-derived values it wants different and lets
@@ -198,7 +196,7 @@ pub fn spawn_number_field_configured(
     // Text input — no individual rounding, shared background, centered text.
     let handle = spawn_text_input(commands, &style.text_input, format!("{initial}"), "0");
     commands.entity(handle.inner).insert((
-        EditableTextFilter::new(super::systems::number_char),
+        NumberFieldInput,
         TextLayout::no_wrap().with_justify(bevy::text::Justify::Center),
     ));
     commands.entity(handle.surround).insert((
