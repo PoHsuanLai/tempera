@@ -2,15 +2,9 @@
 //!
 //! Inserts no behavior. The whole widget is a styled Node.
 
-use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
-use crate::theme::{ColorPalette, ThemeBg, ThemeToken};
-
-#[derive(SystemParam)]
-pub struct SeparatorStyle<'w> {
-    pub palette: Res<'w, ColorPalette>,
-}
+use crate::theme::{ThemeBg, ThemeToken};
 
 /// Orientation of a separator.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -25,9 +19,6 @@ pub enum SeparatorAxis {
 /// parent (100%).
 pub fn spawn_separator(
     commands: &mut Commands,
-    // The rule is a `ThemeBg(Border)` token, so nothing is read from the style;
-    // the parameter stays so callers' signatures do not change.
-    _style: &SeparatorStyle,
     axis: SeparatorAxis,
     length: Option<f32>,
 ) -> Entity {

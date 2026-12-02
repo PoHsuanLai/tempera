@@ -527,7 +527,6 @@ fn close_submenu(
     commands.entity(popup).try_despawn();
 }
 
-#[allow(clippy::too_many_arguments, clippy::type_complexity)]
 fn drive_submenus(
     time: Res<Time>,
     mut commands: Commands,

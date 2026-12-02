@@ -24,8 +24,7 @@
 //!
 //! # Layout is the stack's; content is the section's
 //!
-//! This is the whole point, and it is enforced structurally rather than by
-//! convention. A section never receives the row it occupies or the cell inside
+//! A section never receives the row it occupies or the cell inside
 //! it — [`add_row`] hands back only the innermost entity. Row height, the
 //! label column's width, gaps and clipping all live on nodes the section
 //! cannot reach, so it cannot indent itself differently, invent its own
@@ -34,20 +33,8 @@
 //! What goes *in* the cell is unconstrained: a slider, a bespoke meter, a
 //! whole subtree. The stack has no opinion and needs none.
 //!
-//! # What that guarantee rests on
-//!
-//! Measured in `tempera/tests/layout_containment.rs`, because the
-//! answer is not the obvious one:
-//!
-//! - A child cannot resize a node **whose size is declared**. A 9999px child
-//!   leaves a fixed row and cell exactly as declared, and the rows below it do
-//!   not shift.
-//! - **The declaration is the condition.** A cell that leaves its width to
-//!   content sizing is inflated by that same child. Every cell here declares
-//!   one.
-//! - `PositionType::Absolute` is relative to the parent's *origin*, not
-//!   clamped to its box, so containing what a child **draws** is a separate
-//!   mechanism. Every cell here sets `Overflow::clip()`.
+//! Every cell declares its size and clips overflow, so a child cannot resize or
+//! draw outside its row; the declaration is the condition for that guarantee.
 //!
 //! # Gating
 //!
@@ -65,11 +52,6 @@
 //!     ChildOf(pane),
 //! ));
 //! ```
-//!
-//! The implementation this replaces spawned every section unconditionally and
-//! let each decide internally whether to look empty, with a hand-written match
-//! over content ids living in the shell. A gate on the section that cares
-//! deletes both.
 
 use bevy::prelude::*;
 

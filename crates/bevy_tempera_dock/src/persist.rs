@@ -144,12 +144,10 @@ fn prune(
                 .into_iter()
                 .filter_map(|child| prune(child, keep, dropped))
                 .collect();
-            match kept.len() {
-                0 => None,
+            match <[DockTree; 1]>::try_from(kept) {
                 // A split reduced to one child is that child, which inherits
                 // the split's share — the same rule `remove_pane` follows.
-                1 => {
-                    let mut survivor = kept.into_iter().next().expect("len checked");
+                Ok([mut survivor]) => {
                     match &mut survivor {
                         DockTree::Pane { size: s, .. } | DockTree::Split { size: s, .. } => {
                             *s = size
@@ -157,7 +155,8 @@ fn prune(
                     }
                     Some(survivor)
                 }
-                _ => Some(DockTree::Split {
+                Err(kept) if kept.is_empty() => None,
+                Err(kept) => Some(DockTree::Split {
                     axis,
                     size,
                     children: kept,
