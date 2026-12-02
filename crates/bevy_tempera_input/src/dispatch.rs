@@ -171,6 +171,8 @@ pub struct DispatchWhileTyping {
     pub option_types_characters: bool,
 }
 
+// Derivable only on non-macOS targets, where the `cfg!` is `false`.
+#[allow(clippy::derivable_impls)]
 impl Default for DispatchWhileTyping {
     fn default() -> Self {
         Self {
