@@ -124,25 +124,15 @@ pub(crate) fn repaint_sidebar(
 /// the active tab, and this one needs no tree walk.
 pub(crate) fn repaint_sidebar_hover(
     palette: Res<ColorPalette>,
-    mut entries: Query<
-        (&SidebarEntry, &Hovered, &mut BackgroundColor, &ChildOf),
-        Changed<Hovered>,
-    >,
+    mut entries: Query<(&SidebarEntry, &Hovered, &mut BackgroundColor, &ChildOf), Changed<Hovered>>,
     parents: Query<&ChildOf>,
     dialogs: Query<&ActiveTab, With<SettingsDialog>>,
 ) {
     for (entry, hovered, mut bg, child_of) in &mut entries {
         // Find this entry's dialog so a hover cannot un-paint the selection.
-        let mut cursor = child_of.parent();
-        let active = loop {
-            if let Ok(active) = dialogs.get(cursor) {
-                break Some(active);
-            }
-            let Ok(parent) = parents.get(cursor) else {
-                break None;
-            };
-            cursor = parent.parent();
-        };
+        let active = std::iter::once(child_of.parent())
+            .chain(parents.iter_ancestors(child_of.parent()))
+            .find_map(|e| dialogs.get(e).ok());
         let selected = active.is_some_and(|a| a.is(entry.0.as_str()));
         if selected {
             continue;

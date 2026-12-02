@@ -15,7 +15,6 @@ use bevy::prelude::*;
 use crate::node::{
     Axis, Divider, DockNode, DockRoot, Pane, PaneId, PaneMinSize, PaneSize, PaneVisibility, Split,
 };
-use crate::registry::PaneRegistry;
 use crate::resize::{DividerStyle, on_divider_drag, on_divider_hover, on_divider_out};
 use crate::tree::{DockLayout, DockTree};
 
@@ -25,14 +24,6 @@ use crate::tree::{DockLayout, DockTree};
 /// that polls for its pane does not need to care.
 #[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct DockBuildSet;
-
-/// Set by a structural mutation to ask for a rebuild on the next run.
-///
-/// [`DockLayout`] change detection covers a host swapping the resource;
-/// this covers the dock editing it in place, where `Changed` would also fire
-/// but says nothing about *what* changed.
-#[derive(Resource, Debug, Default)]
-pub(crate) struct RebuildRequested(pub bool);
 
 /// How the root lays its single child out.
 ///
@@ -47,16 +38,15 @@ const ROOT_AXIS: Axis = Axis::Column;
 pub(crate) fn build_dock(
     mut commands: Commands,
     layout: Res<DockLayout>,
-    mut rebuild: ResMut<RebuildRequested>,
-    mut registry: ResMut<PaneRegistry>,
     style: Res<DividerStyle>,
     roots: Query<Entity, With<DockRoot>>,
     existing_panes: Query<(Entity, &PaneId), With<Pane>>,
 ) {
-    if !layout.is_changed() && !rebuild.0 {
+    // `DockCommands` marks the layout changed on every landed edit, so the
+    // resource's own change detection is the whole trigger.
+    if !layout.is_changed() {
         return;
     }
-    rebuild.0 = false;
 
     if let Err(e) = layout.validate() {
         error!("[tempera-dock] refusing to build an invalid layout: {e}");
@@ -81,7 +71,6 @@ pub(crate) fn build_dock(
         commands.entity(root).despawn();
     }
 
-    registry.clear();
     let root = commands
         .spawn((
             DockRoot,
@@ -105,21 +94,13 @@ pub(crate) fn build_dock(
         ))
         .id();
 
-    let child = spawn_node(
-        &mut commands,
-        &mut registry,
-        &style,
-        &layout.root,
-        &kept,
-        ROOT_AXIS,
-    );
+    let child = spawn_node(&mut commands, &style, &layout.root, &kept, ROOT_AXIS);
     commands.entity(root).add_child(child);
 }
 
 /// Spawn one declared node and its subtree, returning the entity.
 fn spawn_node(
     commands: &mut Commands,
-    registry: &mut PaneRegistry,
     style: &DividerStyle,
     tree: &DockTree,
     kept: &[(PaneId, Entity)],
@@ -156,7 +137,6 @@ fn spawn_node(
                 None => entity_commands.remove::<PaneMinSize>(),
             };
 
-            registry.insert(id, entity);
             entity
         }
         DockTree::Split {
@@ -180,7 +160,7 @@ fn spawn_node(
                 if i > 0 {
                     wired.push(spawn_divider(commands, style, *axis));
                 }
-                wired.push(spawn_node(commands, registry, style, child, kept, *axis));
+                wired.push(spawn_node(commands, style, child, kept, *axis));
             }
             commands.entity(entity).add_children(&wired);
             entity

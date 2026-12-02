@@ -36,11 +36,13 @@ pub struct SettingsStyle<'w> {
 /// close button, so a host that wants one supplies the handle. Absent means
 /// the dialog is dismissed by Escape or the backdrop, which tempera handles
 /// either way.
-#[derive(Resource, Debug, Clone, Default)]
+#[derive(Resource, Debug, Clone, Default, Reflect)]
+#[reflect(Resource, Default)]
 pub struct SettingsCloseIcon(pub Option<Handle<SvgAsset>>);
 
 /// The dialog title. A host renames it without forking the crate.
-#[derive(Resource, Debug, Clone)]
+#[derive(Resource, Debug, Clone, Reflect)]
+#[reflect(Resource, Default)]
 pub struct SettingsTitle(pub String);
 
 impl Default for SettingsTitle {
@@ -57,6 +59,27 @@ pub fn ordered_tabs(tabs: &Query<(&TabId, &TabLabel, &TabOrder), With<SettingsTa
     let mut all: Vec<(&TabOrder, &TabId)> = tabs.iter().map(|(id, _, order)| (order, id)).collect();
     all.sort_by(|a, b| a.0.cmp(b.0).then_with(|| a.1.cmp(b.1)));
     all.into_iter().map(|(_, id)| id.clone()).collect()
+}
+
+/// Run condition for [`build_settings`]: is there anything to build?
+///
+/// The shell is polled for until it exists (it waits on the font). After that
+/// the build only has work when a tab was declared, re-declared or removed, or
+/// a sidebar entry or body it owns was removed (so the reconcile can restore
+/// it), or the shell parts it parents into have just appeared.
+pub(crate) fn settings_need_build(
+    dialogs: Query<(), With<SettingsDialog>>,
+    tabs: Query<(), (With<SettingsTab>, Or<(Added<SettingsTab>, Changed<TabId>)>)>,
+    shell: Query<(), Or<(Added<SettingsSidebar>, Added<SettingsBody>)>>,
+    mut removed_tabs: RemovedComponents<SettingsTab>,
+    mut removed_entries: RemovedComponents<SidebarEntry>,
+    mut removed_bodies: RemovedComponents<TabBody>,
+) -> bool {
+    // Drain every reader, whether or not an earlier one already said yes.
+    let removed = removed_tabs.read().count()
+        + removed_entries.read().count()
+        + removed_bodies.read().count();
+    dialogs.is_empty() || !tabs.is_empty() || !shell.is_empty() || removed > 0
 }
 
 /// Spawn the dialog once, then keep its sidebar and bodies matching the
@@ -234,20 +257,18 @@ fn spawn_sidebar_entry(
             move |on: On<PointerClick>,
                   parents: Query<&ChildOf>,
                   mut dialogs: Query<&mut ActiveTab>| {
-                // Walk up to *this entry's own* dialog. Writing every
-                // `ActiveTab` would move the selection in a second settings
-                // dialog too — the bug putting state on the entity rather
-                // than in a resource exists to prevent.
-                let mut cursor = on.event_target();
-                loop {
-                    if let Ok(mut active) = dialogs.get_mut(cursor) {
-                        active.set(click_id.clone());
-                        return;
-                    }
-                    let Ok(parent) = parents.get(cursor) else {
-                        return;
-                    };
-                    cursor = parent.parent();
+                // Find *this entry's own* dialog among its ancestors. Writing
+                // every `ActiveTab` would move the selection in a second
+                // settings dialog too — the bug putting state on the entity
+                // rather than in a resource exists to prevent.
+                let Some(dialog) = parents
+                    .iter_ancestors(on.event_target())
+                    .find(|e| dialogs.contains(*e))
+                else {
+                    return;
+                };
+                if let Ok(mut active) = dialogs.get_mut(dialog) {
+                    active.set(click_id.clone());
                 }
             },
         )
@@ -260,4 +281,34 @@ fn spawn_sidebar_entry(
         ChildOf(entry),
         bevy::picking::Pickable::IGNORE,
     ));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_build_sleeps_until_a_tab_changes() {
+        let mut world = World::new();
+        let need = world.register_system(settings_need_build);
+        let run = |world: &mut World| world.run_system(need).unwrap();
+
+        assert!(run(&mut world), "no dialog yet: keep polling for the font");
+
+        world.spawn(SettingsDialog);
+        assert!(!run(&mut world), "nothing declared, nothing to do");
+
+        let tab = world.spawn((SettingsTab, TabId::from("general"))).id();
+        assert!(run(&mut world), "a declared tab is work");
+        assert!(!run(&mut world), "and only once");
+
+        world.entity_mut(tab).despawn();
+        assert!(run(&mut world), "a retired tab is work");
+        assert!(!run(&mut world));
+
+        // The reconcile restores an entry or body something else removed.
+        let body = world.spawn(TabBody).id();
+        world.entity_mut(body).despawn();
+        assert!(run(&mut world));
+    }
 }

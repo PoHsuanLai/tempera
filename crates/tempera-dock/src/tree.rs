@@ -22,6 +22,7 @@
 use std::collections::HashSet;
 use std::fmt;
 
+use bevy::prelude::{Reflect, ReflectResource};
 use serde::{Deserialize, Serialize};
 
 use crate::node::{Axis, PaneId, PaneSize, PaneVisibility};
@@ -30,7 +31,8 @@ use crate::node::{Axis, PaneId, PaneSize, PaneVisibility};
 ///
 /// Insert it before the dock's build runs and the tree is materialized into
 /// entities. Replace it later and the tree is reconciled to match.
-#[derive(bevy::prelude::Resource, Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(bevy::prelude::Resource, Debug, Clone, PartialEq, Serialize, Deserialize, Reflect)]
+#[reflect(Resource)]
 pub struct DockLayout {
     /// Schema version of the persisted form.
     ///
@@ -80,7 +82,7 @@ impl DockLayout {
 /// Recursive on disk from the first version, which is what makes a later
 /// `Tabs` variant additive: `Pane` and `Split` keep their shape, so layouts
 /// saved before it existed still parse.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Reflect)]
 pub enum DockTree {
     /// A leaf that content parents into.
     Pane {

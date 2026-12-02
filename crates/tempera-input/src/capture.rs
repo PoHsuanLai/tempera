@@ -39,7 +39,8 @@ use crate::chord::Chord;
 /// and the capture system removes it when a chord lands or the user cancels.
 /// There is no `active: bool`, because a flag and a resource would be two
 /// owners of one fact.
-#[derive(Resource, Debug, Default, Clone)]
+#[derive(Resource, Debug, Default, Clone, Reflect)]
+#[reflect(Resource, Default)]
 pub struct ChordCapture {
     /// Modifiers held during this recording, accumulated across frames.
     ///

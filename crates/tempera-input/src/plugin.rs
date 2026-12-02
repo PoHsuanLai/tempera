@@ -3,8 +3,11 @@
 use bevy::prelude::*;
 
 use crate::binding::{apply_saved_bindings, strip_unbound_keybinds};
-use crate::command::{CommandRegistry, unregister_despawned_commands};
-use crate::dispatch::{HeldClaims, dispatch_commands, drain_held_claims, window_lost_focus};
+use crate::command::CommandRegistry;
+use crate::dispatch::{
+    DispatchWhileTyping, FiresWhileTyping, HeldClaims, dispatch_commands, dispatch_has_work,
+    drain_held_claims, window_lost_focus,
+};
 use crate::persist::SavedKeybinds;
 
 /// Keybinds and commands.
@@ -59,14 +62,30 @@ impl Plugin for TemperaInputPlugin {
         if !app.is_plugin_added::<crate::widgets::TemperaInputWidgetsPlugin>() {
             app.add_plugins(crate::widgets::TemperaInputWidgetsPlugin);
         }
-        app.init_resource::<SavedKeybinds>()
+        app.register_type::<crate::chord::Chord>()
+            .register_type::<crate::command::CommandId>()
+            .register_type::<crate::command::CommandLabel>()
+            .register_type::<crate::command::CommandMarker>()
+            .register_type::<crate::command::Keybind>()
+            .register_type::<crate::command::BindScope>()
+            .register_type::<crate::command::OnPress>()
+            .register_type::<crate::command::OnRelease>()
+            .register_type::<CommandRegistry>()
+            .register_type::<crate::condition::When>()
+            .register_type::<crate::condition::Priority>()
+            .register_type::<HeldClaims>()
+            .register_type::<DispatchWhileTyping>()
+            .register_type::<FiresWhileTyping>()
+            .register_type::<SavedKeybinds>()
+            .register_type::<crate::capture::ChordCapture>()
+            .init_resource::<SavedKeybinds>()
             .init_resource::<CommandRegistry>()
             .init_resource::<HeldClaims>()
-            // Registry upkeep is an observer rather than a system so a
+            .init_resource::<DispatchWhileTyping>()
+            // Registry upkeep lives in `CommandId`'s add/remove hooks, so a
             // despawned command's id is freed at the despawn, not a frame
             // later — otherwise a remove-then-re-add in one frame trips the
             // duplicate-id guard.
-            .add_observer(unregister_despawned_commands)
             // Overrides land in `PostStartup`, after every plugin has had its
             // `Startup` chance to register commands — an override applied
             // before its command exists would be silently lost.
@@ -90,6 +109,7 @@ impl Plugin for TemperaInputPlugin {
                 Update,
                 dispatch_commands
                     .in_set(CommandDispatch)
+                    .run_if(dispatch_has_work)
                     .run_if(not(resource_exists::<crate::capture::ChordCapture>)),
             )
             // Losing the window is the one way a held command can miss its
@@ -156,7 +176,7 @@ mod tests {
                 .resource::<CommandRegistry>()
                 .get("edit.undo")
                 .is_none(),
-            "the plugin must wire the despawn observer"
+            "the plugin must wire the CommandId hooks"
         );
     }
 
@@ -181,5 +201,25 @@ mod tests {
         let second = app.world().resource::<CommandRegistry>().get("edit.undo");
         assert!(second.is_some(), "re-registration must succeed");
         assert_ne!(second, Some(first));
+    }
+
+    #[test]
+    fn input_types_are_registered_for_reflection() {
+        use bevy::ecs::reflect::{ReflectComponent, ReflectResource};
+        use std::any::TypeId;
+
+        let mut app = App::new();
+        app.add_plugins(TemperaInputPlugin);
+        let registry = app.world().resource::<AppTypeRegistry>().read();
+        assert!(
+            registry
+                .get_type_data::<ReflectComponent>(TypeId::of::<crate::command::CommandId>())
+                .is_some()
+        );
+        assert!(
+            registry
+                .get_type_data::<ReflectResource>(TypeId::of::<SavedKeybinds>())
+                .is_some()
+        );
     }
 }

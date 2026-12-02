@@ -36,9 +36,12 @@ use bevy::input::ButtonInput;
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 
+use bevy::input_focus::InputFocus;
+use bevy::text::EditableText;
+
 use crate::chord::Chord;
 use crate::command::{CommandId, HeldPayload, Keybind, OnPress, OnRelease};
-use crate::condition::{Priority, When};
+use crate::condition::{Priority, passes};
 
 /// The keys of a chord, normalized for use as a claim key.
 ///
@@ -59,6 +62,21 @@ impl ChordKeys {
         !self.0.is_empty() && self.0.iter().all(|k| keys.pressed(*k))
     }
 
+    /// Ctrl, Cmd (Super) or Alt is part of the chord, so it cannot be text.
+    fn has_command_modifier(&self) -> bool {
+        self.0.iter().any(|k| {
+            matches!(
+                k,
+                KeyCode::ControlLeft
+                    | KeyCode::ControlRight
+                    | KeyCode::SuperLeft
+                    | KeyCode::SuperRight
+                    | KeyCode::AltLeft
+                    | KeyCode::AltRight
+            )
+        })
+    }
+
     /// The chord just became fully held — every key down, and the last one
     /// arrived this frame.
     ///
@@ -72,8 +90,10 @@ impl ChordKeys {
 /// Presses that are waiting for their release.
 ///
 /// One entry per chord: `chord -> (the command that claimed it, its payload)`.
-#[derive(Resource, Default)]
+#[derive(Resource, Default, Reflect)]
+#[reflect(from_reflect = false)]
 pub struct HeldClaims {
+    #[reflect(ignore)]
     claims: Vec<(ChordKeys, Entity, HeldPayload)>,
 }
 
@@ -102,6 +122,19 @@ impl HeldClaims {
     }
 }
 
+/// While a text field has keyboard focus, dispatch bare-key and Shift-only
+/// chords anyway when this is `true`.
+///
+/// Default `false`. See [`dispatch_commands`].
+#[derive(Resource, Default, Clone, Copy, Debug, PartialEq, Eq, Reflect)]
+#[reflect(Resource, Default)]
+pub struct DispatchWhileTyping(pub bool);
+
+/// Opt one command in to firing while a text field has focus.
+#[derive(Component, Default, Clone, Copy, Debug, Reflect)]
+#[reflect(Component, Default)]
+pub struct FiresWhileTyping;
+
 /// A command that might fire, gathered before any handler runs.
 struct Candidate {
     entity: Entity,
@@ -114,6 +147,16 @@ struct Candidate {
 ///
 /// Exclusive because handlers take `&mut World`: they are arbitrary
 /// application code that writes messages, mutates resources, and spawns.
+///
+/// # Typing
+///
+/// While [`InputFocus`] points at a text-editing entity (one with Bevy's
+/// [`EditableText`], which `TextInput` requires), a bare-key or Shift-only
+/// chord is *typing*, not a shortcut, and does not dispatch. Chords with
+/// Ctrl, Cmd (Super) or Alt still dispatch, as in an editor app. Override it
+/// globally with the [`DispatchWhileTyping`] resource, or per command with
+/// [`FiresWhileTyping`] (for example `Escape`). Releases are never suppressed:
+/// a claimed press always gets its release.
 pub fn dispatch_commands(world: &mut World) {
     settle_releases(world);
     run_presses(world);
@@ -189,6 +232,21 @@ fn run_presses(world: &mut World) {
     }
 }
 
+/// Whether a text field has focus and the policy does not allow shortcuts
+/// through.
+fn typing_blocks_shortcuts(world: &World) -> bool {
+    if world
+        .get_resource::<DispatchWhileTyping>()
+        .is_some_and(|d| d.0)
+    {
+        return false;
+    }
+    world
+        .get_resource::<InputFocus>()
+        .and_then(InputFocus::get)
+        .is_some_and(|e| world.get::<EditableText>(e).is_some())
+}
+
 fn collect_candidates(world: &mut World) -> Vec<Candidate> {
     let Some(keys) = world.get_resource::<ButtonInput<KeyCode>>() else {
         return Vec::new();
@@ -196,10 +254,21 @@ fn collect_candidates(world: &mut World) -> Vec<Candidate> {
     // Cloned so the world is free for condition evaluation below.
     let keys = keys.clone();
 
-    let mut q = world.query::<(Entity, &Keybind, Option<&Priority>, Option<&OnRelease>)>();
+    let typing = typing_blocks_shortcuts(world);
+
+    let mut q = world.query::<(
+        Entity,
+        &Keybind,
+        Option<&Priority>,
+        Option<&OnRelease>,
+        Has<FiresWhileTyping>,
+    )>();
     q.iter(world)
-        .filter_map(|(entity, bind, priority, release)| {
+        .filter_map(|(entity, bind, priority, release, opted_in)| {
             let chord = ChordKeys::of(&bind.0);
+            if typing && !opted_in && !chord.has_command_modifier() {
+                return None;
+            }
             chord.just_completed(&keys).then(|| Candidate {
                 entity,
                 chord,
@@ -215,7 +284,7 @@ fn pick_winners(world: &mut World, candidates: Vec<Candidate>) -> Vec<Candidate>
     let mut passing: Vec<Candidate> = Vec::new();
 
     for candidate in candidates {
-        if !condition_holds(world, candidate.entity) {
+        if !passes(world, candidate.entity) {
             continue;
         }
         match passing.iter_mut().find(|c| c.chord == candidate.chord) {
@@ -225,22 +294,6 @@ fn pick_winners(world: &mut World, candidates: Vec<Candidate>) -> Vec<Candidate>
         }
     }
     passing
-}
-
-/// Evaluate a command's `When`, if it has one. No condition means yes.
-///
-/// The component is temporarily removed so the condition can be run against
-/// `&World` — evaluation needs `&mut When` (conditions may hold `Local` state)
-/// and a shared world at the same time, which the borrow checker will not give
-/// us while the component is in place.
-fn condition_holds(world: &mut World, entity: Entity) -> bool {
-    let Some(mut when) = world.entity_mut(entity).take::<When>() else {
-        return true;
-    };
-    when.initialize(world);
-    let passed = when.eval(world);
-    world.entity_mut(entity).insert(when);
-    passed
 }
 
 /// Release every outstanding claim.
@@ -254,6 +307,20 @@ pub fn drain_held_claims(world: &mut World) {
             release(world, payload);
         }
     }
+}
+
+/// Run condition for [`dispatch_commands`]: cheap enough to run every frame,
+/// and `false` on the common frame where nothing can happen.
+///
+/// Dispatch is exclusive, so merely running it serializes the frame. It has
+/// work only when a key went down (a chord may have completed) or a held
+/// command is waiting for its release.
+pub fn dispatch_has_work(
+    keys: Option<Res<ButtonInput<KeyCode>>>,
+    claims: Option<Res<HeldClaims>>,
+) -> bool {
+    keys.is_some_and(|k| k.get_just_pressed().next().is_some())
+        || claims.is_some_and(|c| !c.is_empty())
 }
 
 /// True when a window exists and none of them has focus.
@@ -274,6 +341,7 @@ mod tests {
     use crate::command::{
         AppCommandExt, Command, CommandLabel, on_press, on_press_held, on_release,
     };
+    use crate::condition::When;
     use crate::plugin::TemperaInputPlugin;
 
     #[derive(Resource, Default, Debug, PartialEq)]
@@ -622,6 +690,130 @@ mod tests {
             app.world().resource::<Log>().0,
             vec!["note-on", "note-off:60"],
             "exactly one release"
+        );
+    }
+
+    // ---- typing in a text field -------------------------------------------
+
+    use bevy::input_focus::InputFocus;
+    use bevy::text::EditableText;
+
+    fn focus_text_input(app: &mut App) -> Entity {
+        let field = app.world_mut().spawn(EditableText::default()).id();
+        app.world_mut()
+            .insert_resource(InputFocus::from_entity(field));
+        field
+    }
+
+    #[test]
+    fn a_bare_key_command_does_not_fire_while_typing() {
+        let mut app = test_app();
+        app.spawn_command(cmd_bundle::<Split>("split", key(KeyCode::KeyS)));
+        focus_text_input(&mut app);
+
+        press(&mut app, KeyCode::KeyS);
+        frame(&mut app);
+
+        assert!(
+            app.world().resource::<Log>().0.is_empty(),
+            "typing an `s` must not run the `s` command"
+        );
+    }
+
+    #[test]
+    fn a_shift_only_chord_does_not_fire_while_typing() {
+        // Shift+S types a capital S.
+        let mut app = test_app();
+        app.spawn_command(cmd_bundle::<Split>("split", Chord::Shift(KeyCode::KeyS)));
+        focus_text_input(&mut app);
+
+        press(&mut app, KeyCode::ShiftLeft);
+        press(&mut app, KeyCode::KeyS);
+        frame(&mut app);
+
+        assert!(app.world().resource::<Log>().0.is_empty());
+    }
+
+    #[test]
+    fn a_cmd_chord_fires_while_typing() {
+        let mut app = test_app();
+        app.spawn_command(cmd_bundle::<Split>("save", cmd(KeyCode::KeyS)));
+        focus_text_input(&mut app);
+
+        for k in cmd(KeyCode::KeyS).keys() {
+            press(&mut app, k);
+        }
+        frame(&mut app);
+
+        assert_eq!(app.world().resource::<Log>().0, vec!["save"]);
+    }
+
+    #[test]
+    fn with_no_text_focus_both_fire() {
+        let mut app = test_app();
+        app.spawn_command(cmd_bundle::<Split>("split", key(KeyCode::KeyS)));
+        app.spawn_command(cmd_bundle::<DeleteTrack>("save", cmd(KeyCode::KeyW)));
+        // Focus on something that is not a text field.
+        let button = app.world_mut().spawn_empty().id();
+        app.world_mut()
+            .insert_resource(InputFocus::from_entity(button));
+
+        press(&mut app, KeyCode::KeyS);
+        for k in cmd(KeyCode::KeyW).keys() {
+            press(&mut app, k);
+        }
+        frame(&mut app);
+
+        let mut log = app.world().resource::<Log>().0.clone();
+        log.sort();
+        assert_eq!(log, vec!["save", "split"]);
+    }
+
+    #[test]
+    fn dispatch_while_typing_overrides_the_default() {
+        let mut app = test_app();
+        app.spawn_command(cmd_bundle::<Split>("split", key(KeyCode::KeyS)));
+        focus_text_input(&mut app);
+        app.insert_resource(DispatchWhileTyping(true));
+
+        press(&mut app, KeyCode::KeyS);
+        frame(&mut app);
+
+        assert_eq!(app.world().resource::<Log>().0, vec!["split"]);
+    }
+
+    #[test]
+    fn a_command_can_opt_in_to_firing_while_typing() {
+        // Escape should still close the palette from inside its search field.
+        let mut app = test_app();
+        app.spawn_command(crate::command::cmd::<Split>((
+            CommandLabel::new("close"),
+            Keybind(key(KeyCode::Escape)),
+            FiresWhileTyping,
+            on_press(|w: &mut World| log(w, "close")),
+        )));
+        focus_text_input(&mut app);
+
+        press(&mut app, KeyCode::Escape);
+        frame(&mut app);
+
+        assert_eq!(app.world().resource::<Log>().0, vec!["close"]);
+    }
+
+    #[test]
+    fn dispatch_sleeps_until_a_key_goes_down_or_a_claim_is_held() {
+        use bevy::ecs::system::RunSystemOnce;
+        let mut app = test_app();
+        assert!(!app.world_mut().run_system_once(dispatch_has_work).unwrap());
+
+        press(&mut app, KeyCode::KeyS);
+        assert!(app.world_mut().run_system_once(dispatch_has_work).unwrap());
+        app.world_mut()
+            .resource_mut::<ButtonInput<KeyCode>>()
+            .clear();
+        assert!(
+            !app.world_mut().run_system_once(dispatch_has_work).unwrap(),
+            "a held key is not new work"
         );
     }
 }

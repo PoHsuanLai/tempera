@@ -1,5 +1,57 @@
 # Changelog
 
+## Unreleased: shell on the ECS (B8a): `tempera-dock`, `tempera-input`, `tempera-settings`
+
+### Fixed
+
+- **Dock: a divider drag is no longer lost.** The drag wrote the live
+  `PaneSize`/`Node` but never `DockLayout`, so `DockLayout::capture` saved stale
+  sizes and any later `DockCommands` edit rebuilt from the tree and undid the
+  drag. The live `PaneSize` and `PaneVisibility` are now written back into
+  `DockLayout` after every change (bypassing change detection, so a drag does not
+  rebuild the tree mid-drag; see `sync.rs`). A host that saves on
+  `DockLayout` change should save on its own cadence, or call `capture`.
+- **Input: shortcuts no longer fire while typing.** Bare-key and Shift-only
+  chords are skipped while `InputFocus` is on an entity with `EditableText`
+  (which `TextInput` requires). Ctrl, Cmd and Alt chords still dispatch.
+  Override globally with `DispatchWhileTyping(true)` or per command with the
+  `FiresWhileTyping` marker (for example `Escape`). `tempera-input` now enables
+  Bevy's `bevy_input_focus` and `bevy_text` features.
+
+### Migration notes
+
+- **`When`** keeps `When::new(cond)`, but the condition is now a one-shot system
+  registered with `World::register_system` at first evaluation and run with
+  `run_system` (unregistered when the `When` is removed, replaced or despawned).
+  `When::initialize` and `When::eval` are removed: evaluate with
+  `tempera_input::condition::passes(world, entity)`. Conditions using `Changed<T>`
+  now see the window between their own runs.
+- **Commands register through `CommandId`'s add/remove hooks**, so
+  `Commands::spawn` and `World::spawn` register like `App::spawn_command`
+  (duplicates are still refused). `CommandId` is immutable. The
+  `unregister_despawned_commands` observer is gone.
+- **Dispatch is gated** by `dispatch_has_work` (a key went down, or a held claim
+  is outstanding) and dock sections by `sections_need_reconcile`; both no longer
+  run as exclusive systems every frame.
+- **Dock `Boundaries`** is now a read-only `SystemParam` over a per-pane
+  `PaneBoundary(f32)` component (written with `set_if_neq`, removed when the pane
+  measures zero). `Boundaries::set` and `remove` are gone: an overlay spawns
+  `(PaneId, PaneBoundary)` instead.
+- **`RebuildRequested` is deleted**; `DockLayout` change detection is the trigger.
+  `PaneRegistry` is maintained by `On<Add/Remove<PaneId>>` observers.
+- **`PageStrip(Entity)` is a relationship** (target `PageStrips` on the pane).
+  `PageChip` no longer has a `pane` field: the pane is the parent strip's
+  `PageStrip` target. `reconcile_chips` also reacts to `PageLabel`, `PageIcon`
+  and `ChildOf` changes and keeps unchanged chips.
+- **Settings `build_settings`** runs only when a tab, sidebar entry or body
+  changed (`settings_need_build`).
+- **Immutable ids:** `PaneId`, `PageId`, `SectionId`, `TabId`, `SidebarEntry`,
+  `CommandId` are `#[component(immutable)]`: replace by inserting a new value.
+- **Reflection:** the components and resources of these three crates derive
+  `Reflect` and are registered by their plugins (closures such as `OnPress` and
+  theme-typed fields of `SectionStyle` are `#[reflect(ignore)]`). The
+  `tempera-input` `widgets` module is covered with its move in B8b.
+
 ## Unreleased: toast, number field and card behaviour in `tempera-widgets` (B7)
 
 ### What moved

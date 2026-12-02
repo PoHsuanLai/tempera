@@ -31,7 +31,8 @@ pub type SerializedChord = Vec<String>;
 /// from a user's config is built at runtime and cannot borrow from `'static`.
 /// That is the whole reason `Custom` exists alongside [`Chord::Multi`] — the
 /// latter keeps `const` spelling cheap for compiled-in defaults.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Reflect)]
+#[reflect(opaque, Debug, Clone, PartialEq, Hash)]
 pub enum Chord {
     /// Single key, no modifiers.
     Key(KeyCode),

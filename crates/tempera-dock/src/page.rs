@@ -67,7 +67,8 @@ use bevy_resvg::prelude::SvgAsset;
 /// Inserting it attaches [`PageId`], [`PageLabel`] and [`PageOrder`] at their
 /// defaults through Bevy's required-components chain. At minimum override
 /// [`PageId`] — the default empty string identifies nothing.
-#[derive(Component, Debug, Clone, Copy, Default)]
+#[derive(Component, Debug, Clone, Copy, Default, Reflect)]
+#[reflect(Component, Default)]
 #[require(PageId, PageLabel, PageOrder)]
 pub struct Page;
 
@@ -77,7 +78,9 @@ pub struct Page;
 /// extension can mint one at runtime. It is also the key
 /// [`ActivePage`] names and the key a session save round-trips, which is why an
 /// unrecognised id is survivable — see [`ActivePage::resolve`].
-#[derive(Component, Debug, Clone, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Component, Debug, Clone, Default, PartialEq, Eq, Hash, PartialOrd, Ord, Reflect)]
+#[reflect(Component, Default)]
+#[component(immutable)]
 pub struct PageId(pub String);
 
 impl PageId {
@@ -94,18 +97,21 @@ impl<T: Into<String>> From<T> for PageId {
 }
 
 /// Human-readable name, for whatever renders a chooser.
-#[derive(Component, Debug, Clone, Copy, Default)]
+#[derive(Component, Debug, Clone, Copy, Default, Reflect)]
+#[reflect(Component, Default)]
 pub struct PageLabel(pub &'static str);
 
 /// Optional icon for a chooser.
 ///
 /// Outside [`Page`]'s require chain deliberately: not every page has one, and
 /// there is no useful default `Handle<SvgAsset>` to invent for those that do not.
-#[derive(Component, Debug, Clone)]
+#[derive(Component, Debug, Clone, Reflect)]
+#[reflect(Component)]
 pub struct PageIcon(pub Handle<SvgAsset>);
 
 /// Sort key for a chooser; lower goes first.
-#[derive(Component, Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Component, Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Reflect)]
+#[reflect(Component, Default)]
 pub struct PageOrder(pub i32);
 
 /// Which page of a pane is showing. Goes on the **pane frame**.
@@ -116,7 +122,8 @@ pub struct PageOrder(pub i32);
 ///
 /// `None` shows no page at all. That is the honest state before a host has
 /// chosen, and it is also what a pane with no pages reads as.
-#[derive(Component, Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Component, Debug, Clone, Default, PartialEq, Eq, Reflect)]
+#[reflect(Component, Default)]
 pub struct ActivePage(pub Option<PageId>);
 
 impl ActivePage {

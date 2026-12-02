@@ -19,7 +19,7 @@
 
 use std::collections::HashMap;
 
-use bevy::prelude::Resource;
+use bevy::prelude::{Reflect, ReflectDefault, ReflectResource, Resource};
 use serde::{Deserialize, Serialize};
 
 use crate::chord::SerializedChord;
@@ -39,7 +39,8 @@ pub type ScopeOverrides = HashMap<String, Vec<SerializedChord>>;
 /// `timeline`, `piano_roll`, …), which meant this type — and its file format —
 /// had to change whenever the application grew a new scope. That is precisely
 /// the coupling tempera exists to remove.
-#[derive(Resource, Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Resource, Debug, Clone, Default, Serialize, Deserialize, Reflect)]
+#[reflect(Resource, Default)]
 #[serde(transparent)]
 pub struct SavedKeybinds {
     pub scopes: HashMap<String, ScopeOverrides>,

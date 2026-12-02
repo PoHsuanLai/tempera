@@ -13,7 +13,6 @@
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
-use crate::build::RebuildRequested;
 use crate::node::{Axis, PaneId, PaneSize};
 use crate::tree::{DockLayout, DockTree};
 
@@ -30,7 +29,6 @@ pub enum Side {
 #[derive(SystemParam)]
 pub struct DockCommands<'w> {
     layout: ResMut<'w, DockLayout>,
-    rebuild: ResMut<'w, RebuildRequested>,
 }
 
 impl DockCommands<'_> {
@@ -58,7 +56,7 @@ impl DockCommands<'_> {
             return;
         }
 
-        let replaced = replace_pane(&mut self.layout.root, target, |pane| {
+        let replaced = replace_pane(self.root_mut(), target, |pane| {
             let size = pane.size();
             let fresh = DockTree::pane(new_pane.clone());
             // The new split inherits the target's share, and the two panes
@@ -93,7 +91,7 @@ impl DockCommands<'_> {
             warn!("[tempera-dock] remove_pane: {target:?} is the last pane; ignoring");
             return;
         }
-        if remove_pane_from(&mut self.layout.root, target) {
+        if remove_pane_from(self.root_mut(), target) {
             self.request_rebuild();
         }
     }
@@ -114,10 +112,10 @@ impl DockCommands<'_> {
             warn!("[tempera-dock] move_pane: no pane {into:?}; ignoring");
             return;
         }
-        if !remove_pane_from(&mut self.layout.root, target) {
+        if !remove_pane_from(self.root_mut(), target) {
             return;
         }
-        let replaced = replace_pane(&mut self.layout.root, into, |pane| {
+        let replaced = replace_pane(self.root_mut(), into, |pane| {
             let size = pane.size();
             let children = match side {
                 Side::Before => vec![moved.clone().flex(1.0), pane.flex(1.0)],
@@ -132,8 +130,16 @@ impl DockCommands<'_> {
         }
     }
 
+    /// Mark the layout changed, which is what `build_dock` reconciles on.
+    ///
+    /// Edits go through `bypass_change_detection` and this is called only when
+    /// one actually landed, so a refused edit does not rebuild the dock.
     fn request_rebuild(&mut self) {
-        self.rebuild.0 = true;
+        self.layout.set_changed();
+    }
+
+    fn root_mut(&mut self) -> &mut DockTree {
+        &mut self.layout.bypass_change_detection().root
     }
 }
 

@@ -2,7 +2,7 @@
 
 use bevy::prelude::*;
 
-use crate::build::{DockBuildSet, RebuildRequested, build_dock};
+use crate::build::{DockBuildSet, build_dock};
 use crate::page::apply_active_page;
 use crate::registry::PaneRegistry;
 use crate::resize::DividerStyle;
@@ -32,10 +32,47 @@ impl Plugin for TemperaDockPlugin {
     fn build(&self, app: &mut App) {
         // No page state is initialized here: `ActivePage` lives on whichever
         // pane holds pages, so an app with none pays nothing.
-        app.init_resource::<PaneRegistry>()
-            .init_resource::<crate::boundary::Boundaries>()
-            .init_resource::<RebuildRequested>()
-            .init_resource::<DividerStyle>();
+        app.register_type::<crate::node::DockNode>()
+            .register_type::<crate::node::DockRoot>()
+            .register_type::<crate::node::Pane>()
+            .register_type::<crate::node::Split>()
+            .register_type::<crate::node::PaneId>()
+            .register_type::<crate::node::PaneSize>()
+            .register_type::<crate::node::PaneMinSize>()
+            .register_type::<crate::node::PaneVisibility>()
+            .register_type::<crate::node::Divider>()
+            .register_type::<crate::node::Axis>()
+            .register_type::<DockLayout>()
+            .register_type::<DockTree>()
+            .register_type::<DividerStyle>()
+            .register_type::<PaneRegistry>()
+            .register_type::<crate::boundary::PaneBoundary>()
+            .register_type::<crate::page::Page>()
+            .register_type::<crate::page::PageId>()
+            .register_type::<crate::page::PageLabel>()
+            .register_type::<crate::page::PageIcon>()
+            .register_type::<crate::page::PageOrder>()
+            .register_type::<crate::page::ActivePage>()
+            .register_type::<crate::page_strip::PageStrip>()
+            .register_type::<crate::page_strip::PageStrips>()
+            .register_type::<crate::page_strip::PageChip>()
+            .register_type::<crate::page_strip::PageStripStyle>()
+            .register_type::<crate::section::Section>()
+            .register_type::<crate::section::SectionId>()
+            .register_type::<crate::section::SectionLabel>()
+            .register_type::<crate::section::SectionOrder>()
+            .register_type::<crate::section::SectionStack>()
+            .register_type::<crate::section::SectionFrame>()
+            .register_type::<crate::section::SectionBody>()
+            .register_type::<crate::section::SectionRow>()
+            .register_type::<crate::section::SectionCell>()
+            .register_type::<crate::section::SectionStyle>()
+            .init_resource::<PaneRegistry>()
+            .init_resource::<DividerStyle>()
+            // Registry upkeep follows `PaneId`, so a pane is findable the
+            // moment it exists, however it was spawned.
+            .add_observer(crate::registry::register_pane)
+            .add_observer(crate::registry::unregister_pane);
 
         // A host that inserts its own layout wins; this is only so the dock is
         // never in a state with no tree at all.
@@ -61,6 +98,12 @@ impl Plugin for TemperaDockPlugin {
                 Update,
                 (apply_visibility, apply_active_page).after(DockBuildSet),
             )
+            // After the build, so a rebuild this frame is not overwritten by
+            // the stale live tree; see `sync`.
+            .add_systems(
+                Update,
+                crate::sync::sync_layout_from_live.after(DockBuildSet),
+            )
             // Sections after the build, so a stack declared in the same frame
             // as its pane finds that pane's children already parented.
             //
@@ -68,7 +111,9 @@ impl Plugin for TemperaDockPlugin {
             // one needs `&mut World`.
             .add_systems(
                 Update,
-                crate::section::reconcile_sections.after(DockBuildSet),
+                crate::section::reconcile_sections
+                    .run_if(crate::section::sections_need_reconcile)
+                    .after(DockBuildSet),
             )
             // Chips after the build, so a strip spawned into a pane on the
             // same frame finds that pane's children already parented; and

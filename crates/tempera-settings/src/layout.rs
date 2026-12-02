@@ -13,7 +13,8 @@ use bevy::prelude::*;
 /// bar, the settings body would have silently overflowed or left a gap.
 /// Here the content row is `flex_grow: 1.0` inside the space tempera hands
 /// back, so the number never has to be known.
-#[derive(Resource, Debug, Clone, Copy, PartialEq)]
+#[derive(Resource, Debug, Clone, Copy, PartialEq, Reflect)]
+#[reflect(Resource, Default)]
 pub struct SettingsLayout {
     /// Dialog card width, in logical pixels.
     pub width: f32,

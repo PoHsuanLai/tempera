@@ -606,10 +606,14 @@ mod tests {
     }
 
     #[test]
-    fn an_uninitialized_condition_denies_rather_than_allows() {
-        let world = World::new();
-        let mut gate = VisibleWhen::new(|| true);
-        assert!(!gate.eval(&world));
+    fn a_condition_that_cannot_run_denies_rather_than_allows() {
+        // `HasSelection` is not in this world, so the condition's parameter
+        // fails; an unevaluatable gate must not open.
+        let mut world = World::new();
+        let gate = world
+            .spawn(VisibleWhen::new(|_: Res<HasSelection>| true))
+            .id();
+        assert!(!crate::condition::passes(&mut world, gate));
     }
 
     fn app_with_command(id: &str, chord: Option<crate::Chord>) -> App {

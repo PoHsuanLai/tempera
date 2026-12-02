@@ -2,7 +2,9 @@
 
 use bevy::prelude::*;
 
-use crate::build::{SettingsBuildSet, SettingsCloseIcon, SettingsTitle, build_settings};
+use crate::build::{
+    SettingsBuildSet, SettingsCloseIcon, SettingsTitle, build_settings, settings_need_build,
+};
 use crate::layout::SettingsLayout;
 use crate::systems::{
     apply_active_tab, repaint_sidebar, repaint_sidebar_hover, repaint_sidebar_surface,
@@ -33,7 +35,23 @@ pub struct TemperaSettingsPlugin;
 
 impl Plugin for TemperaSettingsPlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<SettingsLayout>()
+        app.register_type::<crate::node::SettingsDialog>()
+            .register_type::<crate::node::SettingsContentRow>()
+            .register_type::<crate::node::SettingsSidebar>()
+            .register_type::<crate::node::SidebarEntry>()
+            .register_type::<crate::node::SettingsBody>()
+            .register_type::<crate::node::SettingsOpen>()
+            .register_type::<crate::tab::SettingsTab>()
+            .register_type::<crate::tab::TabId>()
+            .register_type::<crate::tab::TabLabel>()
+            .register_type::<crate::tab::TabOrder>()
+            .register_type::<crate::tab::TabIcon>()
+            .register_type::<crate::tab::TabBody>()
+            .register_type::<crate::tab::ActiveTab>()
+            .register_type::<SettingsLayout>()
+            .register_type::<SettingsTitle>()
+            .register_type::<SettingsCloseIcon>()
+            .init_resource::<SettingsLayout>()
             .init_resource::<SettingsTitle>()
             .init_resource::<SettingsCloseIcon>();
 
@@ -42,20 +60,25 @@ impl Plugin for TemperaSettingsPlugin {
         // to produce the same sidebar entry as one declared on frame 1. A
         // separate startup path would be a second implementation to keep in
         // step.
-        app.add_systems(Update, build_settings.in_set(SettingsBuildSet))
-            .add_systems(
-                Update,
-                (
-                    apply_active_tab,
-                    repaint_sidebar,
-                    repaint_sidebar_hover,
-                    // Only on the frames the theme moved — the surface has no
-                    // per-entity trigger of its own.
-                    repaint_sidebar_surface.run_if(tempera::theme::palette_changed),
-                    sync_visibility,
-                )
-                    .after(SettingsBuildSet),
-            );
+        app.add_systems(
+            Update,
+            build_settings
+                .run_if(settings_need_build)
+                .in_set(SettingsBuildSet),
+        )
+        .add_systems(
+            Update,
+            (
+                apply_active_tab,
+                repaint_sidebar,
+                repaint_sidebar_hover,
+                // Only on the frames the theme moved — the surface has no
+                // per-entity trigger of its own.
+                repaint_sidebar_surface.run_if(tempera::theme::palette_changed),
+                sync_visibility,
+            )
+                .after(SettingsBuildSet),
+        );
     }
 
     /// Checked after every plugin is built, so the order the host added them
