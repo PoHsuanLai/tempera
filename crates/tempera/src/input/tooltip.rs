@@ -1,14 +1,16 @@
-//! Live command-keybind resolution for `tempera::tooltip::Tooltip`.
+//! Live command-keybind resolution for `crate::tooltip::Tooltip`.
 
-use bevy::prelude::*;
 #[cfg(test)]
-use tempera::tooltip::TooltipShortcutExt as _;
-use tempera::tooltip::{Tooltip, TooltipHover};
+use crate::tooltip::TooltipShortcutExt as _;
+use crate::tooltip::{Tooltip, TooltipHover};
+use bevy::prelude::*;
 
-use crate::command::{CommandId, CommandRegistry, Keybind};
+use tempera_input::{CommandId, CommandRegistry, Keybind};
 
 /// This tooltip's chord is whatever `0` is bound to, read fresh on each hover.
-#[derive(Component, Clone, Debug, PartialEq, Eq)]
+#[derive(Component, Clone, Debug, PartialEq, Eq, Reflect)]
+#[reflect(Component)]
+#[component(immutable)]
 pub struct TooltipShortcutFor(pub CommandId);
 
 /// Write each hovered tooltip's chord from the command it tracks.
@@ -23,7 +25,7 @@ pub fn resolve_command_shortcuts(
         let resolved = registry
             .get(tracks.0.as_str())
             .and_then(|command| keybinds.get(command).ok())
-            .map(|bind| tempera::kbd::KbdChord::from(bind.0.clone()).0);
+            .map(|bind| crate::kbd::KbdChord::from(bind.0.clone()).0);
 
         if tooltip.shortcut != resolved {
             tooltip.shortcut = resolved;
@@ -34,11 +36,11 @@ pub fn resolve_command_shortcuts(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::chord::key;
-    use crate::command::{AppCommandExt, CommandLabel, dyn_cmd, on_press};
-    use crate::plugin::TemperaInputPlugin;
+    use tempera_input::TemperaInputPlugin;
+    use tempera_input::key;
+    use tempera_input::{AppCommandExt, CommandLabel, dyn_cmd, on_press};
 
-    fn app_with(chord: Option<crate::Chord>) -> (App, Entity, Entity) {
+    fn app_with(chord: Option<tempera_input::Chord>) -> (App, Entity, Entity) {
         let mut app = App::new();
         app.add_plugins(TemperaInputPlugin)
             .add_systems(Update, resolve_command_shortcuts);

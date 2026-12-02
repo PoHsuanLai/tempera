@@ -6,8 +6,8 @@
 //!
 //! A chord lowers to [`SerializedChord`] via [`Chord::serialize`] /
 //! [`Chord::deserialize`] — a list of stable key *names* for the on-disk
-//! format. (When the `widgets` feature is enabled, `From<Chord> for
-//! tempera::kbd::KbdChord` is also provided.)
+//! format. (`tempera`'s `input` feature provides
+//! `From<Chord> for tempera::kbd::KbdChord`.)
 //!
 //! The serialized form deliberately stores names rather than Bevy
 //! enum values: a user's saved keybinds must survive a dependency bump that

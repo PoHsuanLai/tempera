@@ -5,10 +5,13 @@
 //! without clobbering its own layout, two dialogs that must not share a
 //! selection.
 
+use bevy::ecs::system::SystemState;
 use bevy::prelude::*;
+use bevy::ui_widgets::{SelectedTab, Tab, TabList, ValueChange};
 use tempera_settings::{
-    ActiveTab, SettingsBody, SettingsDialog, SettingsOpen, SettingsTab, SidebarEntry, TabBodies,
-    TabBody, TabId, TabLabel, TabOrder, TemperaSettingsPlugin, tab_exists,
+    SettingsBody, SettingsDialog, SettingsOpen, SettingsSelfUpdate, SettingsSidebar, SettingsTab,
+    SettingsTabs, SidebarEntry, TabBodies, TabBody, TabId, TabLabel, TabOrder,
+    TemperaSettingsPlugin, tab_exists,
 };
 
 /// An app with the Bevy plugins the host owns, the theme resources tempera
@@ -66,6 +69,31 @@ fn sidebar_ids(app: &mut App) -> Vec<String> {
 
 fn display_of(app: &App, entity: Entity) -> Display {
     app.world().get::<Node>(entity).unwrap().display
+}
+
+/// The dialog's sidebar and the entry for `id`.
+fn entry_of(app: &mut App, id: &str) -> (Entity, Entity) {
+    let sidebar = app
+        .world_mut()
+        .query_filtered::<Entity, With<SettingsSidebar>>()
+        .single(app.world())
+        .expect("one sidebar");
+    let entry = app
+        .world_mut()
+        .query::<(Entity, &SidebarEntry)>()
+        .iter(app.world())
+        .find(|(_, e)| e.0.as_str() == id)
+        .map(|(e, _)| e)
+        .expect("an entry for the tab");
+    (sidebar, entry)
+}
+
+/// The host choosing a tab, the way a restored session would.
+fn select(app: &mut App, id: &str) {
+    let (sidebar, entry) = entry_of(app, id);
+    app.world_mut()
+        .entity_mut(sidebar)
+        .insert(SelectedTab(Some(entry)));
 }
 
 fn dialog(app: &mut App) -> Entity {
@@ -173,11 +201,7 @@ fn only_the_active_tabs_body_takes_part_in_layout() {
     app.update();
     app.update();
 
-    let root = dialog(&mut app);
-    app.world_mut()
-        .get_mut::<ActiveTab>(root)
-        .unwrap()
-        .set("audio");
+    select(&mut app, "audio");
     app.update();
 
     let general = body_of(&mut app, "general").unwrap();
@@ -204,16 +228,9 @@ fn switching_tabs_preserves_a_bodys_own_layout() {
     let audio = body_of(&mut app, "audio").unwrap();
     app.world_mut().get_mut::<Node>(audio).unwrap().overflow = Overflow::scroll_y();
 
-    let root = dialog(&mut app);
-    app.world_mut()
-        .get_mut::<ActiveTab>(root)
-        .unwrap()
-        .set("audio");
+    select(&mut app, "audio");
     app.update();
-    app.world_mut()
-        .get_mut::<ActiveTab>(root)
-        .unwrap()
-        .set("general");
+    select(&mut app, "general");
     app.update();
 
     assert_eq!(
@@ -303,7 +320,8 @@ fn open_mirrors_onto_visibility_and_is_never_set_here() {
 
 #[test]
 fn two_dialogs_do_not_share_a_selection() {
-    // The reason `ActiveTab` is a component and not a resource.
+    // The reason the selection is a component on each dialog's own sidebar
+    // and not a resource.
     let mut app = test_app();
     declare(&mut app, "general", "General", 10);
     declare(&mut app, "audio", "Audio", 20);
@@ -311,27 +329,185 @@ fn two_dialogs_do_not_share_a_selection() {
     app.update();
 
     let first = dialog(&mut app);
-    // A second dialog, as a host with a per-project settings window builds.
+    // A second dialog, as a host with a per-project settings window builds:
+    // its own sidebar, with its own "general" entry selected.
     let second = app
         .world_mut()
+        .spawn((SettingsDialog, SettingsOpen(false)))
+        .id();
+    let second_sidebar = app
+        .world_mut()
+        .spawn((SettingsSidebar, ChildOf(second)))
+        .id();
+    let second_entry = app
+        .world_mut()
         .spawn((
-            SettingsDialog,
-            ActiveTab::at("general"),
-            SettingsOpen(false),
+            SidebarEntry(TabId::from("general")),
+            ChildOf(second_sidebar),
         ))
         .id();
-
     app.world_mut()
-        .get_mut::<ActiveTab>(first)
-        .unwrap()
-        .set("audio");
+        .entity_mut(second_sidebar)
+        .insert(SelectedTab(Some(second_entry)));
+
+    let (first_sidebar, audio) = {
+        let (sidebar, entry) = entry_of_in(&mut app, first, "audio");
+        (sidebar, entry)
+    };
+    app.world_mut()
+        .entity_mut(first_sidebar)
+        .insert(SelectedTab(Some(audio)));
     app.update();
 
-    assert!(app.world().get::<ActiveTab>(first).unwrap().is("audio"));
+    let mut state: SystemState<SettingsTabs> = SystemState::new(app.world_mut());
+    let tabs = state.get(app.world()).unwrap();
+    assert!(tabs.is_selected(first, "audio"));
     assert!(
-        app.world().get::<ActiveTab>(second).unwrap().is("general"),
+        tabs.is_selected(second, "general"),
         "the second dialog keeps its own selection"
     );
+}
+
+/// The sidebar and entry for `id` inside `dialog`.
+fn entry_of_in(app: &mut App, dialog: Entity, id: &str) -> (Entity, Entity) {
+    let mut state: SystemState<(
+        Query<&Children>,
+        Query<&SidebarEntry>,
+        Query<(), With<SettingsSidebar>>,
+    )> = SystemState::new(app.world_mut());
+    let (children, entries, sidebars) = state.get(app.world()).unwrap();
+    let sidebar = children
+        .iter_descendants(dialog)
+        .find(|e| sidebars.contains(*e))
+        .expect("the dialog has a sidebar");
+    let entry = children
+        .iter_descendants(sidebar)
+        .find(|e| entries.get(*e).is_ok_and(|entry| entry.0.as_str() == id))
+        .expect("an entry for the tab");
+    (sidebar, entry)
+}
+
+#[test]
+fn a_sidebar_entry_is_a_bevy_tab_in_a_vertical_tab_list() {
+    use bevy::ui::auto_directional_navigation::AutoDirectionalNavigation;
+    use bevy::ui_widgets::{ControlOrientation, TabActivation};
+
+    let mut app = test_app();
+    declare(&mut app, "general", "General", 10);
+    app.update();
+    app.update();
+
+    let (sidebar, entry) = entry_of(&mut app, "general");
+    let list = app.world().get::<TabList>(sidebar).expect("a TabList");
+    assert_eq!(list.orientation, ControlOrientation::Vertical);
+    assert_eq!(list.activation, TabActivation::Automatic);
+    assert!(app.world().get::<Tab>(entry).is_some());
+    assert!(
+        app.world()
+            .get::<AutoDirectionalNavigation>(entry)
+            .is_some(),
+        "entries take part in directional navigation"
+    );
+}
+
+fn propose(app: &mut App, sidebar: Entity, entry: Entity) {
+    app.world_mut().trigger(ValueChange::<Option<Entity>> {
+        source: sidebar,
+        value: Some(entry),
+        is_final: true,
+    });
+    app.update();
+}
+
+#[test]
+fn a_selection_proposal_is_applied_by_the_scoped_self_update() {
+    let mut app = test_app();
+    declare(&mut app, "general", "General", 10);
+    declare(&mut app, "audio", "Audio", 20);
+    app.update();
+    app.update();
+
+    let (sidebar, audio) = entry_of(&mut app, "audio");
+    propose(&mut app, sidebar, audio);
+
+    assert_eq!(
+        app.world().get::<SelectedTab>(sidebar).unwrap().0,
+        Some(audio)
+    );
+    let body = body_of(&mut app, "audio").unwrap();
+    assert_eq!(display_of(&app, body), Display::Flex);
+}
+
+#[test]
+fn the_self_update_touches_no_other_tab_list() {
+    // Bevy's `tablist_self_update` as a global observer would stamp every
+    // `TabList` in the app. This one is attached to the sidebar entity only.
+    let mut app = test_app();
+    declare(&mut app, "general", "General", 10);
+    app.update();
+    app.update();
+
+    let other = app.world_mut().spawn(TabList::default()).id();
+    let child = app.world_mut().spawn((Tab, ChildOf(other))).id();
+    propose(&mut app, other, child);
+
+    assert_eq!(
+        app.world().get::<SelectedTab>(other).unwrap().0,
+        None,
+        "a TabList the settings plugin does not own is left to its owner"
+    );
+}
+
+#[test]
+fn a_host_can_opt_out_of_the_self_update_and_decide_itself() {
+    let mut app = test_app();
+    app.insert_resource(SettingsSelfUpdate(false));
+    declare(&mut app, "general", "General", 10);
+    declare(&mut app, "audio", "Audio", 20);
+    app.update();
+    app.update();
+
+    let (sidebar, audio) = entry_of(&mut app, "audio");
+    propose(&mut app, sidebar, audio);
+    assert_eq!(
+        app.world().get::<SelectedTab>(sidebar).unwrap().0,
+        None,
+        "the sidebar proposed; nothing applied it"
+    );
+
+    // The host decides, and the dialog follows.
+    select(&mut app, "audio");
+    app.update();
+    let body = body_of(&mut app, "audio").unwrap();
+    assert_eq!(display_of(&app, body), Display::Flex);
+}
+
+#[test]
+fn settings_tabs_selects_by_id_and_ignores_unknown_ids() {
+    let mut app = test_app();
+    declare(&mut app, "general", "General", 10);
+    declare(&mut app, "audio", "Audio", 20);
+    app.update();
+    app.update();
+    let root = dialog(&mut app);
+
+    let mut state: SystemState<(Commands, SettingsTabs)> = SystemState::new(app.world_mut());
+    let (mut commands, tabs) = state.get_mut(app.world_mut()).unwrap();
+    assert!(
+        tabs.selected(root).is_none(),
+        "nothing is chosen until a host chooses"
+    );
+    assert!(tabs.select(&mut commands, root, "audio"));
+    assert!(
+        !tabs.select(&mut commands, root, "retired"),
+        "a saved session naming a dropped tab must not break the dialog"
+    );
+    state.apply(app.world_mut());
+    app.update();
+
+    let mut state: SystemState<SettingsTabs> = SystemState::new(app.world_mut());
+    let tabs = state.get(app.world()).unwrap();
+    assert_eq!(tabs.selected(root).map(TabId::as_str), Some("audio"));
 }
 
 /// The sidebar's own surface follows a theme change.
@@ -389,15 +565,9 @@ fn a_palette_swap_repaints_the_selected_entry() {
     app.update();
     app.update();
 
-    // The crate leaves `ActiveTab(None)` until a host chooses — verified, not
-    // assumed — so nothing carries the accent until this is set.
-    {
-        let mut q = app
-            .world_mut()
-            .query_filtered::<&mut ActiveTab, With<SettingsDialog>>();
-        let mut active = q.single_mut(app.world_mut()).expect("one dialog");
-        active.set("general");
-    }
+    // The crate leaves the selection empty until a host chooses — verified,
+    // not assumed — so nothing carries the accent until this is set.
+    select(&mut app, "general");
     app.update();
 
     // The selected entry is the one painted `accent`; the others are NONE.

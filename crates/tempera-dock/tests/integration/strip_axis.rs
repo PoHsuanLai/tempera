@@ -29,9 +29,8 @@ use bevy::ui::ui_surface::UiSurface;
 use bevy::ui::update::propagate_ui_target_cameras;
 use bevy::ui::{ComputedUiRenderTargetInfo, ComputedUiTargetCamera, UiScale, ui_layout_system};
 use tempera_dock::page::{ActivePage, Page, PageId, PageOrder};
-use tempera_dock::page_strip::{PageStrip, PageStripStyle};
+use tempera_dock::page_strip::{PageStrip, PageStripLayout};
 use tempera_dock::{Axis, TemperaDockPlugin};
-use tempera_theme::ColorPalette;
 
 /// Side of the square strip every test lays out in.
 const STRIP: f32 = 300.0;
@@ -49,7 +48,6 @@ fn layout_app() -> App {
         PostUpdate,
     ));
     app.add_plugins(TemperaDockPlugin);
-    app.init_resource::<ColorPalette>();
     app.init_resource::<UiScale>();
     app.init_resource::<UiSurface>();
     app.init_resource::<bevy::text::RemSize>();
@@ -113,7 +111,7 @@ fn strip_of(axis: Axis, n: usize) -> (App, Entity) {
         .world_mut()
         .spawn((
             PageStrip(pane),
-            PageStripStyle {
+            PageStripLayout {
                 axis,
                 thickness: THICK,
                 ..default()
@@ -231,7 +229,7 @@ fn a_lone_chip_fills_the_length_on_either_axis() {
 
 #[test]
 fn a_strip_declaring_no_axis_lays_out_as_a_row() {
-    // `PageStripStyle::default()` is `Axis::Row`, so a host that inserts
+    // `PageStripLayout::default()` is `Axis::Row`, so a host that inserts
     // nothing gets the horizontal switcher it had before this was a choice.
     let mut app = layout_app();
     let pane = app.world_mut().spawn(ActivePage::none()).id();

@@ -7,8 +7,8 @@ use crate::build::{
 };
 use crate::layout::SettingsLayout;
 use crate::systems::{
-    apply_active_tab, repaint_sidebar, repaint_sidebar_hover, repaint_sidebar_surface,
-    sync_visibility,
+    bodies_need_sync, repaint_sidebar, repaint_sidebar_surface, show_selected_body,
+    sidebar_needs_repaint, sync_visibility,
 };
 
 /// A tabbed settings dialog.
@@ -47,13 +47,14 @@ impl Plugin for TemperaSettingsPlugin {
             .register_type::<crate::tab::TabOrder>()
             .register_type::<crate::tab::TabIcon>()
             .register_type::<crate::tab::TabBody>()
-            .register_type::<crate::tab::ActiveTab>()
+            .register_type::<crate::node::SettingsSelfUpdate>()
             .register_type::<SettingsLayout>()
             .register_type::<SettingsTitle>()
             .register_type::<SettingsCloseIcon>()
             .init_resource::<SettingsLayout>()
             .init_resource::<SettingsTitle>()
-            .init_resource::<SettingsCloseIcon>();
+            .init_resource::<SettingsCloseIcon>()
+            .init_resource::<crate::node::SettingsSelfUpdate>();
 
         // The build runs in `Update` rather than `Startup` because it is
         // also the reconcile: a tab an extension declares on frame 900 has
@@ -69,9 +70,8 @@ impl Plugin for TemperaSettingsPlugin {
         .add_systems(
             Update,
             (
-                apply_active_tab,
-                repaint_sidebar,
-                repaint_sidebar_hover,
+                show_selected_body.run_if(bodies_need_sync),
+                repaint_sidebar.run_if(sidebar_needs_repaint),
                 // Only on the frames the theme moved — the surface has no
                 // per-entity trigger of its own.
                 repaint_sidebar_surface.run_if(tempera::theme::palette_changed),

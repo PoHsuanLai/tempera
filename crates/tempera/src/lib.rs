@@ -51,6 +51,10 @@ mod test_support;
 /// This alias keeps every existing `tempera::theme::*` path working.
 pub use tempera_theme as theme;
 
+/// Opt-in arrow-key directional navigation, from `tempera-widgets`. Not added
+/// by [`TemperaPlugins`]: key bindings are the host's. See the module docs.
+pub use tempera_widgets::directional;
+
 pub mod menu_tokens;
 
 pub mod button;
@@ -60,7 +64,11 @@ pub mod command;
 pub mod context_menu;
 pub mod cursor;
 pub mod dialog;
+#[cfg(feature = "dock")]
+pub mod dock;
 pub mod dropdown_menu;
+#[cfg(feature = "input")]
+pub mod input;
 pub mod kbd;
 pub mod list_row;
 pub mod number_field;
@@ -291,7 +299,7 @@ pub struct TemperaPlugins;
 
 impl PluginGroup for TemperaPlugins {
     fn build(self) -> PluginGroupBuilder {
-        PluginGroupBuilder::start::<Self>()
+        let group = PluginGroupBuilder::start::<Self>()
             .add(TemperaCorePlugin)
             .add(tempera_widgets::TemperaWidgetsPlugin)
             .add(theme::ThemePlugin)
@@ -316,7 +324,16 @@ impl PluginGroup for TemperaPlugins {
             .add(tree_row::TreeRowPlugin)
             .add(list_row::ListRowPlugin)
             .add(setting_row::SettingRowPlugin)
-            .add(select::SelectPlugin)
+            .add(select::SelectPlugin);
+        // `tempera-input` and `tempera-dock` are optional integrations: their
+        // plugins are in the group only when the matching feature is on. The
+        // base plugins (`TemperaInputPlugin`, `TemperaDockPlugin`) are the
+        // host's to add; these only dress them.
+        #[cfg(feature = "input")]
+        let group = group.add(input::TemperaInputWidgetsPlugin);
+        #[cfg(feature = "dock")]
+        let group = group.add(dock::TemperaDockStylePlugin);
+        group
     }
 }
 

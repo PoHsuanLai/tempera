@@ -28,6 +28,7 @@
 
 pub mod card;
 pub mod command;
+pub mod directional;
 pub mod dropdown;
 pub mod menu;
 pub mod number_field;

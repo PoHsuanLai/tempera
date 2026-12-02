@@ -90,10 +90,21 @@
 //! from its content, so a move is one reparent with the content subtree
 //! following.
 //!
+//! # Colours are not here
+//!
+//! This crate has no dependency on the theme. It emits the state a styled layer
+//! needs — `Hovered` on a [`Divider`], `Checked` and `Hovered` on a
+//! [`PageChip`], [`SectionRowLabel`] and [`RowHeight`] on section rows — and
+//! `tempera`'s `dock` feature (`tempera::dock::TemperaDockStylePlugin`) paints
+//! it. Without that, the dock still lays out, resizes and persists; dividers are
+//! invisible and chips unpainted. Geometry that is not a token stays here:
+//! [`DividerThickness`], [`PageStripLayout`] and the section [`Row`] builder.
+//!
 //! [`tempera_input`]: https://docs.rs/tempera-input
 
 #![forbid(unsafe_code)]
 
+pub mod boundary;
 pub mod build;
 pub mod mutate;
 pub mod node;
@@ -101,7 +112,6 @@ pub mod page;
 pub mod page_strip;
 pub mod persist;
 pub mod plugin;
-pub mod boundary;
 pub mod registry;
 pub mod resize;
 pub mod section;
@@ -109,19 +119,19 @@ pub(crate) mod sync;
 pub mod tree;
 pub mod visibility;
 
-pub use build::DockBuildSet;
+pub use boundary::{Boundaries, PaneBoundary, declare_pane_boundaries};
+pub use build::{DockBuildSet, DockChipSet};
 pub use mutate::{DockCommands, Side};
 pub use node::{
     Axis, Divider, DockNode, DockRoot, Pane, PaneId, PaneMinSize, PaneSize, PaneVisibility, Split,
 };
 pub use page::{ActivePage, Page, PageIcon, PageId, PageLabel, PageOrder, page_is_active};
-pub use page_strip::{PageChip, PageStrip, PageStripStyle};
+pub use page_strip::{PageChip, PageStrip, PageStripLayout, PageStrips};
 pub use plugin::TemperaDockPlugin;
-pub use boundary::{Boundaries, PaneBoundary, declare_pane_boundaries};
 pub use registry::{PaneRegistry, pane_exists};
-pub use resize::{DividerStyle, redistribute_flex};
+pub use resize::{DividerThickness, redistribute_flex};
 pub use section::{
     Row, RowHeight, Section, SectionBody, SectionCell, SectionFrame, SectionId, SectionLabel,
-    SectionOrder, SectionRow, SectionStack, SectionStyle, add_row,
+    SectionOrder, SectionRow, SectionRowLabel, SectionStack, add_row,
 };
 pub use tree::{DockLayout, DockTree, TreeError};

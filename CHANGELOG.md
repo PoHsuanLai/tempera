@@ -1,5 +1,91 @@
 # Changelog
 
+## Unreleased: shell moves (B8b): dock colours, input widgets, settings tabs
+
+### What moved
+
+- **Dock appearance is in `tempera`'s `dock` feature** (`tempera::dock`).
+  `tempera-dock` no longer depends on `tempera-theme`; it lays out, resizes,
+  persists, tracks page selection and reconciles sections, and emits state for a
+  styled layer to paint: `Hovered` on every `Divider`, `Checked` + `Hovered` on
+  every `PageChip`, `SectionRowLabel` and `RowHeight` on rows.
+- **`tempera-input`'s `widgets` module is `tempera::input`** (feature `input`).
+  `tempera-input` has no dependency on `tempera` at all.
+- **Settings tabs are Bevy `TabList` / `Tab` / `SelectedTab`.** `ActiveTab` is
+  deleted.
+- **Directional navigation**: `tempera::directional::ArrowKeyNavigationPlugin`
+  (opt-in) maps the arrow keys to `bevy_input_focus` directional navigation.
+
+### Migration notes
+
+Feature flags and paths:
+
+| before | after |
+| --- | --- |
+| `tempera-input = { features = ["widgets"] }` | `tempera = { features = ["input"] }` |
+| `tempera_input::widgets::*` | `tempera::input::*` |
+| `tempera_input::widgets::TemperaInputWidgetsPlugin` (added by `TemperaInputPlugin`) | `tempera::input::TemperaInputWidgetsPlugin` (in `TemperaPlugins` under `input`; add it yourself otherwise) |
+| (new) | `tempera = { features = ["dock"] }` and `tempera::dock::TemperaDockStylePlugin` (in `TemperaPlugins` under `dock`) |
+
+Dock:
+
+- `tempera_dock::DividerStyle { thickness, hover }` splits: the grab width is
+  `tempera_dock::DividerThickness(f32)` (default 8); the hover colour is
+  `tempera::dock::DividerStyle { hover }`. `tempera::dock::hover_tint` is public.
+  The divider carries `Hovered` and is painted by `tempera::dock`.
+- `tempera_dock::PageStripStyle` splits: `PageStripLayout { axis, thickness,
+  icon_size, label_size, end_radius }` stays in `tempera-dock` (and is what
+  `PageStrip` requires); `tempera::dock::PageStripStyle { selected, resting }`
+  holds the optional colour overrides. `repaint_chips` is replaced by
+  `sync_chip_selection` (writes `Checked`, in `DockChipSet`) and a styled painter.
+- `tempera_dock::SectionStyle` moved to `tempera::dock::SectionStyle` (inserted
+  on a `SectionStack` by the styled plugin if absent). `add_row(commands, metrics,
+  palette, style, body, row)` is now `add_row(commands, body, row)`; `RowHeight` is
+  a component. Without the styled plugin a control row uses a 24px fallback.
+  `SectionStyle` is read as each body, row and label is built.
+- Page-strip chips are focusable (`TabIndex(0)`), carry
+  `AutoDirectionalNavigation`, and Enter or Space selects them.
+- The `tempera-dock` `bevy` dependency gains `bevy_input_focus`.
+
+Input:
+
+- The moved types derive `Reflect` and are registered by
+  `TemperaInputWidgetsPlugin`; `MenuSurface`, `MenuShortcutFor` and
+  `TooltipShortcutFor` are `#[component(immutable)]`; `MenuLabel` requires
+  `MenuItemMarker`; `KbdChord` derives `Reflect`.
+- `tempera-input` loses its `widgets` feature and `dep:tempera`; the
+  `menu_registry` example moved to `crates/tempera/examples` (needs `--features
+  input`). Behaviour and ordering are unchanged: the resolver still runs before
+  `TooltipSystems::Open`.
+
+Settings:
+
+- The selection is `SelectedTab` on the dialog's `SettingsSidebar` (a vertical
+  `TabList`, `TabActivation::Automatic`), not `ActiveTab` on the dialog root.
+  `SidebarEntry` requires `Tab`. Read and set it by id with the `SettingsTabs`
+  `SystemParam` (`selected`, `is_selected`, `select`; an unknown id is ignored).
+  `ActiveTab::resolve` is gone.
+- **Self-update:** `TemperaSettingsPlugin` attaches Bevy's `tablist_self_update`
+  to its *own* sidebar entity so the dialog works out of the box. It is scoped (the
+  global observer would stamp every `TabList`). Insert `SettingsSelfUpdate(false)`
+  before the dialog builds to receive proposals (`ValueChange<Option<Entity>>`
+  from the sidebar) and decide yourself.
+- Sidebar entries are repainted from `SelectedTab`/`Hovered` by one system
+  (`repaint_sidebar_hover` is gone).
+
+Directional navigation:
+
+- Verified against 0.20: `bevy_input_focus::directional_navigation` is a framework
+  with no key binding and is not in `DefaultPlugins`; the host adds
+  `DirectionalNavigationPlugin`. tempera adds the helper
+  `tempera::directional::ArrowKeyNavigationPlugin` (not in `TemperaPlugins`), which
+  moves focus on arrow keys for focused entities carrying
+  `AutoDirectionalNavigation`, leaving a `Tab` its own list's axis. The settings
+  sidebar entries and dock chips carry the marker. A `TabList` already handles
+  arrows along its axis, so the sidebar needs no extra wiring.
+- The layering test now also checks `tempera-dock` and `tempera-input` with
+  `--all-features`.
+
 ## Unreleased: shell on the ECS (B8a): `tempera-dock`, `tempera-input`, `tempera-settings`
 
 ### Fixed

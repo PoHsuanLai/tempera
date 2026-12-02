@@ -9,14 +9,27 @@ Layers, one workspace (see [the design](docs/design/002-bevy-native-architecture
 | `tempera-theme` | design tokens: spacing scale, palette, type ramp |
 | `tempera-widgets` | the unstyled behaviour layer (like `bevy_ui_widgets`): state, input, events, accessibility — no colours or sizes |
 | `tempera` | the styled widgets (like `bevy_feathers`): buttons, dialogs, menus, selects, sliders, rows — the drawing |
-| `tempera-input` | keybinds, commands, conditions, and dispatch |
-| `tempera-dock` | panes, splits, dividers, resize, and layout persistence |
+| `tempera-input` | keybinds, commands, conditions, and dispatch — no UI, no dependency on `tempera` |
+| `tempera-dock` | panes, splits, dividers, resize, and layout persistence — no colours, no dependency on the theme |
 | `tempera-tree` | hierarchy, expansion, filtering, and indent — for any tree view |
 | `tempera-settings` | a tabbed settings dialog — the chrome, not what goes in it |
 
 The styled crate's package and library are both `tempera`, so a use site reads
 `tempera::button`. `tempera-widgets` (lib `tempera_widgets`) holds behaviour
-only and depends on neither `tempera-theme` nor `tempera`; a test enforces it.
+only and depends on neither `tempera-theme` nor `tempera`; a test enforces it,
+and the same test keeps `tempera-input` and `tempera-dock` off both, with every
+feature on.
+
+### Features of `tempera`
+
+| feature | adds |
+| --- | --- |
+| `input` | `tempera::input`: command-backed tooltip shortcuts (`TooltipShortcutFor`), menu registries (`menu_item`, `VisibleWhen`, `MenuShortcutFor`), `From<Chord> for KbdChord`. Depends on `tempera-input`. Replaces `tempera-input/widgets`. |
+| `dock` | `tempera::dock`: divider hover tint, page-strip chip colours, section-card padding and row sizing. Depends on `tempera-dock`. |
+
+With a feature on, `TemperaPlugins` includes its plugin
+(`input::TemperaInputWidgetsPlugin`, `dock::TemperaDockStylePlugin`); the
+host still adds `TemperaInputPlugin` / `TemperaDockPlugin` itself.
 
 ## Setup
 
@@ -42,7 +55,13 @@ is asserted, because icons are blank without it; `TabNavigationPlugin` (Tab
 moves focus) and `CursorIconPlugin` (cursor changes) are not, since nothing
 breaks without them. If a prerequisite is missing, `TemperaPlugins` panics at
 startup and names it. `TemperaSettingsPlugin` additionally needs
-`ScrollAreaPlugin`, which `DefaultPlugins` has. See the
+`ScrollAreaPlugin`, which `DefaultPlugins` has.
+
+**Arrow-key focus navigation is opt-in.** Bevy 0.20's directional navigation is a
+framework with no key binding, and `DefaultPlugins` does not add it. To get it
+add `DirectionalNavigationPlugin` and `tempera::directional::ArrowKeyNavigationPlugin`;
+entities carrying `AutoDirectionalNavigation` (the settings sidebar entries and
+the dock's page-strip chips already do) then move focus with the arrow keys. See the
 [changelog](CHANGELOG.md) for migrating.
 
 ## The line the layers hold
@@ -194,9 +213,16 @@ contribute one — something the enum made impossible.
 a panel queries by string id and parents itself in, so a tab's content can live
 in a crate this one has never heard of.
 
+**The sidebar is a Bevy `TabList`.** Entries are `Tab`s, the selection is Bevy's
+`SelectedTab`, and keys, clicks, roving focus and accessibility are Bevy's.
+Because a settings dialog is an app-shell composition that should work out of the
+box, the plugin attaches `tablist_self_update` to its *own* sidebar entity (not
+globally, which would stamp every `TabList`); set `SettingsSelfUpdate(false)` to
+only receive proposals. `SettingsTabs` reads and sets the selection by `TabId`.
+
 **It owns the chrome and nothing else.** Not the preference values (a control's
 write-back names a host type, so the binding is the host's), not persistence
-(there is nothing to persist but the active tab), not the form rows
+(there is nothing to persist but the selected tab), not the form rows
 (`tempera::setting_row` and `tempera::list_row`), and not opening the dialog —
 `SettingsOpen` is mirrored onto `Visibility` and never set here. Closing is
 *reported* rather than swallowed, preserving tempera's deliberately

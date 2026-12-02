@@ -15,7 +15,7 @@ use bevy::prelude::*;
 use crate::node::{
     Axis, Divider, DockNode, DockRoot, Pane, PaneId, PaneMinSize, PaneSize, PaneVisibility, Split,
 };
-use crate::resize::{DividerStyle, on_divider_drag, on_divider_hover, on_divider_out};
+use crate::resize::{DividerThickness, on_divider_drag};
 use crate::tree::{DockLayout, DockTree};
 
 /// When the dock materializes its tree.
@@ -24,6 +24,11 @@ use crate::tree::{DockLayout, DockTree};
 /// that polls for its pane does not need to care.
 #[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct DockBuildSet;
+
+/// When page-strip chips are reconciled and their [`Checked`](bevy::ui::Checked)
+/// selection marker is written. A styled layer paints after this.
+#[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct DockChipSet;
 
 /// How the root lays its single child out.
 ///
@@ -38,7 +43,7 @@ const ROOT_AXIS: Axis = Axis::Column;
 pub(crate) fn build_dock(
     mut commands: Commands,
     layout: Res<DockLayout>,
-    style: Res<DividerStyle>,
+    thickness: Res<DividerThickness>,
     roots: Query<Entity, With<DockRoot>>,
     existing_panes: Query<(Entity, &PaneId), With<Pane>>,
 ) {
@@ -94,14 +99,14 @@ pub(crate) fn build_dock(
         ))
         .id();
 
-    let child = spawn_node(&mut commands, &style, &layout.root, &kept, ROOT_AXIS);
+    let child = spawn_node(&mut commands, thickness.0, &layout.root, &kept, ROOT_AXIS);
     commands.entity(root).add_child(child);
 }
 
 /// Spawn one declared node and its subtree, returning the entity.
 fn spawn_node(
     commands: &mut Commands,
-    style: &DividerStyle,
+    thickness: f32,
     tree: &DockTree,
     kept: &[(PaneId, Entity)],
     parent_axis: Axis,
@@ -158,9 +163,9 @@ fn spawn_node(
             let mut wired: Vec<Entity> = Vec::with_capacity(children.len() * 2 - 1);
             for (i, child) in children.iter().enumerate() {
                 if i > 0 {
-                    wired.push(spawn_divider(commands, style, *axis));
+                    wired.push(spawn_divider(commands, thickness, *axis));
                 }
-                wired.push(spawn_node(commands, style, child, kept, *axis));
+                wired.push(spawn_node(commands, thickness, child, kept, *axis));
             }
             commands.entity(entity).add_children(&wired);
             entity
@@ -169,10 +174,10 @@ fn spawn_node(
 }
 
 /// The seam between two children of a split.
-fn spawn_divider(commands: &mut Commands, style: &DividerStyle, axis: Axis) -> Entity {
+fn spawn_divider(commands: &mut Commands, thickness: f32, axis: Axis) -> Entity {
     let (width, height) = match axis {
-        Axis::Row => (Val::Px(style.thickness), Val::Percent(100.0)),
-        Axis::Column => (Val::Percent(100.0), Val::Px(style.thickness)),
+        Axis::Row => (Val::Px(thickness), Val::Percent(100.0)),
+        Axis::Column => (Val::Percent(100.0), Val::Px(thickness)),
     };
     commands
         .spawn((
@@ -188,8 +193,6 @@ fn spawn_divider(commands: &mut Commands, style: &DividerStyle, axis: Axis) -> E
             BackgroundColor(Color::NONE),
         ))
         .observe(on_divider_drag)
-        .observe(on_divider_hover)
-        .observe(on_divider_out)
         .id()
 }
 

@@ -16,7 +16,7 @@
 //!
 //! A strip runs along either [`Axis`] — a horizontal mode switcher and a
 //! vertical tool rail are the same control turned ninety degrees, so they are
-//! one implementation and not two. See [`PageStripStyle::axis`].
+//! one implementation and not two. See [`PageStripLayout::axis`].
 //!
 //! # The strip is a view
 //!
@@ -28,8 +28,9 @@
 //! That is why nothing here caches "am I selected". A chip that stored a `bool`
 //! would go stale the moment something *other* than the strip changed the page,
 //! and the strip would highlight the wrong chip with nothing pointing at the
-//! cause. [`repaint_chips`] recomputes from [`ActivePage`] every time, which is
-//! one comparison per chip.
+//! cause. [`sync_chip_selection`] recomputes from [`ActivePage`] whenever it
+//! changes and mirrors it onto the chips as [`Checked`]; painting that state is
+//! a styled layer's job (`tempera`'s `dock` feature).
 //!
 //! # The strip names its pane
 //!
@@ -50,12 +51,15 @@
 //! chip. [`reconcile_chips`] diffs instead, in the same spirit as the dock's own
 //! rebuild: declare the pages, resolve the chips.
 
+use bevy::input::ButtonState;
+use bevy::input::keyboard::{KeyCode, KeyboardInput};
+use bevy::input_focus::{FocusedInput, tab_navigation::TabIndex};
 use bevy::picking::events::PointerClick;
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 use bevy::ui::Checked;
-use bevy_resvg::prelude::{SvgColor, UiSvg};
-use tempera_theme::ColorPalette;
+use bevy::ui::auto_directional_navigation::AutoDirectionalNavigation;
+use bevy_resvg::prelude::UiSvg;
 
 use crate::node::Axis;
 use crate::page::{ActivePage, Page, PageIcon, PageId, PageLabel, PageOrder};
@@ -69,7 +73,7 @@ use crate::page::{ActivePage, Page, PageIcon, PageId, PageLabel, PageOrder};
 /// [`PageStrips`] listing its strips.
 #[derive(Component, Debug, PartialEq, Eq, Reflect)]
 #[relationship(relationship_target = PageStrips)]
-#[require(Node, PageStripStyle)]
+#[require(Node, PageStripLayout)]
 #[reflect(Component)]
 pub struct PageStrip(pub Entity);
 
@@ -90,11 +94,11 @@ pub struct PageChip {
     pub page: PageId,
 }
 
-/// Per-strip appearance. Every field resolves against the palette when unset,
-/// so a host that inserts nothing still gets themed chips.
-#[derive(Component, Debug, Clone, Copy, Reflect)]
+/// Per-strip geometry. Colours are not here: a strip paints from palette
+/// tokens in `tempera`'s `dock` feature (`tempera::dock::PageStripLayout`).
+#[derive(Component, Debug, Clone, Copy, PartialEq, Reflect)]
 #[reflect(Component, Default)]
-pub struct PageStripStyle {
+pub struct PageStripLayout {
     /// Which way the strip runs. [`Axis::Row`] is a horizontal mode switcher;
     /// [`Axis::Column`] is a vertical tool rail.
     pub axis: Axis,
@@ -118,58 +122,21 @@ pub struct PageStripStyle {
     pub label_size: f32,
     /// Radius of the strip's two outer ends.
     pub end_radius: f32,
-    /// Fill of the chosen chip. Falls back to `palette.primary`.
-    pub selected: Option<Color>,
-    /// Fill of the others. Falls back to `palette.muted`.
-    pub resting: Option<Color>,
 }
 
-impl Default for PageStripStyle {
+impl Default for PageStripLayout {
     fn default() -> Self {
         Self {
             axis: Axis::Row,
             thickness: 24.0,
             icon_size: 14.0,
             // `Typography::sm`. Written as a literal because this crate does
-            // not read the ramp — a `PageStripStyle` is a plain value a host
-            // can build without a `World`, and taking a `Res<Typography>` here
-            // would make the default unconstructible in exactly the tests that
-            // check it.
+            // not read the ramp.
             label_size: 12.0,
             end_radius: 6.0,
-            selected: None,
-            resting: None,
         }
     }
 }
-
-/// Colours a chip can take, resolved once per repaint.
-struct ChipColors {
-    selected_bg: Color,
-    resting_bg: Color,
-    hovered_bg: Color,
-    selected_fg: Color,
-    resting_fg: Color,
-}
-
-impl ChipColors {
-    fn resolve(style: &PageStripStyle, palette: &ColorPalette) -> Self {
-        let selected_bg = style.selected.unwrap_or(palette.primary);
-        let resting_bg = style.resting.unwrap_or(palette.muted);
-        Self {
-            selected_bg,
-            resting_bg,
-            // Lift toward the foreground rather than toward white, so the
-            // hover reads the same in a light theme as in a dark one.
-            hovered_bg: ColorPalette::step(resting_bg, palette.background, HOVER_LIFT),
-            selected_fg: palette.primary_foreground,
-            resting_fg: palette.muted_foreground,
-        }
-    }
-}
-
-/// How far a hovered chip steps away from its surface.
-const HOVER_LIFT: f32 = 0.6;
 
 /// Reconcile each strip's chips with its pane's pages: spawn a chip for a new
 /// page, drop the chip of a gone page, rebuild only the content of a chip
@@ -186,14 +153,14 @@ const HOVER_LIFT: f32 = 0.6;
 /// label can change without the child set moving.
 pub(crate) fn reconcile_chips(
     mut commands: Commands,
-    strips: Query<(Entity, &PageStrip, &PageStripStyle, Option<&Children>)>,
+    strips: Query<(Entity, &PageStrip, &PageStripLayout, Option<&Children>)>,
     panes: Query<&Children>,
     pages: Query<(&PageId, Option<&PageLabel>, Option<&PageIcon>, &PageOrder), With<Page>>,
     chips: Query<&PageChip>,
     added: Query<(), Added<Page>>,
     moved: Query<(), (With<Page>, Or<(Changed<PageOrder>, Changed<ChildOf>)>)>,
     restyled: Query<&PageId, (With<Page>, Or<(Changed<PageLabel>, Changed<PageIcon>)>)>,
-    new_strips: Query<(), Or<(Added<PageStrip>, Changed<PageStripStyle>)>>,
+    new_strips: Query<(), Or<(Added<PageStrip>, Changed<PageStripLayout>)>>,
     mut removed: RemovedComponents<Page>,
     mut unparented: RemovedComponents<ChildOf>,
 ) {
@@ -348,7 +315,7 @@ fn chip_name(page: &Candidate) -> String {
 fn spawn_chip(
     commands: &mut Commands,
     at: &Placement,
-    style: &PageStripStyle,
+    style: &PageStripLayout,
     page: &Candidate,
 ) -> Entity {
     let mut node = Node {
@@ -375,10 +342,17 @@ fn spawn_chip(
             node,
             BackgroundColor(Color::NONE),
             Hovered::default(),
+            // A chip is focusable and a directional-navigation participant, so
+            // a keyboard or gamepad can walk a strip like any toolbar. The
+            // arrow-key binding itself is the host's (see
+            // `tempera_widgets::directional`).
+            TabIndex(0),
+            AutoDirectionalNavigation::default(),
             Name::new(chip_name(page)),
             ChildOf(at.strip),
         ))
         .observe(on_chip_click)
+        .observe(on_chip_key)
         .id();
     spawn_chip_content(commands, chip, style, page);
     chip
@@ -398,7 +372,7 @@ fn spawn_chip(
 fn spawn_chip_content(
     commands: &mut Commands,
     chip: Entity,
-    style: &PageStripStyle,
+    style: &PageStripLayout,
     page: &Candidate,
 ) {
     if let Some(icon) = page.icon {
@@ -425,26 +399,25 @@ fn spawn_chip_content(
                 font_size: FontSize::Px(style.label_size),
                 ..default()
             },
-            // Colour is `repaint_chips`' to decide — it resolves selected
-            // against resting every frame, and a colour written here would be
-            // a second writer of the same field that only ever loses.
+            // Colour is the styled layer's to decide, from `Checked` and
+            // `Hovered`.
             bevy::picking::Pickable::IGNORE,
             ChildOf(chip),
         ));
     }
 }
 
-/// Write the clicked chip's page onto its pane.
+/// Write the chip's page onto its pane.
 ///
 /// The only mutation in this module. A chip stores no selection — it names a
 /// page and a pane, and [`ActivePage`] decides what that means.
-fn on_chip_click(
-    mut click: On<PointerClick>,
-    chips: Query<(&PageChip, &ChildOf)>,
-    strips: Query<&PageStrip>,
-    mut panes: Query<&mut ActivePage>,
+fn select_chip(
+    chip_entity: Entity,
+    chips: &Query<(&PageChip, &ChildOf)>,
+    strips: &Query<&PageStrip>,
+    panes: &mut Query<&mut ActivePage>,
 ) {
-    let Ok((chip, parent)) = chips.get(click.entity) else {
+    let Ok((chip, parent)) = chips.get(chip_entity) else {
         return;
     };
     let Ok(strip) = strips.get(parent.parent()) else {
@@ -455,100 +428,78 @@ fn on_chip_click(
     {
         active.set(chip.page.clone());
     }
+}
+
+fn on_chip_click(
+    mut click: On<PointerClick>,
+    chips: Query<(&PageChip, &ChildOf)>,
+    strips: Query<&PageStrip>,
+    mut panes: Query<&mut ActivePage>,
+) {
+    select_chip(click.entity, &chips, &strips, &mut panes);
     click.propagate(false);
 }
 
-/// Paint each chip from its pane's [`ActivePage`] and its own hover.
-///
-/// Unfiltered rather than gated on `Changed<ActivePage>`, for the reason
-/// [`crate::page`]'s neighbours give: a palette swap makes every chip stale at
-/// once and no per-entity filter can say so. The write compares first, so a
-/// settled strip costs one comparison per chip and marks nothing dirty.
-///
-/// [`Checked`] is declared alongside the fill so a host can style or query the
-/// selection without re-deriving it, and so assistive tooling has something to
-/// read. The colour is still resolved here — the marker is state, not paint.
-pub(crate) fn repaint_chips(
-    palette: Option<Res<ColorPalette>>,
-    strips: Query<(&PageStrip, &PageStripStyle, Option<&Children>)>,
-    panes: Query<&ActivePage>,
-    mut chips: Query<(
-        Entity,
-        &PageChip,
-        &Hovered,
-        Has<Checked>,
-        &mut BackgroundColor,
-    )>,
-    icons: Query<(Entity, Option<&SvgColor>), With<UiSvg>>,
-    mut labels: Query<&mut TextColor, With<Text>>,
-    children: Query<&Children>,
-    mut commands: Commands,
+/// Enter or Space on a focused chip selects it, like a click.
+fn on_chip_key(
+    mut input: On<FocusedInput<KeyboardInput>>,
+    chips: Query<(&PageChip, &ChildOf)>,
+    strips: Query<&PageStrip>,
+    mut panes: Query<&mut ActivePage>,
 ) {
-    // No palette means no theme plugin — a headless host or a test standing up
-    // the dock alone. Chips keep their geometry and go unpainted, the same
-    // choice the divider's hover tint makes.
-    let Some(palette) = palette else { return };
+    let event = &input.input;
+    if event.state != ButtonState::Pressed
+        || !matches!(event.key_code, KeyCode::Enter | KeyCode::Space)
+    {
+        return;
+    }
+    select_chip(input.focused_entity, &chips, &strips, &mut panes);
+    input.propagate(false);
+}
 
-    for (strip, style, strip_children) in &strips {
+/// Mirror each pane's [`ActivePage`] onto its chips as [`Checked`].
+///
+/// This is the strip's *state* output: the selected chip carries [`Checked`]
+/// and the others do not, so a styled layer (or assistive tooling, or a host
+/// query) reads the selection without re-deriving it. It paints nothing.
+///
+/// Runs when a pane's [`ActivePage`] changed or a chip appeared; chips are
+/// compared before the marker is touched, so a settled strip writes nothing.
+pub(crate) fn sync_chip_selection(
+    mut commands: Commands,
+    strips: Query<(&PageStrip, Option<&Children>)>,
+    panes: Query<&ActivePage>,
+    chips: Query<(&PageChip, Has<Checked>)>,
+) {
+    for (strip, strip_children) in &strips {
         let Some(strip_children) = strip_children else {
             continue;
         };
-        let colors = ChipColors::resolve(style, &palette);
-
         for child in strip_children.iter() {
-            let Ok((entity, chip, hovered, checked, mut bg)) = chips.get_mut(child) else {
+            let Ok((chip, checked)) = chips.get(child) else {
                 continue;
             };
             let selected = panes
                 .get(strip.0)
                 .is_ok_and(|active| active.is(chip.page.as_str()));
-            let hovered = hovered.get();
-
-            let want_bg = match (selected, hovered) {
-                (true, _) => colors.selected_bg,
-                (false, true) => colors.hovered_bg,
-                (false, false) => colors.resting_bg,
-            };
-            if bg.0 != want_bg {
-                bg.0 = want_bg;
-            }
-
             if selected != checked {
                 if selected {
-                    commands.entity(entity).insert(Checked);
+                    commands.entity(child).insert(Checked);
                 } else {
-                    commands.entity(entity).remove::<Checked>();
-                }
-            }
-
-            let want_fg = if selected {
-                colors.selected_fg
-            } else {
-                colors.resting_fg
-            };
-            // `SvgColor`, never `ImageNode`: `bevy_resvg` owns that component
-            // and its insert query skips entities that already have one, so a
-            // write here would make the glyph vanish rather than mis-tint.
-            //
-            // A chip's child is one or the other — an icon if the page has one,
-            // else its label — so both arms run over the same children and only
-            // one ever matches.
-            if let Ok(kids) = children.get(entity) {
-                for kid in kids.iter() {
-                    if let Ok((icon, current)) = icons.get(kid)
-                        && current.is_none_or(|c| c.0 != want_fg)
-                    {
-                        commands.entity(icon).insert(SvgColor(want_fg));
-                    }
-                    if let Ok(mut color) = labels.get_mut(kid)
-                        && color.0 != want_fg
-                    {
-                        color.0 = want_fg;
-                    }
+                    commands.entity(child).remove::<Checked>();
                 }
             }
         }
     }
+}
+
+/// Run condition for [`sync_chip_selection`]: a pane's selection moved, or a
+/// chip was just built (a new chip must learn whether it is selected).
+pub(crate) fn chip_selection_stale(
+    moved: Query<(), Changed<ActivePage>>,
+    new_chips: Query<(), Added<PageChip>>,
+) -> bool {
+    !moved.is_empty() || !new_chips.is_empty()
 }
 
 #[cfg(test)]
@@ -563,8 +514,7 @@ mod tests {
 
     fn app_on(axis: Axis, pages: &[(&str, i32)]) -> (App, Entity, Entity) {
         let mut app = App::new();
-        app.init_resource::<ColorPalette>()
-            .add_systems(Update, (reconcile_chips, repaint_chips).chain());
+        app.add_systems(Update, (reconcile_chips, sync_chip_selection).chain());
 
         let pane = app.world_mut().spawn(ActivePage::none()).id();
         for (id, order) in pages {
@@ -575,7 +525,7 @@ mod tests {
             .world_mut()
             .spawn((
                 PageStrip(pane),
-                PageStripStyle { axis, ..default() },
+                PageStripLayout { axis, ..default() },
                 ChildOf(pane),
             ))
             .id();
@@ -591,8 +541,7 @@ mod tests {
     /// vacuously.
     fn app_labelled(pages: &[(&str, &'static str)]) -> (App, Entity, Entity) {
         let mut app = App::new();
-        app.init_resource::<ColorPalette>()
-            .add_systems(Update, (reconcile_chips, repaint_chips).chain());
+        app.add_systems(Update, (reconcile_chips, sync_chip_selection).chain());
 
         let pane = app.world_mut().spawn(ActivePage::none()).id();
         for (index, (id, label)) in pages.iter().enumerate() {
@@ -606,7 +555,7 @@ mod tests {
         }
         let strip = app
             .world_mut()
-            .spawn((PageStrip(pane), PageStripStyle::default(), ChildOf(pane)))
+            .spawn((PageStrip(pane), PageStripLayout::default(), ChildOf(pane)))
             .id();
         app.update();
         (app, pane, strip)
@@ -685,52 +634,11 @@ mod tests {
     }
 
     #[test]
-    fn a_label_takes_its_colour_from_the_selection() {
-        // The label is painted by `repaint_chips`, the same system that tints
-        // an icon — so a selected chip's text must follow its fill. Written
-        // because the obvious implementation sets `TextColor` at spawn, which
-        // is correct exactly once and then never updates.
-        let (mut app, pane, strip) = app_labelled(&[("timeline", "Timeline"), ("mixer", "Mixer")]);
-        app.world_mut()
-            .entity_mut(pane)
-            .insert(ActivePage::at("timeline"));
-        app.update();
-
-        let palette = app.world().resource::<ColorPalette>().clone();
-        let colors: Vec<Color> = {
-            let chips: Vec<Entity> = app
-                .world()
-                .get::<Children>(strip)
-                .map(|c| c.iter().collect())
-                .unwrap_or_default();
-            chips
-                .into_iter()
-                .filter(|c| app.world().get::<PageChip>(*c).is_some())
-                .filter_map(|chip| {
-                    let kid = app.world().get::<Children>(chip)?.iter().next()?;
-                    app.world().get::<TextColor>(kid).map(|c| c.0)
-                })
-                .collect()
-        };
-
-        assert_eq!(colors.len(), 2, "both chips draw a label");
-        assert_eq!(
-            colors[0], palette.primary_foreground,
-            "the selected chip's label must read against its fill"
-        );
-        assert_eq!(
-            colors[1], palette.muted_foreground,
-            "an unselected chip's label must not"
-        );
-    }
-
-    #[test]
     fn an_icon_still_wins_over_a_label() {
         // The label branch must not displace the icon one. A page with both
         // gets the glyph, which is what a narrow vertical rail depends on.
         let mut app = App::new();
-        app.init_resource::<ColorPalette>()
-            .add_systems(Update, (reconcile_chips, repaint_chips).chain());
+        app.add_systems(Update, (reconcile_chips, sync_chip_selection).chain());
         let pane = app.world_mut().spawn(ActivePage::none()).id();
         app.world_mut().spawn((
             Page,
@@ -742,7 +650,7 @@ mod tests {
         ));
         let strip = app
             .world_mut()
-            .spawn((PageStrip(pane), PageStripStyle::default(), ChildOf(pane)))
+            .spawn((PageStrip(pane), PageStripLayout::default(), ChildOf(pane)))
             .id();
         app.update();
 
@@ -891,6 +799,44 @@ mod tests {
     }
 
     #[test]
+    fn enter_on_a_focused_chip_selects_its_page() {
+        // A chip is focusable, so the keyboard reaches it like a click does.
+        use bevy::input::keyboard::{Key, NativeKey};
+        use bevy::window::Window;
+
+        let (mut app, pane, strip) = app_with(&[("timeline", 10), ("spectral", 20)]);
+        let window = app.world_mut().spawn(Window::default()).id();
+        let kids: Vec<Entity> = app.world().get::<Children>(strip).unwrap().iter().collect();
+        assert!(
+            app.world().get::<TabIndex>(kids[1]).is_some()
+                && app
+                    .world()
+                    .get::<AutoDirectionalNavigation>(kids[1])
+                    .is_some(),
+            "a chip is focusable and takes part in directional navigation"
+        );
+
+        app.world_mut().trigger(FocusedInput::new(
+            kids[1],
+            KeyboardInput {
+                key_code: KeyCode::Enter,
+                logical_key: Key::Unidentified(NativeKey::Unidentified),
+                state: ButtonState::Pressed,
+                text: None,
+                repeat: false,
+                window,
+            },
+            window,
+        ));
+        app.update();
+
+        assert_eq!(
+            app.world().get::<ActivePage>(pane).unwrap().id(),
+            Some("spectral")
+        );
+    }
+
+    #[test]
     fn the_strip_reads_a_selection_it_did_not_make() {
         // The property that makes this a view: something else — a keybind, a
         // command, a restored session — writes `ActivePage`, and the strip
@@ -912,20 +858,6 @@ mod tests {
             app.world().get::<Checked>(kids[0]).is_none(),
             "and no other chip may"
         );
-    }
-
-    #[test]
-    fn the_chosen_chip_is_painted_apart_from_the_rest() {
-        let (mut app, pane, strip) = app_with(&[("timeline", 10), ("spectral", 20)]);
-        app.world_mut()
-            .entity_mut(pane)
-            .insert(ActivePage::at("timeline"));
-        app.update();
-
-        let kids: Vec<Entity> = app.world().get::<Children>(strip).unwrap().iter().collect();
-        let chosen = app.world().get::<BackgroundColor>(kids[0]).unwrap().0;
-        let other = app.world().get::<BackgroundColor>(kids[1]).unwrap().0;
-        assert_ne!(chosen, other);
     }
 
     #[test]

@@ -4,9 +4,11 @@
 //! test reads `cargo metadata` and fails if a lower layer grows a normal
 //! dependency on a higher one (see docs/design/002-bevy-native-architecture.md).
 //!
-//! It checks the *resolved* graph with default features, so an optional,
-//! off-by-default integration (`tempera-input`'s `widgets` feature) is not a
-//! violation, while enabling it by default would be.
+//! It checks the resolved graph twice: with default features, and with
+//! `--all-features`. The second run is what proves an optional integration
+//! points the right way: `tempera`'s `input` and `dock` features may pull in
+//! `tempera-input` and `tempera-dock`, but neither of those may reach back to
+//! `tempera` or `tempera-theme` through any feature.
 
 use std::collections::{HashMap, HashSet};
 use std::process::Command;
@@ -14,10 +16,14 @@ use std::process::Command;
 use serde_json::Value;
 
 /// Package name -> names of its normal (non-dev, non-build) dependencies.
-fn normal_deps() -> HashMap<String, HashSet<String>> {
+fn normal_deps(all_features: bool) -> HashMap<String, HashSet<String>> {
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
+    let mut args = vec!["metadata", "--format-version", "1", "--locked"];
+    if all_features {
+        args.push("--all-features");
+    }
     let out = Command::new(cargo)
-        .args(["metadata", "--format-version", "1", "--locked"])
+        .args(args)
         .current_dir(env!("CARGO_MANIFEST_DIR"))
         .output()
         .expect("run cargo metadata");
@@ -72,15 +78,15 @@ fn reachable(graph: &HashMap<String, HashSet<String>>, root: &str) -> HashSet<St
     seen
 }
 
-#[test]
-fn layers_only_depend_downwards() {
-    let graph = normal_deps();
+fn check_layers(all_features: bool) {
+    let graph = normal_deps(all_features);
     assert!(graph.contains_key("tempera"), "workspace graph not found");
 
-    let rules: [(&str, &[&str]); 4] = [
+    let rules: [(&str, &[&str]); 5] = [
         ("tempera-widgets", &["tempera-theme", "tempera"]),
         ("tempera-tree", &["tempera-theme", "tempera"]),
         ("tempera-input", &["tempera-theme", "tempera"]),
+        ("tempera-dock", &["tempera-theme", "tempera"]),
         ("tempera-theme", &["tempera"]),
     ];
 
@@ -89,7 +95,9 @@ fn layers_only_depend_downwards() {
         let reach = reachable(&graph, krate);
         for f in forbidden {
             if reach.contains(*f) {
-                violations.push(format!("`{krate}` must not depend on `{f}`"));
+                violations.push(format!(
+                    "`{krate}` must not depend on `{f}` (all features: {all_features})"
+                ));
             }
         }
     }
@@ -98,4 +106,32 @@ fn layers_only_depend_downwards() {
         "layering violated:\n{}",
         violations.join("\n")
     );
+}
+
+#[test]
+fn layers_only_depend_downwards() {
+    check_layers(false);
+}
+
+#[test]
+fn layers_only_depend_downwards_with_every_feature() {
+    check_layers(true);
+}
+
+#[test]
+fn the_styled_crate_reaches_the_shell_only_through_its_features() {
+    // `tempera` -> `tempera-input` / `tempera-dock` exists, but only when the
+    // `input` / `dock` feature is on: the default graph must not carry it.
+    let default = reachable(&normal_deps(false), "tempera");
+    let all = reachable(&normal_deps(true), "tempera");
+    for krate in ["tempera-input", "tempera-dock"] {
+        assert!(
+            !default.contains(krate),
+            "`tempera` pulls `{krate}` by default"
+        );
+        assert!(
+            all.contains(krate),
+            "`tempera` has no feature that reaches `{krate}`"
+        );
+    }
 }
