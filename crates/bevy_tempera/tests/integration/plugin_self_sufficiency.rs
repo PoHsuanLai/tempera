@@ -10,7 +10,7 @@
 //!
 //! - `MenuTokens` had a `Default` and no `init_resource` call anywhere in the
 //!   crate, while `paint_item_highlight` and `MenuStyle` both read it.
-//! - `ContextMenuPlugin` added `InputDispatchPlugin` — which schedules
+//! - `ContextMenuStylePlugin` added `InputDispatchPlugin` — which schedules
 //!   `dispatch_focused_input` — but not `InputFocusPlugin`, which is what
 //!   actually inserts the `InputFocus` those systems read.
 //!
@@ -29,7 +29,7 @@ use super::support::{bevy_prerequisites, headless_app, host_app, host_owned};
 #[test]
 fn the_context_menu_plugin_brings_its_own_menu_tokens() {
     let mut app = host_app();
-    app.add_plugins(bevy_tempera::context_menu::ContextMenuPlugin);
+    app.add_plugins(bevy_tempera::context_menu::ContextMenuStylePlugin);
 
     assert!(
         app.world().get_resource::<MenuTokens>().is_some(),
@@ -47,8 +47,8 @@ fn a_host_app_survives_frames_with_the_context_menu_plugin() {
     // surfaces here as the update itself panicking.
     let mut app = host_app();
     app.add_plugins((
-        bevy_tempera::theme::ThemePlugin,
-        bevy_tempera::context_menu::ContextMenuPlugin,
+        bevy_tempera::theme::TemperaThemePlugin,
+        bevy_tempera::context_menu::ContextMenuStylePlugin,
     ));
 
     for _ in 0..3 {

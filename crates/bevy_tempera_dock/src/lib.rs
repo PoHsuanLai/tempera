@@ -1,4 +1,5 @@
 #![cfg_attr(docsrs, feature(doc_cfg))]
+#![warn(missing_docs)]
 //! A recursive split-tree dock: panes, splits, dividers, resize, collapse and the
 //! persisted shape of all four. It owns layout only and knows nothing about what a
 //! pane contains.
@@ -63,7 +64,7 @@ pub mod tree;
 pub mod visibility;
 
 pub use boundary::{Boundaries, PaneBoundary, declare_pane_boundaries};
-pub use build::{DockBuildSet, DockChipSet};
+pub use build::{DockBuildSystems, DockChipSystems};
 pub use min_size::DockMinSize;
 pub use mutate::{DockCommands, Side};
 pub use node::{
@@ -71,9 +72,10 @@ pub use node::{
 };
 pub use page::{ActivePage, Page, PageIcon, PageId, PageLabel, PageOrder, page_is_active};
 pub use page_strip::{PageChip, PageStrip, PageStripLayout, PageStrips};
+pub use persist::ApplyError;
 pub use plugin::TemperaDockPlugin;
 pub use registry::{PaneRegistry, pane_exists};
-pub use resize::{DividerThickness, redistribute_flex};
+pub use resize::DividerThickness;
 pub use section::{
     Row, RowHeight, Section, SectionBody, SectionCell, SectionFrame, SectionId, SectionLabel,
     SectionOrder, SectionRow, SectionRowLabel, SectionStack, add_row,

@@ -50,11 +50,16 @@ pub const WINDOW_MARGIN: f32 = 4.0;
 #[reflect(Component)]
 #[component(immutable)]
 pub enum TooltipPosition {
+    /// Pick the side with the most room.
     #[default]
     Auto,
+    /// Above the anchor.
     Top,
+    /// Below the anchor.
     Bottom,
+    /// Left of the anchor.
     Left,
+    /// Right of the anchor.
     Right,
 }
 
@@ -86,15 +91,18 @@ impl TooltipPosition {
 #[derive(Component, Clone, Debug, PartialEq, Reflect)]
 #[reflect(Component)]
 pub struct Tooltip {
+    /// The tooltip text.
     pub text: String,
     /// Display segments of a keyboard shortcut, e.g. `["⌘", "S"]`.
     pub shortcut: Option<Vec<String>>,
+    /// Preferred side.
     pub position: TooltipPosition,
     /// Hover time before the tooltip opens, in milliseconds.
     pub delay_ms: u64,
 }
 
 impl Tooltip {
+    /// A tooltip with this text, [`Auto`](TooltipPosition::Auto) placement and no delay.
     pub fn new(text: impl Into<String>) -> Self {
         Self {
             text: text.into(),
@@ -111,12 +119,14 @@ impl Tooltip {
         self
     }
 
+    /// Sets the preferred side.
     #[must_use]
     pub fn position(mut self, position: TooltipPosition) -> Self {
         self.position = position;
         self
     }
 
+    /// Sets the hover delay in milliseconds.
     #[must_use]
     pub fn delay(mut self, ms: u64) -> Self {
         self.delay_ms = ms;
@@ -130,6 +140,7 @@ impl Tooltip {
 #[derive(Component, Clone, Copy, Debug, Reflect)]
 #[reflect(Component)]
 pub struct TooltipHover {
+    /// `Time::elapsed_secs` when the pointer entered.
     pub started_at: f32,
 }
 
@@ -157,6 +168,7 @@ impl TooltipOpen {
 #[relationship(relationship_target = TooltipOpen)]
 #[reflect(Component)]
 pub struct TooltipPopup {
+    /// The anchor the popup belongs to.
     #[relationship]
     pub target: Entity,
 }
@@ -174,8 +186,10 @@ pub struct TooltipSide(pub TooltipPosition);
 #[derive(EntityEvent, Clone, Copy, Debug, Reflect)]
 #[reflect(Event)]
 pub struct TooltipOpened {
+    /// The anchor.
     #[event_target]
     pub anchor: Entity,
+    /// The popup that was spawned.
     pub popup: Entity,
 }
 
@@ -183,8 +197,10 @@ pub struct TooltipOpened {
 #[derive(EntityEvent, Clone, Copy, Debug, Reflect)]
 #[reflect(Event)]
 pub struct TooltipClosed {
+    /// The anchor.
     #[event_target]
     pub anchor: Entity,
+    /// The popup being despawned.
     pub popup: Entity,
 }
 
@@ -192,6 +208,7 @@ pub struct TooltipClosed {
 /// shows the current chord.
 #[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum TooltipSystems {
+    /// Opens the tooltip once its hover delay has passed.
     Open,
 }
 

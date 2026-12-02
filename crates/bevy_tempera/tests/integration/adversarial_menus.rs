@@ -19,14 +19,15 @@ use bevy_tempera::context_menu::{
     OpenSubMenu, TemperaMenuItem,
 };
 use bevy_tempera::dialog::{
-    Dialog, DialogClose, DialogConfig, DialogDismissed, DialogPlugin, DialogStyle, spawn_dialog,
+    Dialog, DialogClose, DialogConfig, DialogDismissed, DialogStyle, DialogStylePlugin,
+    spawn_dialog,
 };
 use bevy_tempera::dropdown_menu::{
-    DropdownButton, DropdownMenuPlugin, DropdownPopup, DropdownStyle, spawn_dropdown,
+    DropdownButton, DropdownMenuStylePlugin, DropdownPopup, DropdownStyle, spawn_dropdown,
 };
 use bevy_tempera::select::{
-    OptionId, SelectButton, SelectListBox, SelectOption, SelectPlugin, SelectPopup, SelectStyle,
-    spawn_select,
+    OptionId, SelectButton, SelectListBox, SelectOption, SelectPopup, SelectStyle,
+    SelectStylePlugin, spawn_select,
 };
 
 use super::context_menu_placement::menu_app;
@@ -43,8 +44,8 @@ fn base() -> App {
     app.add_plugins((
         ButtonPlugin,
         ListBoxPlugin,
-        DropdownMenuPlugin,
-        SelectPlugin,
+        DropdownMenuStylePlugin,
+        SelectStylePlugin,
     ));
     app.init_resource::<Activated>().add_observer(
         |on: On<MenuItemActivated>, mut log: ResMut<Activated>| log.0.push(on.id.clone()),
@@ -217,7 +218,7 @@ fn dialog_app() -> (App, Entity, Entity) {
     app.add_plugins((
         ModalDialogPlugin,
         bevy::ui_widgets::DialogPlugin,
-        DialogPlugin,
+        DialogStylePlugin,
     ));
     app.init_resource::<Dismissed>()
         .add_observer(|on: On<DialogDismissed>, mut d: ResMut<Dismissed>| d.0.push(on.dialog));

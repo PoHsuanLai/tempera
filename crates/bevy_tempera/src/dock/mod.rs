@@ -32,7 +32,7 @@ pub use section::SectionStyle;
 
 /// Paints `bevy_tempera_dock`: divider hover, page-strip chips, section cards.
 ///
-/// Expects [`ThemePlugin`](crate::theme::ThemePlugin) (in
+/// Expects [`TemperaThemePlugin`](crate::theme::TemperaThemePlugin) (in
 /// [`TemperaPlugins`](crate::TemperaPlugins)).
 #[derive(Default)]
 pub struct TemperaDockStylePlugin;

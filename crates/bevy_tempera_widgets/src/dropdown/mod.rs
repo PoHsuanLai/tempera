@@ -73,9 +73,12 @@ pub struct DropdownPopup;
 #[derive(EntityEvent, Clone, Debug, Reflect)]
 #[reflect(Event)]
 pub struct DropdownPopupOpened {
+    /// The popup that was spawned.
     #[event_target]
     pub popup: Entity,
+    /// The dropdown that owns it.
     pub dropdown: Entity,
+    /// The items to build rows for.
     pub items: Vec<MenuItemSpec>,
 }
 

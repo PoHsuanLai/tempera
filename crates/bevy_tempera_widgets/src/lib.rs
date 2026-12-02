@@ -1,4 +1,5 @@
 #![cfg_attr(docsrs, feature(doc_cfg))]
+#![warn(missing_docs)]
 //! Unstyled behaviour for `bevy_ui` widgets.
 //!
 //! This crate is to tempera what `bevy_ui_widgets` is to Bevy: the part of a
@@ -47,18 +48,19 @@ use bevy::reflect::{Reflect, std_traits::ReflectDefault};
 ///
 /// Put it on a widget whose owner applies its changes itself, so that a host
 /// which registers the global `*_self_update` observers (the `bevy_tempera` crate's
-/// `TemperaSelfUpdatePlugin`) leaves it alone. Observers that honour it check
-/// for it on the event's source; the ones that do today are `bevy_tempera`'s
-/// `tablist_self_update`.
+/// `TemperaSelfUpdatePlugin`) leaves it alone. Only `bevy_tempera`'s
+/// `tablist_self_update` checks for it (on the event's source); the other
+/// observers apply to every widget of their kind.
 #[derive(Component, Reflect, Clone, Copy, Debug, Default)]
 #[reflect(Component, Default)]
 pub struct SelfUpdateOptOut;
 
-/// Registers the behaviour of every widget in this crate.
+/// Registers the behaviour of every widget in this crate: card, command
+/// palette, dropdown, menu (context menu and submenus), number field, select,
+/// toast and tooltip.
 ///
-/// Currently the tooltip, the context menu, the select, the dropdown, the
-/// command palette, the toast, the number field and the card; widgets are added as their behaviour moves out of
-/// `bevy_tempera`.
+/// [`directional::ArrowKeyNavigationPlugin`] is not included: arrow-key
+/// bindings are the host's call.
 #[derive(Default)]
 pub struct TemperaWidgetsPlugin;
 

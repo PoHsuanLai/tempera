@@ -33,7 +33,7 @@ type ChevronArt<'a> = (Entity, Option<&'a UiSvg>, Option<&'a SvgColor>);
 /// up with the right tint.
 /// The query is unfiltered and the writes are compared: a palette swap
 /// makes every row stale at once, which no per-entity filter can say. See
-/// [`crate::theme::repaint_needed`].
+/// `crate::repaint_needed`.
 pub(crate) fn repaint_rows(
     palette: Res<ColorPalette>,
     rows: Query<RowPaint, With<TreeRow>>,

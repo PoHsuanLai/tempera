@@ -40,6 +40,7 @@ impl Binding {
         }
     }
 
+    /// Whether the user changed this command's binding, or removed it.
     pub fn is_customized(&self) -> bool {
         matches!(self, Binding::Custom(_) | Binding::Unbound)
     }
@@ -62,12 +63,14 @@ pub fn resolve(
         // without a migration.
         Some(chords) => match Chord::deserialize(&chords[0]) {
             Some(chord) => Some(Binding::Custom(chord)),
-            // The stored chord had no recognizable keys. Fall back rather than
-            // silently leaving the command unreachable.
+            // The stored chord is empty or names a key this build does not
+            // know. Binding the part we do understand would fire on the wrong
+            // input, so skip the entry and use the default.
             None => {
                 warn!(
-                    "[bevy_tempera_input] unusable saved binding for {command_id:?}; \
-                     using the default"
+                    "[bevy_tempera_input] skipping saved binding {:?} for {command_id:?}: \
+                     unknown key name; using the default",
+                    chords[0]
                 );
                 default.cloned().map(Binding::Default)
             }
@@ -80,7 +83,7 @@ pub fn resolve(
 ///
 /// Runs once at startup, after commands are registered. Rebinding at runtime
 /// goes through [`rebind`] instead.
-pub fn apply_saved_bindings(
+pub(crate) fn apply_saved_bindings(
     saved: Res<SavedKeybinds>,
     mut commands: Query<(&CommandId, Option<&BindScope>, &mut Keybind)>,
 ) {
@@ -97,9 +100,9 @@ pub fn apply_saved_bindings(
 
 /// Remove `Keybind` from commands the user explicitly unbound.
 ///
-/// Separate from [`apply_saved_bindings`] because removing a component needs
+/// Separate from `apply_saved_bindings` because removing a component needs
 /// deferred `Commands` while rewriting one needs `&mut` access.
-pub fn strip_unbound_keybinds(
+pub(crate) fn strip_unbound_keybinds(
     saved: Res<SavedKeybinds>,
     commands: Query<(Entity, &CommandId, Option<&BindScope>), With<Keybind>>,
     mut cmd: Commands,
@@ -132,10 +135,19 @@ pub fn rebind(
 
     match &chord {
         Some(chord) => {
+            // Refuse before touching anything: a binding that cannot be saved
+            // would work until restart and then silently change.
+            let Some(names) = chord.serialize() else {
+                warn!(
+                    "[bevy_tempera_input] not rebinding {command_id:?}: {chord:?} has a key \
+                     with no stable name"
+                );
+                return Err(RebindError::UnnamedKey);
+            };
             world.entity_mut(entity).insert(Keybind(chord.clone()));
             world
                 .resource_mut::<SavedKeybinds>()
-                .set(&scope, command_id, vec![chord.serialize()]);
+                .set(&scope, command_id, vec![names]);
         }
         None => {
             world.entity_mut(entity).remove::<Keybind>();
@@ -170,15 +182,20 @@ pub fn reset_binding(
     Ok(())
 }
 
+/// Why [`rebind`] refused.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RebindError {
+    /// No command is registered under that id.
     UnknownCommand,
+    /// The chord has a key with no stable name, so it could not be saved.
+    UnnamedKey,
 }
 
 impl std::fmt::Display for RebindError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             RebindError::UnknownCommand => write!(f, "no command registered with that id"),
+            RebindError::UnnamedKey => write!(f, "the chord has a key with no stable name"),
         }
     }
 }
@@ -246,6 +263,17 @@ mod tests {
             resolve(&saved, "global", "edit.undo", Some(&default)),
             Some(Binding::Default(default)),
             "a corrupt entry must leave the command reachable"
+        );
+    }
+
+    #[test]
+    fn a_partly_unknown_saved_chord_is_skipped_not_trimmed() {
+        // Trimmed, this would bind bare `Mod+S`: a different chord that fires.
+        let saved = saved_with("global", "edit.undo", vec![vec!["Mod", "NoSuchKey", "S"]]);
+        let default = cmd(KeyCode::KeyZ);
+        assert_eq!(
+            resolve(&saved, "global", "edit.undo", Some(&default)),
+            Some(Binding::Default(default))
         );
     }
 

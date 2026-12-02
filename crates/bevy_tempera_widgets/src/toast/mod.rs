@@ -71,8 +71,10 @@ pub struct Toast;
 #[reflect(Component, Default)]
 #[component(immutable)]
 pub enum ToastVariant {
+    /// A neutral message.
     #[default]
     Default,
+    /// An error; announced as an alert.
     Destructive,
 }
 
@@ -137,7 +139,10 @@ pub enum ToastState {
     ///
     /// `None` is indeterminate: the bar renders with nothing to say about how
     /// far along it is.
-    Working { progress: Option<f32> },
+    Working {
+        /// How far along the work is, `0.0..=1.0`; `None` if unknown.
+        progress: Option<f32>,
+    },
     /// The work finished; the toast is now an ordinary timed message.
     ///
     /// Distinct from [`Timed`](Self::Timed) so the tick can tell "never tracked
@@ -221,6 +226,7 @@ fn close_node() -> AccessNode {
 #[derive(EntityEvent, Reflect, Clone, Debug)]
 #[reflect(Event)]
 pub struct ToastExpired {
+    /// The toast whose countdown ran out.
     #[event_target]
     pub entity: Entity,
 }
@@ -240,8 +246,10 @@ pub enum ToastDismissReason {
 #[derive(EntityEvent, Reflect, Clone, Debug)]
 #[reflect(Event)]
 pub struct ToastDismissed {
+    /// The toast being dismissed.
     #[event_target]
     pub entity: Entity,
+    /// Why it is being dismissed.
     pub reason: ToastDismissReason,
 }
 

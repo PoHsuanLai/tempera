@@ -1,4 +1,5 @@
 #![cfg_attr(docsrs, feature(doc_cfg))]
+#![warn(missing_docs)]
 //! Design tokens for `bevy_ui`: a generated spacing scale, a palette and a type
 //! ramp. Nothing here names a widget; `bevy_tempera` re-exports this crate as
 //! `bevy_tempera::theme`.
@@ -10,11 +11,11 @@
 //! ThemeConfig { base, density, text } -> Result<Tokens, Incoherent>
 //! ```
 //!
-//! [`ThemePlugin`] installs dark-mode defaults (shadcn zinc); override any
+//! [`TemperaThemePlugin`] installs dark-mode defaults (shadcn zinc); override any
 //! sub-resource to restyle every widget:
 //!
 //! ```ignore
-//! app.add_plugins(ThemePlugin)
+//! app.add_plugins(TemperaThemePlugin)
 //!    .insert_resource(ColorPalette::light());
 //! ```
 //!
@@ -52,12 +53,16 @@ pub use token::{ThemeBg, ThemeBorder, ThemeFg, ThemeToken, repaint_theme_tokens}
 // Plugin
 // ---------------------------------------------------------------------------
 
-/// Installs the default token resources. Idempotent — `init_resource`
-/// only runs if the resource is absent, so consumers can pre-insert a
-/// custom palette/spacing/etc. before adding [`ThemePlugin`].
-pub struct ThemePlugin;
+/// Installs the token resources and keeps them in step with [`ThemeConfig`].
+///
+/// `ThemeConfig` drives [`Tokens`], [`Spacing`] and [`Typography`]: whenever it
+/// changes (or is inserted, before or after this plugin) they are rebuilt from
+/// `config.build()`. To restyle, change the config; a hand-edited `Spacing` is
+/// overwritten by the next config change. [`ColorPalette`] and [`FontHandle`]
+/// are independent: pre-insert them and `init_resource` leaves them alone.
+pub struct TemperaThemePlugin;
 
-impl Plugin for ThemePlugin {
+impl Plugin for TemperaThemePlugin {
     fn build(&self, app: &mut App) {
         app.register_type::<config::ThemeConfig>();
         app.register_type::<config::Sizing>();
@@ -93,11 +98,50 @@ impl Plugin for ThemePlugin {
             // recomputes it — one system for every widget, rather than one
             // per widget holding a mutable query per part.
             .add_systems(Update, styled::apply_styled_nodes)
+            // `ThemeConfig` is the input; the three token resources are
+            // derived from it whenever it changes (insertion included).
+            .add_systems(
+                PreUpdate,
+                sync_tokens_from_config.run_if(resource_changed::<ThemeConfig>),
+            )
             // Tokens: paint on insert, repaint when the palette moves.
             .add_observer(token::paint_bg_on_insert)
             .add_observer(token::paint_fg_on_insert)
             .add_observer(token::paint_border_on_insert)
             .add_systems(Update, token::repaint_theme_tokens.run_if(palette_changed));
+    }
+}
+
+/// Rebuilds [`Tokens`], [`Spacing`] and [`Typography`] from [`ThemeConfig`].
+///
+/// Runs when the config changes, which includes its first frame, so a host
+/// that inserted a non-default config before or after [`TemperaThemePlugin`] gets
+/// matching tokens. Each resource is compared before it is written, so an
+/// unchanged result leaves its change tick alone. A config that is
+/// [`Incoherent`] logs a warning and keeps the previous tokens.
+fn sync_tokens_from_config(
+    config: Res<ThemeConfig>,
+    mut tokens: ResMut<Tokens>,
+    mut spacing: ResMut<Spacing>,
+    mut typography: ResMut<Typography>,
+) {
+    let built = match config.build() {
+        Ok(built) => built,
+        Err(err) => {
+            warn!("ThemeConfig rejected, keeping the previous tokens: {err}");
+            return;
+        }
+    };
+    let new_spacing = Spacing::from_scale(built.scale);
+    let new_typography = Typography::from_scale(config.text);
+    if *tokens != built {
+        *tokens = built;
+    }
+    if *spacing != new_spacing {
+        *spacing = new_spacing;
+    }
+    if *typography != new_typography {
+        *typography = new_typography;
     }
 }
 
@@ -122,7 +166,9 @@ impl Plugin for ThemePlugin {
 #[derive(Resource, Clone, Default, Debug, Reflect)]
 #[reflect(Resource)]
 pub struct FontHandle {
+    /// The regular weight; `None` uses Bevy's default font.
     pub regular: Option<Handle<Font>>,
+    /// The bold weight; `None` falls back to `regular`.
     pub bold: Option<Handle<Font>>,
 }
 
@@ -180,38 +226,60 @@ impl FontHandle {
 // Color palette — shadcn naming, bevy `Color`s.
 // ---------------------------------------------------------------------------
 
+/// The palette: shadcn zinc naming, one `Color` per role.
 #[derive(Resource, Clone, Debug, Reflect)]
 #[reflect(Resource)]
 pub struct ColorPalette {
     // Surfaces
+    /// Page background.
     pub background: Color,
+    /// Card surface.
     pub card: Color,
+    /// Popover and menu surface.
     pub popover: Color,
 
     // Foregrounds
+    /// Default text.
     pub foreground: Color,
+    /// Text on a card.
     pub card_foreground: Color,
+    /// Text on a popover.
     pub popover_foreground: Color,
 
     // Action colors
+    /// Primary action fill.
     pub primary: Color,
+    /// Text on `primary`.
     pub primary_foreground: Color,
+    /// Secondary action fill.
     pub secondary: Color,
+    /// Text on `secondary`.
     pub secondary_foreground: Color,
+    /// Muted surface (inactive controls, chips).
     pub muted: Color,
+    /// Subdued text.
     pub muted_foreground: Color,
+    /// Accent fill (selection, hover on toggles).
     pub accent: Color,
+    /// Text on `accent`.
     pub accent_foreground: Color,
+    /// Destructive action fill.
     pub destructive: Color,
+    /// Text on `destructive`.
     pub destructive_foreground: Color,
 
     // Lines
+    /// Hairline borders and dividers.
     pub border: Color,
+    /// Input borders.
     pub input: Color,
+    /// Focus ring.
     pub ring: Color,
 
     // States
+    /// Hover surface.
     pub hover: Color,
+    /// Focus highlight.
     pub focus: Color,
 
     /// What covers the page while a modal owns it.
@@ -339,7 +407,7 @@ fn rgb(r: u8, g: u8, b: u8) -> Color {
 /// To change the spacing, change the [`Base`] and rebuild — that is what the
 /// generator is for. (The fields will become private once the call sites
 /// move to [`Scale::at`]; see PR 3 in the migration.)
-#[derive(Resource, Clone, Debug, Reflect)]
+#[derive(Resource, Clone, Debug, PartialEq, Reflect)]
 #[reflect(Resource)]
 pub struct Spacing {
     /// [`Step`] −2.
@@ -423,15 +491,22 @@ impl Default for Spacing {
 ///
 /// What [`TextScale`] does is shift the whole ramp by a notch, preserving the
 /// hand-picked steps between its entries.
-#[derive(Resource, Clone, Debug, Reflect)]
+#[derive(Resource, Clone, Debug, PartialEq, Reflect)]
 #[reflect(Resource)]
 pub struct Typography {
+    /// Smallest step.
     pub xxs: f32,
+    /// Caption text.
     pub xs: f32,
+    /// Secondary text.
     pub sm: f32,
+    /// Body text.
     pub base: f32,
+    /// Emphasised body text.
     pub lg: f32,
+    /// Subheading.
     pub xl: f32,
+    /// Heading.
     pub xxl: f32,
 }
 
@@ -502,6 +577,9 @@ impl Default for Typography {
 /// Deliberately reads only [`ColorPalette`] — the geometry tokens are
 /// consumed at spawn and are not repaint inputs. Adding them here would
 /// make every hover repaint depend on resources it never reads.
+///
+/// Public because the styled and settings crates gate their repaints on it,
+/// and a host's own repaint system can do the same.
 pub fn palette_changed(palette: Res<ColorPalette>) -> bool {
     palette.is_changed()
 }
@@ -637,7 +715,7 @@ mod tests {
     #[test]
     fn the_theme_plugin_installs_a_coherent_config() {
         let mut app = App::new();
-        app.add_plugins(ThemePlugin);
+        app.add_plugins(TemperaThemePlugin);
         let tokens = *app.world().resource::<Tokens>();
         let config = *app.world().resource::<ThemeConfig>();
         assert_eq!(tokens.config, config);
@@ -658,7 +736,116 @@ mod tests {
             density: Density::Compact,
             text: TextScale::Small,
         };
-        app.insert_resource(dense).add_plugins(ThemePlugin);
+        app.insert_resource(dense).add_plugins(TemperaThemePlugin);
         assert_eq!(*app.world().resource::<ThemeConfig>(), dense);
+    }
+
+    fn dense() -> ThemeConfig {
+        ThemeConfig {
+            base: Base::EIGHT,
+            density: Density::Compact,
+            text: TextScale::Small,
+        }
+    }
+
+    fn assert_in_step(app: &App, config: ThemeConfig) {
+        let built = config.build().expect("coherent");
+        assert_eq!(*app.world().resource::<Tokens>(), built);
+        assert_eq!(
+            *app.world().resource::<Spacing>(),
+            Spacing::from_scale(built.scale)
+        );
+        assert_eq!(
+            *app.world().resource::<Typography>(),
+            Typography::from_scale(config.text)
+        );
+    }
+
+    #[test]
+    fn a_config_inserted_before_the_plugin_drives_the_tokens() {
+        let mut app = App::new();
+        app.insert_resource(dense()).add_plugins(TemperaThemePlugin);
+        app.update();
+        assert_in_step(&app, dense());
+        assert_ne!(*app.world().resource::<Spacing>(), Spacing::default());
+    }
+
+    #[test]
+    fn a_config_inserted_after_the_plugin_drives_the_tokens() {
+        let mut app = App::new();
+        app.add_plugins(TemperaThemePlugin);
+        app.update();
+        app.insert_resource(dense());
+        app.update();
+        assert_in_step(&app, dense());
+    }
+
+    #[test]
+    fn a_runtime_change_rebuilds_the_tokens() {
+        let mut app = App::new();
+        app.add_plugins(TemperaThemePlugin);
+        app.update();
+        assert_in_step(&app, ThemeConfig::default());
+
+        app.world_mut().resource_mut::<ThemeConfig>().density = Density::Spacious;
+        app.update();
+        let expected = ThemeConfig {
+            density: Density::Spacious,
+            ..default()
+        };
+        assert_in_step(&app, expected);
+    }
+
+    #[test]
+    fn an_incoherent_config_keeps_the_previous_tokens() {
+        let mut app = App::new();
+        app.add_plugins(TemperaThemePlugin);
+        app.update();
+        // A 2px base is too small for any control to hold its text.
+        let bad = ThemeConfig {
+            base: Base::new(2).unwrap(),
+            density: Density::Compact,
+            text: TextScale::Large,
+        };
+        assert!(bad.build().is_err());
+        app.insert_resource(bad);
+        app.update();
+        assert_in_step(&app, ThemeConfig::default());
+    }
+
+    #[test]
+    fn an_idle_frame_does_not_mark_the_tokens_changed() {
+        #[derive(Resource, Default)]
+        struct Seen(bool);
+
+        fn watch(
+            mut seen: ResMut<Seen>,
+            tokens: Res<Tokens>,
+            spacing: Res<Spacing>,
+            typography: Res<Typography>,
+        ) {
+            seen.0 |= tokens.is_changed() || spacing.is_changed() || typography.is_changed();
+        }
+
+        let mut app = App::new();
+        app.insert_resource(dense()).add_plugins(TemperaThemePlugin);
+        app.init_resource::<Seen>().add_systems(Last, watch);
+        app.update();
+        app.update();
+        app.world_mut().resource_mut::<Seen>().0 = false;
+
+        app.update();
+        assert!(
+            !app.world().resource::<Seen>().0,
+            "an idle frame wrote a token"
+        );
+
+        // Re-writing the same config reruns the system but must not write.
+        let same = *app.world().resource::<ThemeConfig>();
+        app.insert_resource(same);
+        app.update();
+        app.world_mut().resource_mut::<Seen>().0 = false;
+        app.update();
+        assert!(!app.world().resource::<Seen>().0);
     }
 }

@@ -151,7 +151,7 @@ pub const SELECT: f32 = 0.04;
 /// changes it — a selected control that stops responding to the pointer reads
 /// as a disabled one. Press sits beyond hover because a press is only ever
 /// seen as a change *from* the hovered colour.
-const _ORDERED: () = {
+const _: () = {
     assert!(SELECT < HOVER);
     assert!(HOVER < PRESS);
 };

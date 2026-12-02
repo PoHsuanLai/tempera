@@ -196,6 +196,7 @@ impl ActivePage {
 /// full-window node, hang pages off it, and switch between them with no dock in
 /// the world at all — which is how a page's own crate stays testable without
 /// standing up a layout.
+#[doc(hidden)]
 pub fn apply_active_page(
     containers: Query<(&ActivePage, &Children), Or<(Changed<ActivePage>, Changed<Children>)>>,
     mut pages: Query<(&PageId, &mut Node), With<Page>>,

@@ -34,6 +34,7 @@ pub use bevy::ui_widgets::ValueChange;
 pub use components::{Switch, SwitchSize, SwitchThumb};
 pub use spawn::{SwitchStyle, spawn_switch, spawn_switch_sized};
 
+/// Adds the switch styling systems.
 pub struct SwitchStylePlugin;
 
 impl Plugin for SwitchStylePlugin {
@@ -69,7 +70,7 @@ impl Plugin for SwitchStylePlugin {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::theme::ThemePlugin;
+    use crate::theme::TemperaThemePlugin;
     use bevy::ui::Checked;
 
     fn app() -> App {
@@ -79,7 +80,7 @@ mod tests {
         // frame, which would clobber the manual `advance_by` the animation
         // test needs.
         app.init_resource::<Time>()
-            .add_plugins(ThemePlugin)
+            .add_plugins(TemperaThemePlugin)
             .add_plugins(crate::anim::TransitionPlugin::<f32>::default())
             .add_systems(
                 Update,

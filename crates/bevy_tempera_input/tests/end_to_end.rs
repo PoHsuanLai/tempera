@@ -115,6 +115,35 @@ fn a_rebound_command_still_reports_a_displayable_chord() {
 }
 
 #[test]
+fn a_chord_that_cannot_be_saved_is_refused_and_changes_nothing() {
+    let mut app = test_app();
+    register_save(&mut app);
+    app.update();
+
+    let unnamed = Chord::Custom(vec![KeyCode::ControlLeft, KeyCode::IntlBackslash]);
+    let result = rebind(app.world_mut(), "file.save", Some(unnamed));
+    assert_eq!(result, Err(bevy_tempera_input::RebindError::UnnamedKey));
+
+    let entity = app
+        .world()
+        .resource::<CommandRegistry>()
+        .get("file.save")
+        .unwrap();
+    assert_eq!(
+        app.world().get::<Keybind>(entity).unwrap().0,
+        cmd(KeyCode::KeyS),
+        "the live binding must be untouched"
+    );
+    assert!(
+        app.world()
+            .resource::<SavedKeybinds>()
+            .scope("global")
+            .is_none_or(|s| s.get("file.save").is_none()),
+        "nothing may be saved"
+    );
+}
+
+#[test]
 fn rebinding_survives_a_restart() {
     let mut app = test_app();
     register_save(&mut app);

@@ -43,6 +43,7 @@ pub type ScopeOverrides = HashMap<String, Vec<SerializedChord>>;
 #[reflect(Resource, Default)]
 #[serde(transparent)]
 pub struct SavedKeybinds {
+    /// Overrides by scope name (`global`, or whatever [`BindScope`](crate::command::BindScope) names).
     pub scopes: HashMap<String, ScopeOverrides>,
 }
 

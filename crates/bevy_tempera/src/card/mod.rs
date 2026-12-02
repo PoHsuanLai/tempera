@@ -39,9 +39,9 @@ pub use spawn::{CardParts, CardStyle, CardTokens, spawn_card};
 
 /// Chevron art for [`Card`]s. Their surface and title are `ThemeBg`/`ThemeFg` tokens. The collapse itself is
 /// `bevy_tempera_widgets::card`.
-pub struct CardPlugin;
+pub struct CardStylePlugin;
 
-impl Plugin for CardPlugin {
+impl Plugin for CardStylePlugin {
     fn build(&self, app: &mut App) {
         app.register_type::<spawn::CardTokens>();
         if !app.is_plugin_added::<bevy_tempera_widgets::TemperaWidgetsPlugin>() {
@@ -66,7 +66,7 @@ mod tests {
 
     fn test_app() -> App {
         let mut app = crate::test_support::host_app();
-        app.add_plugins((crate::theme::ThemePlugin, CardPlugin))
+        app.add_plugins((crate::theme::TemperaThemePlugin, CardStylePlugin))
             .init_resource::<Assets<SvgAsset>>();
         app
     }
@@ -301,8 +301,7 @@ mod tests {
             density: crate::theme::Density::Spacious,
             ..default()
         };
-        app.insert_resource(spacious)
-            .insert_resource(spacious.build().expect("spacious is coherent"));
+        app.insert_resource(spacious);
         app.update();
 
         let after = app.world().get::<Node>(header).unwrap().height;

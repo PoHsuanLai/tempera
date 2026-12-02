@@ -74,10 +74,15 @@ impl SettingRowTokens {
 /// Theme tokens a settings row reads.
 #[derive(SystemParam)]
 pub struct SettingRowStyle<'w> {
+    /// The colour palette.
     pub palette: Res<'w, ColorPalette>,
+    /// The type ramp.
     pub typography: Res<'w, Typography>,
+    /// The font handles.
     pub font: Res<'w, FontHandle>,
+    /// The spacing scale.
     pub spacing: Res<'w, Spacing>,
+    /// Per-row tokens, overridable by the host.
     pub tokens: Res<'w, SettingRowTokens>,
 }
 

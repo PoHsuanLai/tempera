@@ -85,7 +85,9 @@ pub struct SelectOptions(pub Vec<SelectOption>);
 /// One option: the id the select proposes, and the text it shows.
 #[derive(Debug, Clone, Reflect)]
 pub struct SelectOption {
+    /// The id the select proposes when this option is chosen.
     pub id: String,
+    /// The text shown for the option.
     pub label: String,
 }
 
@@ -119,10 +121,14 @@ pub struct OptionId(pub String);
 #[derive(EntityEvent, Clone, Debug, Reflect)]
 #[reflect(Event)]
 pub struct SelectPopupOpened {
+    /// The popup that was spawned.
     #[event_target]
     pub popup: Entity,
+    /// The select that owns it.
     pub select: Entity,
+    /// The list box to put option rows in.
     pub list_box: Entity,
+    /// The options to build rows for.
     pub options: Vec<SelectOption>,
     /// The id of the current value; its row is the one to mark `Selected`.
     pub value: String,

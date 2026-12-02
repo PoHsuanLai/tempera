@@ -34,7 +34,7 @@
 
 use bevy::prelude::*;
 
-use crate::context_menu::ContextMenuPlugin;
+use crate::context_menu::ContextMenuStylePlugin;
 
 mod spawn;
 
@@ -44,14 +44,15 @@ pub use bevy_tempera_widgets::dropdown::{
 };
 pub use spawn::{DropdownStyle, spawn_dropdown};
 
-pub struct DropdownMenuPlugin;
+/// Adds the dropdown menu styling systems.
+pub struct DropdownMenuStylePlugin;
 
-impl Plugin for DropdownMenuPlugin {
+impl Plugin for DropdownMenuStylePlugin {
     fn build(&self, app: &mut App) {
         // The menu surface, rows, tokens and their repaint are the context
-        // menu's; `ContextMenuPlugin` adds the behaviour plugins too.
-        if !app.is_plugin_added::<ContextMenuPlugin>() {
-            app.add_plugins(ContextMenuPlugin);
+        // menu's; `ContextMenuStylePlugin` adds the behaviour plugins too.
+        if !app.is_plugin_added::<ContextMenuStylePlugin>() {
+            app.add_plugins(ContextMenuStylePlugin);
         }
         app.add_observer(dress_popup);
     }

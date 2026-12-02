@@ -16,7 +16,7 @@ use bevy::prelude::*;
 use bevy::ui::update::update_clipping_system;
 use bevy::ui::{CalculatedClip, ComputedNode, OverrideClip, UiGlobalTransform, UiSystems};
 use bevy::ui_widgets::popover::PopoverPlugin;
-use bevy_tempera::tooltip::{Tooltip, TooltipPlugin, TooltipPopup, TooltipPosition};
+use bevy_tempera::tooltip::{Tooltip, TooltipPopup, TooltipPosition, TooltipStylePlugin};
 
 use super::layout_containment::layout_app;
 
@@ -25,10 +25,10 @@ fn tooltip_app() -> App {
     app.add_plugins(bevy::time::TimePlugin)
         .add_plugins(bevy::asset::AssetPlugin::default())
         .add_plugins(bevy::text::TextPlugin)
-        .add_plugins(bevy_tempera::theme::ThemePlugin)
-        .add_plugins(bevy_tempera::kbd::KbdPlugin)
+        .add_plugins(bevy_tempera::theme::TemperaThemePlugin)
+        .add_plugins(bevy_tempera::kbd::KbdStylePlugin)
         .add_plugins(PopoverPlugin)
-        .add_plugins(TooltipPlugin);
+        .add_plugins(TooltipStylePlugin);
     app.configure_sets(PostUpdate, UiSystems::PostLayout.after(UiSystems::Layout));
     app.add_systems(
         PostUpdate,

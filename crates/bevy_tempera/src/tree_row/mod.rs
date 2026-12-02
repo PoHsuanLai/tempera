@@ -50,13 +50,13 @@ pub use components::{
 };
 pub use spawn::{TreeRowSpec, TreeRowStyle, TreeRowTokens, spawn_tree_row};
 
-// `TreeRowPlugin` is defined below; named here so the module's exports read
+// `TreeRowStylePlugin` is defined below; named here so the module's exports read
 // as one list.
 
 /// Hover painting and chevron art for [`TreeRow`]s.
-pub struct TreeRowPlugin;
+pub struct TreeRowStylePlugin;
 
-impl Plugin for TreeRowPlugin {
+impl Plugin for TreeRowStylePlugin {
     fn build(&self, app: &mut App) {
         app.register_type::<components::TreeRow>();
         app.register_type::<components::TreeRowLabel>();

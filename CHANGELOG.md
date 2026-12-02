@@ -22,7 +22,7 @@ git. Targets Bevy 0.20.
 | (new) | `bevy_tempera = { features = ["dock"] }` for dock colours |
 
 Type names (`TemperaPlugins`, `TemperaSystems`, `TemperaInputPlugin`, ...) are
-unchanged; only crate and package names moved.
+unchanged by the crate rename; the renames in Changed are separate.
 
 ### Added
 
@@ -38,8 +38,10 @@ unchanged; only crate and package names moved.
   prerequisite panics at startup and names it.
 - **Features** `dock` and `input` on `bevy_tempera`: dock chrome (divider hover tint,
   page-strip chips, section cards) and command-backed shortcuts and menu registries.
+- **Theme API.** `ThemeConfig` (`Base`, `Density`, `TextScale`) generates `Tokens`,
+  `Spacing` and `Typography`; `Metrics` and `StyledNode` read them.
 - **Theme tokens as components.** `ThemeToken`, `ThemeBg`, `ThemeFg`,
-  `ThemeBorder`: a node declares which palette slot paints it and `ThemePlugin`
+  `ThemeBorder`: a node declares which palette slot paints it and `TemperaThemePlugin`
   repaints when `ColorPalette` changes. `contrast_ratio(a, b)` (WCAG 2.x).
 - **CSS-style transitions.** `Transition<T>` (fixed duration, cubic-bezier easing,
   retargeting), `TransitionPlugin<T>`, a `ReducedMotion` resource, and a `Motion`
@@ -63,8 +65,9 @@ unchanged; only crate and package names moved.
   observers from `bevy_tempera::self_update`, or handle `ValueChange` yourself.
   Do not register Bevy's `slider_self_update` next to a number field.
 - **Events are `EntityEvent`s.** `DialogDismissed`, `MenuItemActivated`,
-  `MenuClosed` and `SubmitText` are observed with `On<..>`, not read with
-  `MessageReader`. `MenuItemActivated::entity` is now `origin`; `MenuClosed` carries
+  `MenuClosed` and `TextSubmitted` are observed with `On<..>`, not read with
+  `MessageReader`. `MenuItemActivated` targets the activated row (`item`) and carries
+  the menu `id` plus `origin`, an echo of `MenuItemSpec::origin`; `MenuClosed` carries
   the closed `root`.
 - **Tabs** are Bevy's `TabList`/`Tab`/`SelectedTab` with `ValueChange<Option<Entity>>`.
   `TabsActive`, `TabTrigger`, `TabsChangeRequested`, `TabsChanged` and
@@ -94,10 +97,46 @@ unchanged; only crate and package names moved.
   `SettingsSelfUpdate(false)` to receive proposals instead.
 - `spawn_separator` no longer takes a style argument (the rule is painted from the
   `Border` theme token), and `SeparatorStyle` is removed.
+- `button::Selected` is now a re-export of `bevy::ui::Selected`, not a type of its own.
 - Id and spec components (`PaneId`, `CommandId`, `TreeId`, `ButtonVariant`, ...) are
   `#[component(immutable)]`: replace by inserting a new value.
 - Closing a context menu restores the focus it found; Escape on a dropdown row
   refocuses the trigger.
+- **`ThemeConfig` drives the tokens.** `Tokens`, `Spacing` and `Typography` are rebuilt
+  from it whenever it changes, insertion included; an incoherent config logs and keeps
+  the old tokens. Do not insert `Tokens` yourself.
+- **Chord persistence fails loudly.** `Chord::serialize` returns `None` if any key has
+  no name; `Chord::deserialize` returns `None` if any name is unknown (both used to
+  drop the key, so `Ctrl+<unnamed>` reloaded as bare `Ctrl`). A bad saved entry is
+  skipped with a warning and the default stays; `rebind` returns
+  `RebindError::UnnamedKey` and changes nothing.
+- **Layout `apply` returns `Result`.** `DockLayout::apply` and `TreeState::apply` return
+  `Result<(), ApplyError>` (one enum per crate) instead of logging; the dock now also
+  refuses a future-`version` file, as the tree did.
+- **Naming.**
+  - Styled plugins are `XStylePlugin` (`CardStylePlugin`, `SelectStylePlugin`,
+    `TooltipStylePlugin`, `ToastStylePlugin`, `CommandStylePlugin`,
+    `NumberFieldStylePlugin`, `TabsStylePlugin`, `DialogStylePlugin`,
+    `ContextMenuStylePlugin`, `DropdownMenuStylePlugin`, `KbdStylePlugin`,
+    `ListRowStylePlugin`, `SettingRowStylePlugin`, `TreeRowStylePlugin`,
+    `SeparatorStylePlugin`, `ProgressStylePlugin`); `TemperaInputWidgetsPlugin` is
+    `TemperaInputStylePlugin`; `ThemePlugin` is `TemperaThemePlugin`.
+  - `DockBuildSet`, `DockChipSet`, `SettingsBuildSet` are `DockBuildSystems`,
+    `DockChipSystems`, `SettingsBuildSystems`.
+  - `SubmitText` is `TextSubmitted`; `dialog/messages.rs` is `events.rs`.
+  - Spawn variants: `_sized` for a size enum (`spawn_button_sized`,
+    `spawn_switch_sized`), `_with(.., Spec)` otherwise: `spawn_number_field_with`
+    (was `_configured`), `spawn_text_input_with(.., TextInputSpec)` (was `_variant` and
+    `_with_icon`), `spawn_command_with(.., CommandSpec)` (was `_with_icon`),
+    `spawn_kbd_with(.., KbdSpec, ..)` (was `spawn_kbd_in`).
+- **Public surface.** `bevy_tempera`'s `repaint_needed`, `repaint_needed_on` and
+  `checked_removed_on`, the input crate's `dispatch_commands`, `drain_held_claims`,
+  `HeldClaims`, `apply_saved_bindings`, `strip_unbound_keybinds`,
+  `dispatch_has_work`, and the dock's `redistribute_flex` are crate-private;
+  `apply_active_page` is `#[doc(hidden)]`. The chord constructors are
+  `bevy_tempera_input::chord::{key, shift, alt, multi, cmd, cmd_shift}`; the crate root
+  no longer re-exports them (`cmd_chord` is gone). The `dock` and `input` features
+  re-export their crates as `bevy_tempera::dock_core` and `bevy_tempera::input_core`.
 - Relative luminance uses `bevy_color`.
 - The unused `tracing` dependencies of the dock, settings and tree crates and the
   unused `serde` dependency of settings are dropped. The styled crate now packages
@@ -105,8 +144,7 @@ unchanged; only crate and package names moved.
 
 ### Removed
 
-- `TemperaPlugin` (use `TemperaPlugins`), `bevy_tempera::button::Selected` (use
-  `bevy::ui::Selected`), `Spring`, `EaseTween`, `RebuildRequested`, `ToastNodes`,
+- `TemperaPlugin` (use `TemperaPlugins`), `Spring`, `EaseTween`, `RebuildRequested`, `ToastNodes`,
   `ActiveTab`, `repaint_chips` and `repaint_sidebar_hover`.
 - `KeybindsPath`, `SavedKeybinds::load` / `save` / `storage_path`,
   `TemperaInputPlugin::new` / `at`, `WindowChromeInset` (the library no longer touches
@@ -124,4 +162,5 @@ unchanged; only crate and package names moved.
   fire. Override with `DispatchWhileTyping { all: true, .. }` or the
   `FiresWhileTyping` marker; `DispatchWhileTyping::option_types_characters` sets the
   Alt rule per platform.
-- Rustdoc builds without warnings under `-D warnings`.
+- Rustdoc builds without warnings under `-D warnings`. Every crate sets
+  `#![warn(missing_docs)]` and documents its public items.

@@ -164,10 +164,14 @@ impl<const N: usize> From<[&str; N]> for KbdChord {
     }
 }
 
+/// The theme slices [`spawn_kbd`] reads.
 #[derive(SystemParam)]
 pub struct KbdStyle<'w> {
+    /// The colour palette.
     pub palette: Res<'w, ColorPalette>,
+    /// The type ramp.
     pub typography: Res<'w, Typography>,
+    /// The font handles.
     pub font: Res<'w, FontHandle>,
 }
 
@@ -217,8 +221,11 @@ pub fn spawn_chord_inline(
 /// What a keycap is painted in.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct KbdColors {
+    /// Cap background.
     pub fill: Color,
+    /// Cap border.
     pub border: Color,
+    /// Glyph colour.
     pub glyph: Color,
 }
 
@@ -257,11 +264,13 @@ pub struct KbdCustomColors;
 /// Spawn a row of styled chips for a `KbdChord`. Returns the row
 /// entity so the caller can re-parent it.
 pub fn spawn_kbd(commands: &mut Commands, style: &KbdStyle, chord: impl Into<KbdChord>) -> Entity {
-    spawn_kbd_in(
+    spawn_kbd_with(
         commands,
         chord,
-        KbdColors::standard(&style.palette),
-        Repaint::FollowsPalette,
+        KbdSpec {
+            colors: KbdColors::standard(&style.palette),
+            repaint: Repaint::FollowsPalette,
+        },
         &style.font,
         &style.typography,
     )
@@ -276,15 +285,24 @@ pub enum Repaint {
     CallerOwns,
 }
 
+/// What [`spawn_kbd_with`] varies: the cap colours and who keeps them current.
+#[derive(Clone, Copy, Debug)]
+pub struct KbdSpec {
+    /// Fill, border and glyph colours.
+    pub colors: KbdColors,
+    /// Whether the palette repaint may overwrite `colors`.
+    pub repaint: Repaint,
+}
+
 /// [`spawn_kbd`] with the colours chosen by the caller.
-pub fn spawn_kbd_in(
+pub fn spawn_kbd_with(
     commands: &mut Commands,
     chord: impl Into<KbdChord>,
-    colors: KbdColors,
-    repaint: Repaint,
+    spec: KbdSpec,
     font: &FontHandle,
     typography: &Typography,
 ) -> Entity {
+    let KbdSpec { colors, repaint } = spec;
     let chord: KbdChord = chord.into();
     let row = commands
         .spawn((
@@ -375,9 +393,10 @@ fn repaint_kbd(
     }
 }
 
-pub struct KbdPlugin;
+/// Adds the kbd styling systems.
+pub struct KbdStylePlugin;
 
-impl Plugin for KbdPlugin {
+impl Plugin for KbdStylePlugin {
     fn build(&self, app: &mut App) {
         app.register_type::<KbdCustomColors>();
         app.register_type::<KbdCap>();
@@ -401,8 +420,8 @@ mod tests {
         app.add_plugins(MinimalPlugins)
             .add_plugins(bevy::asset::AssetPlugin::default())
             .add_plugins(bevy::text::TextPlugin)
-            .add_plugins(crate::theme::ThemePlugin)
-            .add_plugins(KbdPlugin);
+            .add_plugins(crate::theme::TemperaThemePlugin)
+            .add_plugins(KbdStylePlugin);
         app.update();
         app
     }
@@ -485,8 +504,8 @@ mod shared_style_tests {
         app.add_plugins(MinimalPlugins)
             .add_plugins(bevy::asset::AssetPlugin::default())
             .add_plugins(bevy::text::TextPlugin)
-            .add_plugins(crate::theme::ThemePlugin)
-            .add_plugins(KbdPlugin);
+            .add_plugins(crate::theme::TemperaThemePlugin)
+            .add_plugins(KbdStylePlugin);
         app.update();
         app
     }
@@ -498,11 +517,10 @@ mod shared_style_tests {
         let colors = colors_of(&style.palette);
         let font = style.font.clone();
         let typography = style.typography.clone();
-        let row = spawn_kbd_in(
+        let row = spawn_kbd_with(
             &mut commands,
             KbdChord::from(KeyCode::Comma),
-            colors,
-            repaint,
+            KbdSpec { colors, repaint },
             &font,
             &typography,
         );

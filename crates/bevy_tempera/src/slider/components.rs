@@ -20,13 +20,17 @@ pub struct SliderFill;
 #[reflect(Component)]
 #[component(immutable)]
 pub enum SliderSize {
+    /// Thin track, small thumb.
     Sm,
+    /// The default.
     #[default]
     Md,
+    /// Thick track, large thumb.
     Lg,
 }
 
 impl SliderSize {
+    /// Track thickness in logical pixels.
     #[inline]
     #[must_use]
     pub const fn track_height(self) -> f32 {
@@ -37,6 +41,7 @@ impl SliderSize {
         }
     }
 
+    /// Thumb diameter in logical pixels.
     #[inline]
     #[must_use]
     pub const fn thumb_diameter(self) -> f32 {

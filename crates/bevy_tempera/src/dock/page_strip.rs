@@ -9,7 +9,7 @@ use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 use bevy::ui::Checked;
 use bevy_resvg::prelude::{SvgColor, UiSvg};
-use bevy_tempera_dock::{DockChipSet, PageChip, PageStrip};
+use bevy_tempera_dock::{DockChipSystems, PageChip, PageStrip};
 
 use crate::theme::ColorPalette;
 
@@ -146,7 +146,7 @@ pub(super) fn build(app: &mut App) {
         paint_chips
             .run_if(chips_need_paint)
             .in_set(crate::TemperaSystems::Repaint)
-            .after(DockChipSet),
+            .after(DockChipSystems),
     );
 }
 

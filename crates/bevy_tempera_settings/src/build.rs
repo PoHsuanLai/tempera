@@ -18,15 +18,20 @@ use crate::tab::{SettingsTab, TabBody, TabId, TabLabel, TabOrder};
 /// order itself `.after` this — though content that polls for its body by
 /// id does not need to care.
 #[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct SettingsBuildSet;
+pub struct SettingsBuildSystems;
 
 /// Theme and layout the build reads.
 #[derive(SystemParam)]
 pub struct SettingsStyle<'w> {
+    /// The colour palette.
     pub palette: Res<'w, ColorPalette>,
+    /// The type ramp.
     pub typography: Res<'w, Typography>,
+    /// The font handles.
     pub font: Res<'w, FontHandle>,
+    /// Style of the dialog card.
     pub dialog: DialogStyle<'w>,
+    /// Settings layout.
     pub layout: Res<'w, SettingsLayout>,
 }
 

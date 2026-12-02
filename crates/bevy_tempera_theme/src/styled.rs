@@ -245,11 +245,11 @@ fn apply(tokens: &Tokens, style: &StyledNode, mut node: Mut<Node>) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Base, Density, ThemeConfig, ThemePlugin};
+    use crate::{Base, Density, TemperaThemePlugin, ThemeConfig};
 
     fn app() -> App {
         let mut app = App::new();
-        app.add_plugins(ThemePlugin);
+        app.add_plugins(TemperaThemePlugin);
         app
     }
 
@@ -313,8 +313,7 @@ mod tests {
             base: Base::EIGHT,
             ..default()
         };
-        app.insert_resource(coarse)
-            .insert_resource(coarse.build().expect("base 8 is coherent"));
+        app.insert_resource(coarse);
         app.update();
 
         assert_eq!(
@@ -335,8 +334,7 @@ mod tests {
             density: Density::Spacious,
             ..default()
         };
-        app.insert_resource(spacious)
-            .insert_resource(spacious.build().unwrap());
+        app.insert_resource(spacious);
         app.update();
         assert_eq!(app.world().get::<Node>(e).unwrap().height, Val::Px(32.0));
     }
@@ -415,8 +413,7 @@ mod tests {
             base: Base::EIGHT,
             ..default()
         };
-        app.insert_resource(coarse)
-            .insert_resource(coarse.build().expect("base 8 is coherent"));
+        app.insert_resource(coarse);
         app.update();
 
         assert_eq!(

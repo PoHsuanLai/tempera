@@ -18,7 +18,7 @@ use bevy_tempera_settings::{
 /// needs and a loaded font, so the build does not park waiting for one.
 fn test_app() -> App {
     let mut app = App::new();
-    // `ThemePlugin` rather than three hand-rolled `init_resource` calls: the
+    // `TemperaThemePlugin` rather than three hand-rolled `init_resource` calls: the
     // token set grows (it gained `Tokens` and `ThemeConfig` when the theme
     // became a function), and a test that lists the resources by hand goes
     // from green to a `SystemParam` panic the moment a widget reads a new
@@ -29,7 +29,7 @@ fn test_app() -> App {
     app.add_plugins((
         bevy::ui_widgets::ScrollAreaPlugin,
         TemperaSettingsPlugin,
-        bevy_tempera::ThemePlugin,
+        bevy_tempera::TemperaThemePlugin,
     ))
     .init_resource::<Assets<Font>>();
 
@@ -650,7 +650,7 @@ fn a_palette_swap_repaints_the_selected_entry() {
 #[should_panic(expected = "TemperaSettingsPlugin requires DefaultPlugins")]
 fn the_plugin_names_the_missing_scroll_area_plugin() {
     let mut app = App::new();
-    app.add_plugins((TemperaSettingsPlugin, bevy_tempera::ThemePlugin));
+    app.add_plugins((TemperaSettingsPlugin, bevy_tempera::TemperaThemePlugin));
     app.finish();
 }
 
@@ -658,7 +658,7 @@ fn the_plugin_names_the_missing_scroll_area_plugin() {
 fn the_scroll_area_plugin_may_come_after_the_settings_plugin() {
     // Checked in `finish`, after every plugin is built, so order is free.
     let mut app = App::new();
-    app.add_plugins((TemperaSettingsPlugin, bevy_tempera::ThemePlugin))
+    app.add_plugins((TemperaSettingsPlugin, bevy_tempera::TemperaThemePlugin))
         .add_plugins(bevy::ui_widgets::ScrollAreaPlugin);
     app.finish();
 }

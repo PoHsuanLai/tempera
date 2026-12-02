@@ -1,4 +1,5 @@
 #![cfg_attr(docsrs, feature(doc_cfg))]
+#![warn(missing_docs)]
 //! A tree view's hierarchy, expansion and filtering. It computes the visible rows
 //! and spawns nothing; the row is drawn by somebody else.
 //!
@@ -34,6 +35,7 @@ pub mod visible;
 
 pub use filter::{FilterNode, matches, surviving};
 pub use item::{DefaultOpen, GroupId, ParentGroup, TreeId, TreeItem, TreeName};
+pub use persist::ApplyError;
 pub use query::TreeQuery;
 pub use state::{FORMAT_VERSION, TreeState};
 pub use visible::{

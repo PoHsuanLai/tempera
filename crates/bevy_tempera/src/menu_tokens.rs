@@ -32,10 +32,15 @@ use bevy_tempera_theme::{ColorPalette, FontHandle, Typography};
 #[derive(Resource, Clone, Debug, Reflect)]
 #[reflect(Resource)]
 pub struct MenuTokens {
+    /// Popup width in logical pixels.
     pub width: f32,
+    /// Row height.
     pub item_height: f32,
+    /// Horizontal row padding.
     pub item_padding_x: f32,
+    /// Popup corner radius.
     pub corner_radius: f32,
+    /// Popup border width.
     pub border_width: f32,
 
     /// Hover/keyboard-focus row background.
@@ -134,9 +139,13 @@ pub fn sync_menu_tokens(palette: Res<ColorPalette>, mut tokens: ResMut<MenuToken
 /// the bundle and the coupling shows up at compile time.
 #[derive(SystemParam)]
 pub struct MenuStyle<'w> {
+    /// The colour palette.
     pub palette: Res<'w, ColorPalette>,
+    /// The type ramp.
     pub typography: Res<'w, Typography>,
+    /// The font handles.
     pub font: Res<'w, FontHandle>,
+    /// Popup menu tokens.
     pub menu: Res<'w, MenuTokens>,
 }
 

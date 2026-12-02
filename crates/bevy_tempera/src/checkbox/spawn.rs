@@ -15,9 +15,13 @@ const BORDER: f32 = 1.0;
 /// Tokens read by checkbox systems.
 #[derive(SystemParam)]
 pub struct CheckboxStyle<'w> {
+    /// The colour palette.
     pub palette: Res<'w, ColorPalette>,
+    /// Control geometry from the theme.
     pub metrics: Metrics<'w>,
+    /// The type ramp.
     pub typography: Res<'w, Typography>,
+    /// The font handles.
     pub font: Res<'w, FontHandle>,
 }
 

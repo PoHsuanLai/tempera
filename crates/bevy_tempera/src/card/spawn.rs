@@ -29,8 +29,11 @@ pub struct CardTokens {
 /// size has drifted back into the spawn path.
 #[derive(SystemParam)]
 pub struct CardStyle<'w> {
+    /// The colour palette.
     pub palette: Res<'w, ColorPalette>,
+    /// The type ramp.
     pub typography: Res<'w, Typography>,
+    /// The font handles.
     pub font: Res<'w, FontHandle>,
 }
 

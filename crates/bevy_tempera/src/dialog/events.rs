@@ -15,6 +15,7 @@ use bevy::prelude::*;
 #[derive(EntityEvent, Debug, Clone, Copy, Reflect)]
 #[reflect(Event)]
 pub struct DialogDismissed {
+    /// The dialog root that was dismissed.
     #[event_target]
     pub dialog: Entity,
 }

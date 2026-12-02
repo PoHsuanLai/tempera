@@ -71,6 +71,7 @@ use bevy::prelude::*;
 pub struct MenuSurface(pub String);
 
 impl MenuSurface {
+    /// The surface name.
     pub fn as_str(&self) -> &str {
         &self.0
     }
@@ -94,10 +95,12 @@ impl From<&str> for MenuSurface {
 pub struct MenuLabel(pub Cow<'static, str>);
 
 impl MenuLabel {
+    /// A label from a string or static text.
     pub fn new(label: impl Into<Cow<'static, str>>) -> Self {
         Self(label.into())
     }
 
+    /// The label text.
     pub fn as_str(&self) -> &str {
         &self.0
     }
@@ -655,7 +658,10 @@ mod tests {
 
     #[test]
     fn a_tracked_row_shows_the_live_binding() {
-        let mut app = app_with_command("edit.undo", Some(bevy_tempera_input::key(KeyCode::KeyZ)));
+        let mut app = app_with_command(
+            "edit.undo",
+            Some(bevy_tempera_input::chord::key(KeyCode::KeyZ)),
+        );
         let w = app.world_mut();
         w.spawn((
             menu_item("s", "Undo"),
@@ -670,7 +676,10 @@ mod tests {
     fn a_rebind_between_openings_shows_the_new_chord() {
         use bevy_tempera_input::{CommandRegistry, Keybind};
 
-        let mut app = app_with_command("edit.undo", Some(bevy_tempera_input::key(KeyCode::KeyZ)));
+        let mut app = app_with_command(
+            "edit.undo",
+            Some(bevy_tempera_input::chord::key(KeyCode::KeyZ)),
+        );
         let w = app.world_mut();
         w.spawn((
             menu_item("s", "Undo"),
@@ -684,7 +693,7 @@ mod tests {
             .get("edit.undo")
             .expect("registered");
         w.entity_mut(command)
-            .insert(Keybind(bevy_tempera_input::key(KeyCode::KeyY)));
+            .insert(Keybind(bevy_tempera_input::chord::key(KeyCode::KeyY)));
 
         let second = collect_surface(w, "s");
         assert_eq!(shortcut_glyphs(&second[0]), Some(vec!["Y".to_owned()]));
@@ -694,7 +703,10 @@ mod tests {
     fn an_unbind_between_openings_drops_the_keycap() {
         use bevy_tempera_input::{CommandRegistry, Keybind};
 
-        let mut app = app_with_command("edit.undo", Some(bevy_tempera_input::key(KeyCode::KeyZ)));
+        let mut app = app_with_command(
+            "edit.undo",
+            Some(bevy_tempera_input::chord::key(KeyCode::KeyZ)),
+        );
         let w = app.world_mut();
         w.spawn((
             menu_item("s", "Undo"),
@@ -713,7 +725,10 @@ mod tests {
 
     #[test]
     fn a_command_nothing_registered_shows_no_keycap() {
-        let mut app = app_with_command("edit.undo", Some(bevy_tempera_input::key(KeyCode::KeyZ)));
+        let mut app = app_with_command(
+            "edit.undo",
+            Some(bevy_tempera_input::chord::key(KeyCode::KeyZ)),
+        );
         let w = app.world_mut();
         w.spawn((
             menu_item("s", "Ghost"),

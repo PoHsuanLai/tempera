@@ -6,9 +6,12 @@ use super::components::{Switch, SwitchSize, SwitchThumb};
 use crate::anim::Transition;
 use crate::theme::{ColorPalette, Tokens};
 
+/// The theme slices [`spawn_switch`] reads.
 #[derive(SystemParam)]
 pub struct SwitchStyle<'w> {
+    /// The colour palette.
     pub palette: Res<'w, ColorPalette>,
+    /// The derived token set.
     pub tokens: Res<'w, Tokens>,
 }
 

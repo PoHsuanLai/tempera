@@ -145,11 +145,11 @@ mod tests {
     use super::*;
     use bevy_tempera_dock::{Row, Section, SectionId, SectionLabel, TemperaDockPlugin, add_row};
 
-    use crate::theme::ThemePlugin;
+    use crate::theme::TemperaThemePlugin;
 
     fn app() -> App {
         let mut app = App::new();
-        app.add_plugins((TemperaDockPlugin, ThemePlugin));
+        app.add_plugins((TemperaDockPlugin, TemperaThemePlugin));
         build(&mut app);
         app
     }

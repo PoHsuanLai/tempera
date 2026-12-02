@@ -14,8 +14,8 @@
 
 use bevy::prelude::*;
 use bevy_tempera_theme::{
-    Base, ColorPalette, ControlSize, Density, Metrics, Scale, Spacing, Step, TextScale,
-    ThemeConfig, ThemePlugin, Tokens, Typography,
+    Base, ColorPalette, ControlSize, Density, Metrics, Scale, Spacing, Step, TemperaThemePlugin,
+    TextScale, ThemeConfig, Tokens, Typography,
 };
 
 #[test]
@@ -23,7 +23,7 @@ fn the_tokens_stand_up_without_a_widget_crate() {
     // Every public entry point, exercised from outside. If this file compiles,
     // the token layer is genuinely independent of the widget layer.
     let mut app = App::new();
-    app.add_plugins(ThemePlugin);
+    app.add_plugins(TemperaThemePlugin);
 
     assert!(app.world().get_resource::<ColorPalette>().is_some());
     assert!(app.world().get_resource::<Spacing>().is_some());
@@ -52,7 +52,7 @@ fn metrics_reads_geometry_without_any_widget_type() {
     // it in a schedule. Doing that here — outside the widget crate — is what
     // shows the geometry half of the API is not secretly widget-coupled.
     let mut app = App::new();
-    app.add_plugins(ThemePlugin);
+    app.add_plugins(TemperaThemePlugin);
 
     fn read_a_control_height(metrics: Metrics, mut out: ResMut<Captured>) {
         out.0 = metrics.control(ControlSize::Md).get();

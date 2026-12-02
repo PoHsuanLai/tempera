@@ -11,7 +11,9 @@
 //! # Tolerance
 //!
 //! A saved layout and a running build disagree whenever the app has gained or
-//! lost a panel since the file was written. Neither case is an error:
+//! lost a panel since the file was written. Neither case is an error (a file
+//! from a *newer* format, or one that reconciles into an invalid tree, is: see
+//! [`ApplyError`]):
 //!
 //! - a declared pane the save does not mention is **appended**, with the
 //!   size and visibility it was declared with
@@ -37,7 +39,45 @@
 use bevy::prelude::*;
 
 use crate::node::{Axis, PaneId, PaneSize, PaneVisibility};
-use crate::tree::{DockLayout, DockTree};
+use crate::tree::{DockLayout, DockTree, TreeError};
+
+/// Why [`DockLayout::apply`] left the live layout alone.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ApplyError {
+    /// The dock has not built a layout yet, so there is nothing to reconcile against.
+    NoLiveLayout,
+    /// The file was written by a newer build than this one understands.
+    FutureVersion {
+        /// The `version` in the saved layout.
+        found: u32,
+        /// The highest version this build reads.
+        supported: u32,
+    },
+    /// The saved layout, once reconciled, is not a buildable tree.
+    Invalid(TreeError),
+}
+
+impl std::fmt::Display for ApplyError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::NoLiveLayout => write!(f, "no live layout to reconcile against"),
+            Self::FutureVersion { found, supported } => write!(
+                f,
+                "saved layout is format {found} but this build understands at most {supported}"
+            ),
+            Self::Invalid(e) => write!(f, "saved layout did not reconcile into a valid tree: {e}"),
+        }
+    }
+}
+
+impl std::error::Error for ApplyError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Invalid(e) => Some(e),
+            _ => None,
+        }
+    }
+}
 
 impl DockLayout {
     /// Read the live layout out of the world.
@@ -57,19 +97,24 @@ impl DockLayout {
     /// The saved tree wins on *shape* — splits, order, sizes, visibility. The
     /// declared tree contributes any pane the save predates. See the module
     /// docs for why unknown saved panes are kept rather than pruned.
-    pub fn apply(&self, world: &mut World) {
-        let Some(declared) = world.get_resource::<DockLayout>() else {
-            warn!("[bevy_tempera_dock] apply: no live layout to reconcile against; ignoring");
-            return;
-        };
-        let reconciled = self.reconcile_against(declared);
-        if let Err(e) = reconciled.validate() {
-            error!(
-                "[bevy_tempera_dock] saved layout did not reconcile into a valid tree: {e}; keeping the declared layout"
-            );
-            return;
+    ///
+    /// # Errors
+    ///
+    /// The live layout is left untouched on any [`ApplyError`].
+    pub fn apply(&self, world: &mut World) -> Result<(), ApplyError> {
+        if self.version > crate::tree::FORMAT_VERSION {
+            return Err(ApplyError::FutureVersion {
+                found: self.version,
+                supported: crate::tree::FORMAT_VERSION,
+            });
         }
+        let declared = world
+            .get_resource::<DockLayout>()
+            .ok_or(ApplyError::NoLiveLayout)?;
+        let reconciled = self.reconcile_against(declared);
+        reconciled.validate().map_err(ApplyError::Invalid)?;
         world.insert_resource(reconciled);
+        Ok(())
     }
 
     /// Merge a saved tree with the panes `declared` adds since it was written.
@@ -353,5 +398,52 @@ mod tests {
         world.insert_resource(row(&["a", "b"]));
         let captured = DockLayout::capture(&world).expect("a built layout");
         assert_eq!(ids(&captured), ["a", "b"]);
+    }
+
+    #[test]
+    fn apply_refuses_a_future_version_and_keeps_the_live_layout() {
+        let mut world = World::new();
+        world.insert_resource(row(&["a", "b"]));
+        let mut saved = row(&["x", "y"]);
+        saved.version = crate::tree::FORMAT_VERSION + 1;
+
+        assert_eq!(
+            saved.apply(&mut world),
+            Err(ApplyError::FutureVersion {
+                found: crate::tree::FORMAT_VERSION + 1,
+                supported: crate::tree::FORMAT_VERSION,
+            })
+        );
+        assert_eq!(ids(world.resource::<DockLayout>()), ["a", "b"]);
+    }
+
+    #[test]
+    fn apply_without_a_live_layout_is_an_error() {
+        let mut world = World::new();
+        assert_eq!(
+            row(&["a", "b"]).apply(&mut world),
+            Err(ApplyError::NoLiveLayout)
+        );
+    }
+
+    #[test]
+    fn apply_rejects_a_tree_that_cannot_be_built() {
+        let mut world = World::new();
+        world.insert_resource(row(&["a", "b"]));
+        let bad = row(&["x", "x"]);
+
+        assert_eq!(
+            bad.apply(&mut world),
+            Err(ApplyError::Invalid(TreeError::DuplicatePaneId("x".into())))
+        );
+        assert_eq!(ids(world.resource::<DockLayout>()), ["a", "b"]);
+    }
+
+    #[test]
+    fn apply_adopts_a_current_layout() {
+        let mut world = World::new();
+        world.insert_resource(row(&["a", "b"]));
+        assert_eq!(row(&["b", "a"]).apply(&mut world), Ok(()));
+        assert_eq!(ids(world.resource::<DockLayout>()), ["b", "a"]);
     }
 }

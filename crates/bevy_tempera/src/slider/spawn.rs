@@ -11,6 +11,7 @@ use crate::theme::ColorPalette;
 /// Theme tokens read by slider spawn / paint systems.
 #[derive(SystemParam)]
 pub struct SliderStyle<'w> {
+    /// The colour palette.
     pub palette: Res<'w, ColorPalette>,
 }
 

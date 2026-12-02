@@ -20,7 +20,7 @@
 //! mid-hold never gets its note-off, and hangs forever.
 //!
 //! This is why the claim stores the entity and the payload rather than
-//! re-deriving them, and why [`HeldClaims`] is keyed by the chord's keys: the
+//! re-deriving them, and why `HeldClaims` is keyed by the chord's keys: the
 //! release we must match is "the same physical keys came up", regardless of
 //! what else moved.
 //!
@@ -28,7 +28,7 @@
 //!
 //! A held command whose key is still down when the window loses focus would
 //! otherwise never see its release — alt-tab with a note held and it sustains
-//! forever. [`drain_held_claims`] releases every outstanding claim on focus
+//! forever. `drain_held_claims` releases every outstanding claim on focus
 //! loss and on exit, so this is handled once here rather than by every held
 //! command individually.
 
@@ -87,7 +87,7 @@ impl ChordKeys {
     }
 
     /// Whether, with a text field focused, this chord is the field's own
-    /// input rather than an app shortcut. See [`dispatch_commands`] for the
+    /// input rather than an app shortcut. See `dispatch_commands` for the
     /// rule.
     fn is_text_input(&self, option_types_characters: bool) -> bool {
         let held = |keys: &[KeyCode]| self.0.iter().any(|k| keys.contains(k));
@@ -125,7 +125,7 @@ impl ChordKeys {
 /// One entry per chord: `chord -> (the command that claimed it, its payload)`.
 #[derive(Resource, Default, Reflect)]
 #[reflect(from_reflect = false)]
-pub struct HeldClaims {
+pub(crate) struct HeldClaims {
     #[reflect(ignore)]
     claims: Vec<(ChordKeys, Entity, HeldPayload)>,
 }
@@ -146,11 +146,12 @@ impl HeldClaims {
         std::mem::take(&mut self.claims)
     }
 
-    pub fn len(&self) -> usize {
+    #[cfg(test)]
+    fn len(&self) -> usize {
         self.claims.len()
     }
 
-    pub fn is_empty(&self) -> bool {
+    fn is_empty(&self) -> bool {
         self.claims.is_empty()
     }
 }
@@ -158,7 +159,7 @@ impl HeldClaims {
 /// The policy for shortcuts while a text field has keyboard focus.
 ///
 /// By default dispatch suppresses the chords that are the field's own input;
-/// see [`dispatch_commands`]. Set `all` to dispatch everything anyway.
+/// see `dispatch_commands`. Set `all` to dispatch everything anyway.
 #[derive(Resource, Clone, Copy, Debug, PartialEq, Eq, Reflect)]
 #[reflect(Resource, Default)]
 pub struct DispatchWhileTyping {
@@ -218,7 +219,7 @@ struct Candidate {
 /// [`DispatchWhileTyping`] resource, or per command with [`FiresWhileTyping`]
 /// (for example `Escape`). Releases are never suppressed: a claimed press
 /// always gets its release.
-pub fn dispatch_commands(world: &mut World) {
+pub(crate) fn dispatch_commands(world: &mut World) {
     settle_releases(world);
     run_presses(world);
 }
@@ -366,7 +367,7 @@ fn pick_winners(world: &mut World, candidates: Vec<Candidate>) -> Vec<Candidate>
 ///
 /// Runs when the window loses focus or the app exits, so a held command cannot
 /// be stranded by an alt-tab.
-pub fn drain_held_claims(world: &mut World) {
+pub(crate) fn drain_held_claims(world: &mut World) {
     let claims = world.resource_mut::<HeldClaims>().take_all();
     for (_, entity, payload) in claims {
         if let Some(release) = world.get::<OnRelease>(entity).map(|r| r.0.clone()) {
@@ -375,13 +376,13 @@ pub fn drain_held_claims(world: &mut World) {
     }
 }
 
-/// Run condition for [`dispatch_commands`]: cheap enough to run every frame,
+/// Run condition for `dispatch_commands`: cheap enough to run every frame,
 /// and `false` on the common frame where nothing can happen.
 ///
 /// Dispatch is exclusive, so merely running it serializes the frame. It has
 /// work only when a key went down (a chord may have completed) or a held
 /// command is waiting for its release.
-pub fn dispatch_has_work(
+pub(crate) fn dispatch_has_work(
     keys: Option<Res<ButtonInput<KeyCode>>>,
     claims: Option<Res<HeldClaims>>,
 ) -> bool {

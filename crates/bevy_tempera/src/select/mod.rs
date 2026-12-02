@@ -37,7 +37,7 @@
 
 use bevy::prelude::*;
 
-use crate::context_menu::ContextMenuPlugin;
+use crate::context_menu::ContextMenuStylePlugin;
 
 mod components;
 mod spawn;
@@ -51,17 +51,18 @@ pub use bevy_tempera_widgets::select::{
 pub use components::{SelectChevron, SelectDisplayText};
 pub use spawn::{SelectStyle, spawn_select};
 
-pub struct SelectPlugin;
+/// Adds the select styling systems.
+pub struct SelectStylePlugin;
 
-impl Plugin for SelectPlugin {
+impl Plugin for SelectStylePlugin {
     fn build(&self, app: &mut App) {
         app.register_type::<components::SelectDisplayText>();
         app.register_type::<components::SelectChevron>();
-        info!("[SelectPlugin] registering");
+        info!("[SelectStylePlugin] registering");
         // The menu surface chrome, its tokens and its theme repaint are the
-        // context menu's; `ContextMenuPlugin` adds the behaviour plugin too.
-        if !app.is_plugin_added::<ContextMenuPlugin>() {
-            app.add_plugins(ContextMenuPlugin);
+        // context menu's; `ContextMenuStylePlugin` adds the behaviour plugin too.
+        if !app.is_plugin_added::<ContextMenuStylePlugin>() {
+            app.add_plugins(ContextMenuStylePlugin);
         }
         app.add_observer(systems::dress_popup).add_systems(
             Update,
