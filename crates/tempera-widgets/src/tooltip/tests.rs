@@ -115,6 +115,29 @@ fn leaving_closes_it_and_says_so() {
 }
 
 #[test]
+fn a_popup_removed_by_another_route_does_not_reopen_while_hovered() {
+    let mut app = app();
+    let anchor = app
+        .world_mut()
+        .spawn((Node::default(), Tooltip::new("Save").delay(0)))
+        .id();
+    enter(&mut app, anchor);
+    app.update();
+    app.update();
+    let popup = popup_of(&app, anchor).expect("open");
+
+    // Something other than the pointer leaving (a click handler, say) removes it.
+    app.world_mut().entity_mut(popup).despawn();
+    for _ in 0..4 {
+        app.update();
+    }
+    assert!(
+        popup_of(&app, anchor).is_none(),
+        "the lingering hover timer reopened the tooltip"
+    );
+}
+
+#[test]
 fn leaving_before_the_delay_never_opens() {
     let mut app = app();
     let anchor = app

@@ -239,14 +239,18 @@ fn on_hover_end(
     }
 }
 
-/// A popup that goes away by any route clears its anchor's open marker.
+/// A popup that goes away by any route clears its anchor's open marker, and
+/// its hover timer too: left behind, the timer is long past its delay and would
+/// reopen the tooltip on the next frame. It reopens on the next pointer entry.
 fn on_popup_removed(
     on: On<Remove<TooltipPopup>>,
     popups: Query<&TooltipPopup>,
     mut commands: Commands,
 ) {
     if let Ok(popup) = popups.get(on.entity) {
-        commands.entity(popup.target).try_remove::<TooltipOpen>();
+        commands
+            .entity(popup.target)
+            .try_remove::<(TooltipOpen, TooltipHover)>();
     }
 }
 
