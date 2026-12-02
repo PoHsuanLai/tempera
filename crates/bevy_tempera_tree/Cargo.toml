@@ -1,10 +1,16 @@
 [package]
 name = "bevy_tempera_tree"
-description = "Hierarchy, expansion and filtering for a tree view — no rendering"
+description = "Hierarchy, expansion and filtering for a Bevy tree view, with no rendering"
 version.workspace = true
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+keywords = ["bevy","ui","tree","treeview","gamedev"]
+categories = ["game-development","gui"]
 
 [lints]
 workspace = true
@@ -16,7 +22,6 @@ workspace = true
 # which are reports about the host's data rather than errors of this crate's.
 bevy = { workspace = true, features = ["bevy_log"] }
 serde.workspace = true
-tracing.workspace = true
 
 [dev-dependencies]
 bevy = { workspace = true, features = ["bevy_log"] }
@@ -24,3 +29,7 @@ bevy = { workspace = true, features = ["bevy_log"] }
 # round-trip test writes the same one the host does, so `ron` stays a
 # dev-dependency and never appears in a public signature.
 ron.workspace = true
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]

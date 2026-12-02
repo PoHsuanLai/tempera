@@ -1,10 +1,16 @@
 [package]
 name = "bevy_tempera_dock"
-description = "A recursive split-tree dock for a content-agnostic application shell"
+description = "A recursive split-tree dock for Bevy applications: panes, dividers, resize, persistence"
 version.workspace = true
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+keywords = ["bevy","ui","dock","layout","gamedev"]
+categories = ["game-development","gui"]
 
 [lints]
 workspace = true
@@ -20,7 +26,6 @@ bevy_resvg = "3.0"
 # part in directional navigation.
 bevy = { workspace = true, features = ["bevy_ui", "bevy_picking", "bevy_log", "bevy_input_focus"] }
 serde.workspace = true
-tracing.workspace = true
 # Gating. A section declares `When` — the same condition a command uses to
 # decide whether it applies, and a menu row to decide whether it shows. One
 # vocabulary, so a host writes a predicate once.
@@ -32,3 +37,7 @@ bevy = { workspace = true, features = ["bevy_ui", "bevy_picking", "bevy_log"] }
 # crate's own API is format-agnostic, so `ron` never appears in a public
 # signature.
 ron.workspace = true
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]

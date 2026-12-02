@@ -1,3 +1,4 @@
+#![cfg_attr(docsrs, feature(doc_cfg))]
 //! Keybinds and commands for a content-agnostic application shell.
 //!
 //! This crate knows nothing about what the host application *does*. It

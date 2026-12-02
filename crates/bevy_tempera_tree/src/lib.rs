@@ -1,3 +1,4 @@
+#![cfg_attr(docsrs, feature(doc_cfg))]
 //! A tree view's hierarchy, expansion and filtering — and nothing else.
 //!
 //! A file browser, a layer list, a project outline and a device tree all want

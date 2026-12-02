@@ -1,11 +1,16 @@
 [package]
 name = "bevy_tempera_theme"
+description = "Design tokens for bevy_ui: a generated spacing scale, a palette, and a type ramp"
 version.workspace = true
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Design tokens for bevy_ui — a generated spacing scale, a palette, and a type ramp"
+homepage.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+keywords = ["bevy","ui","theme","design-tokens","gamedev"]
+categories = ["game-development","gui"]
 
 # The theme does not know what a button is.
 #
@@ -31,3 +36,7 @@ bevy = { version = "0.20", features = ["default_font"] }
 
 [lints]
 workspace = true
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]

@@ -1,10 +1,16 @@
 [package]
 name = "bevy_tempera_input"
-description = "Keybinds and commands for a content-agnostic application shell"
+description = "Keybinds, chords and commands for Bevy applications, with no UI"
 version.workspace = true
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+keywords = ["bevy","input","keybindings","commands","gamedev"]
+categories = ["game-development","gui"]
 
 [lints]
 workspace = true
@@ -21,3 +27,7 @@ tracing.workspace = true
 # the lean library feature set leaves out.
 bevy = { version = "0.20", features = ["default_font"] }
 serde_json = "1.0"
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]

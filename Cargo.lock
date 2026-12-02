@@ -1746,7 +1746,7 @@ dependencies = [
 
 [[package]]
 name = "bevy_tempera"
-version = "0.2.0"
+version = "0.1.0"
 dependencies = [
  "bevy",
  "bevy_resvg",
@@ -1758,19 +1758,18 @@ dependencies = [
 
 [[package]]
 name = "bevy_tempera_dock"
-version = "0.2.0"
+version = "0.1.0"
 dependencies = [
  "bevy",
  "bevy_resvg",
  "bevy_tempera_input",
  "ron",
  "serde",
- "tracing",
 ]
 
 [[package]]
 name = "bevy_tempera_input"
-version = "0.2.0"
+version = "0.1.0"
 dependencies = [
  "bevy",
  "serde",
@@ -1780,35 +1779,32 @@ dependencies = [
 
 [[package]]
 name = "bevy_tempera_settings"
-version = "0.2.0"
+version = "0.1.0"
 dependencies = [
  "bevy",
  "bevy_resvg",
  "bevy_tempera",
- "serde",
- "tracing",
 ]
 
 [[package]]
 name = "bevy_tempera_theme"
-version = "0.2.0"
+version = "0.1.0"
 dependencies = [
  "bevy",
 ]
 
 [[package]]
 name = "bevy_tempera_tree"
-version = "0.2.0"
+version = "0.1.0"
 dependencies = [
  "bevy",
  "ron",
  "serde",
- "tracing",
 ]
 
 [[package]]
 name = "bevy_tempera_widgets"
-version = "0.2.0"
+version = "0.1.0"
 dependencies = [
  "accesskit",
  "bevy",
@@ -4587,9 +4583,9 @@ dependencies = [
 
 [[package]]
 name = "pin-project-lite"
-version = "0.2.18"
+version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c938015719552d665fd0553b90d96cd7ff58e83e4c061ca99e6bb78865a72752"
+checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 
 [[package]]
 name = "piper"

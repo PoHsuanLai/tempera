@@ -1,3 +1,4 @@
+#![cfg_attr(docsrs, feature(doc_cfg))]
 //! Unstyled behaviour for `bevy_ui` widgets.
 //!
 //! This crate is to tempera what `bevy_ui_widgets` is to Bevy: the part of a

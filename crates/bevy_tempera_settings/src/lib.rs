@@ -1,3 +1,4 @@
+#![cfg_attr(docsrs, feature(doc_cfg))]
 //! A tabbed settings dialog — the chrome, and nothing that goes in it.
 //!
 //! A sidebar of tabs, a scrollable body, and one tab showing at a time.

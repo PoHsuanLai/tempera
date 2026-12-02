@@ -1,14 +1,16 @@
 [package]
 name = "bevy_tempera"
+description = "Styled, theme-aware UI widgets for bevy_ui: buttons, dialogs, menus, selects, sliders"
 version.workspace = true
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Theme-aware UI widgets for bevy_ui — retained-mode, ECS-native"
-# `assets/` (Inter and the chevron icons) exists only so the examples render
-# from a checkout. The library ships no assets, so keep them out of the package.
-exclude = ["assets/"]
+homepage.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+keywords = ["bevy","ui","widgets","gamedev","theme"]
+categories = ["game-development","gui"]
 
 # The package and the library are both `bevy_tempera`: the styled layer, the
 # counterpart of `bevy_feathers`. The unstyled behaviour layer is the separate
@@ -72,3 +74,7 @@ workspace = true
 [[example]]
 name = "menu_registry"
 required-features = ["input"]
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]

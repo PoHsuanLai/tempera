@@ -41,11 +41,14 @@ members = [
 ]
 
 [workspace.package]
-version = "0.2.0"
+version = "0.1.0"
 edition = "2024"
-authors = ["PoHsuan Lai"]
+authors = ["Po Hsuan Lai"]
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/PoHsuanLai/tempera"
+homepage = "https://github.com/PoHsuanLai/tempera"
+# bevy 0.20.1's MSRV.
+rust-version = "1.97.1"
 
 # Two clippy lints fire constantly on idiomatic Bevy and say nothing useful
 # about this code, so they are allowed workspace-wide.
@@ -71,10 +74,10 @@ ron = "0.12"
 #
 # The package and the library are both `bevy_tempera`, so every use site is
 # `bevy_tempera::button`.
-bevy_tempera = { path = "crates/bevy_tempera" }
+bevy_tempera = { path = "crates/bevy_tempera", version = "0.1.0" }
 
 # The unstyled behaviour layer. Depends on bevy only.
-bevy_tempera_widgets = { path = "crates/bevy_tempera_widgets" }
+bevy_tempera_widgets = { path = "crates/bevy_tempera_widgets", version = "0.1.0" }
 
 # The design tokens, separately depend-able.
 #
@@ -82,7 +85,7 @@ bevy_tempera_widgets = { path = "crates/bevy_tempera_widgets" }
 # a text-input widget to find out. `bevy_tempera_dock` is the case in point: it
 # reads a `ColorPalette` and nothing else, and depended on the whole widget
 # library to do it.
-bevy_tempera_theme = { path = "crates/bevy_tempera_theme" }
+bevy_tempera_theme = { path = "crates/bevy_tempera_theme", version = "0.1.0" }
 
 # Keybinds, commands, and the keyboard vocabulary a keycap is drawn from.
 #
@@ -91,11 +94,11 @@ bevy_tempera_theme = { path = "crates/bevy_tempera_theme" }
 # palette — so they live with the crate that owns bindings, and the widget that
 # draws a chip reads them. The reverse edge existed only so `bevy_tempera_input`
 # could name one `Vec`, and it dragged the whole widget library along.
-bevy_tempera_input = { path = "crates/bevy_tempera_input" }
+bevy_tempera_input = { path = "crates/bevy_tempera_input", version = "0.1.0" }
 
 # The layout tree, resize, drag, persistence. Behaviour only; `bevy_tempera`'s
 # optional `dock` feature paints it.
-bevy_tempera_dock = { path = "crates/bevy_tempera_dock" }
+bevy_tempera_dock = { path = "crates/bevy_tempera_dock", version = "0.1.0" }
 
 # Bevy is unusable in pure debug. Optimize third-party deps even in dev so an
 # example stays runnable; workspace crates stay unoptimized for fast

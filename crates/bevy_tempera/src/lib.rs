@@ -1,3 +1,4 @@
+#![cfg_attr(docsrs, feature(doc_cfg))]
 //! Tempera — theme-aware UI widgets for `bevy_ui`.
 //!
 //! Each widget is its own Bevy plugin. Add the widget plugins you want,
@@ -7,7 +8,7 @@
 //!
 //! Theme data is decomposed into small, independent resources
 //! ([`ColorPalette`], [`Spacing`], [`Typography`], [`FontHandle`],
-//! [`MenuTokens`]). Widget systems pull only the sub-resources they
+//! [`menu_tokens::MenuTokens`]). Widget systems pull only the sub-resources they
 //! actually read, which keeps scheduling parallel and dependencies
 //! visible.
 //!
@@ -65,9 +66,11 @@ pub mod context_menu;
 pub mod cursor;
 pub mod dialog;
 #[cfg(feature = "dock")]
+#[cfg_attr(docsrs, doc(cfg(feature = "dock")))]
 pub mod dock;
 pub mod dropdown_menu;
 #[cfg(feature = "input")]
+#[cfg_attr(docsrs, doc(cfg(feature = "input")))]
 pub mod input;
 pub mod kbd;
 pub mod list_row;
@@ -361,7 +364,7 @@ pub enum TemperaSystems {
     ContextMenu,
 }
 
-/// Run condition for a widget's repaint system: true when [`ColorPalette`](theme::ColorPalette)
+/// Run condition for a widget's repaint system: true when [`ColorPalette`]
 /// changed, any `W` was just spawned, any entity's [`Hovered`](bevy::picking::hover::Hovered)
 /// state changed, or [`Pressed`](bevy::ui::Pressed) was added or removed.
 pub fn repaint_needed<W: Component>(

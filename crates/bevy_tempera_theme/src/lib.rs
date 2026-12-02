@@ -1,3 +1,4 @@
+#![cfg_attr(docsrs, feature(doc_cfg))]
 //! Design tokens for `bevy_ui` — a generated spacing scale, a palette, and a
 //! type ramp.
 //!

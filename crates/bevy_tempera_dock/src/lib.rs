@@ -1,3 +1,4 @@
+#![cfg_attr(docsrs, feature(doc_cfg))]
 //! A recursive split-tree dock for a content-agnostic application shell.
 //!
 //! This crate owns the *layout* — panes, splits, dividers, resize, collapse,
