@@ -16,7 +16,6 @@ use crate::theme::ColorPalette;
 pub(crate) fn submit_on_enter(
     on: On<FocusedInput<KeyboardInput>>,
     inputs: Query<&EditableText, With<bevy::ui_widgets::TextInput>>,
-    mut writer: MessageWriter<SubmitText>,
     mut commands: Commands,
 ) {
     if !on.input.state.is_pressed() || on.input.repeat {
@@ -31,12 +30,10 @@ pub(crate) fn submit_on_enter(
     if editable.allow_newlines || editable.is_composing() {
         return;
     }
-    let ev = SubmitText {
+    commands.trigger(SubmitText {
         entity: on.focused_entity,
         text: editable.value().to_string(),
-    };
-    writer.write(ev.clone());
-    commands.trigger(ev);
+    });
 }
 
 /// Show/hide [`TextInputPlaceholder`] when [`EditableText`] changes or the

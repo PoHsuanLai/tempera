@@ -7,20 +7,20 @@ use super::messages::DialogDismissed;
 use crate::theme::ColorPalette;
 
 /// Bridge Bevy's [`RequestClose`] entity event (emitted on barrier click,
-/// Escape inside the modal, or close button click) into [`DialogDismissed`]
+/// Escape inside the modal, or close button click) into a [`DialogDismissed`] entity event
 /// targeting the ancestor [`Dialog`] root.
 pub(crate) fn on_request_close(
     mut on: On<RequestClose>,
     dialogs: Query<(), With<Dialog>>,
     parents: Query<&ChildOf>,
-    mut writer: MessageWriter<DialogDismissed>,
+    mut commands: Commands,
 ) {
     let mut cur = on.source;
     loop {
         if dialogs.contains(cur) {
-            writer.write(DialogDismissed { dialog: cur });
+            commands.trigger(DialogDismissed { dialog: cur });
             // `RequestClose` propagates and this is a global observer, so it
-            // would run again at every ancestor and write once per hop.
+            // would run again at every ancestor and trigger once per hop.
             on.propagate(false);
             return;
         }

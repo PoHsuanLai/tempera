@@ -27,9 +27,21 @@ fn app() -> App {
         .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
             50,
         )))
+        .init_resource::<Reports>()
+        .add_observer(|on: On<MenuItemActivated>, mut r: ResMut<Reports>| {
+            r.activated.push(on.id.clone());
+        })
+        .add_observer(|_: On<MenuClosed>, mut r: ResMut<Reports>| r.closed += 1)
         .add_observer(dress);
     app.update();
     app
+}
+
+/// What the events reported, in order.
+#[derive(Resource, Default)]
+struct Reports {
+    activated: Vec<String>,
+    closed: usize,
 }
 
 /// What the styled layer does, minus the styling.
@@ -445,14 +457,13 @@ fn activating_a_submenu_item_closes_the_whole_tree() {
 
     assert!(!is_open(&mut app), "the root survived an activation");
     assert_eq!(count::<MenuRootMarker>(&mut app), 0);
-    let messages = app.world().resource::<Messages<MenuItemActivated>>();
-    let activated: Vec<_> = messages
-        .get_cursor()
-        .read(messages)
-        .map(|m| m.id.clone())
-        .collect();
-    assert_eq!(activated, vec!["deep".to_owned()], "reported exactly once");
-    assert_eq!(app.world().resource::<Messages<MenuClosed>>().len(), 1);
+    let reports = app.world().resource::<Reports>();
+    assert_eq!(
+        reports.activated,
+        vec!["deep".to_owned()],
+        "reported exactly once"
+    );
+    assert_eq!(reports.closed, 1);
 }
 
 #[test]
@@ -614,7 +625,7 @@ fn a_press_with_no_menu_open_does_nothing() {
     let mut app = app();
     let outside = app.world_mut().spawn(Node::default()).id();
     press(&mut app, outside, PointerButton::Secondary);
-    assert_eq!(app.world().resource::<Messages<MenuClosed>>().len(), 0);
+    assert_eq!(app.world().resource::<Reports>().closed, 0);
 }
 
 #[test]

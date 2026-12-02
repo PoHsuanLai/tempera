@@ -19,7 +19,7 @@ fn main() {
         .add_plugins(TemperaPlugins)
         .add_systems(Startup, setup)
         .add_observer(open_on_right_click)
-        .add_systems(Update, log_activation)
+        .add_observer(log_activation)
         .run();
 }
 
@@ -76,8 +76,6 @@ fn open_on_right_click(on: On<PointerPress>, mut writer: MessageWriter<OpenConte
     )));
 }
 
-fn log_activation(mut reader: MessageReader<MenuItemActivated>) {
-    for ev in reader.read() {
-        info!("activated: {}", ev.id);
-    }
+fn log_activation(on: On<MenuItemActivated>) {
+    info!("activated: {}", on.id);
 }

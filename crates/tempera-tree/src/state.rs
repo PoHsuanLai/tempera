@@ -47,7 +47,8 @@ pub const FORMAT_VERSION: u32 = 1;
 /// `BTreeSet` rather than `HashSet` so a saved file has a stable order and two
 /// saves of the same state produce the same bytes — a diff in version control
 /// should mean the user changed something.
-#[derive(Component, Debug, Clone, Serialize, Deserialize)]
+#[derive(Component, Debug, Clone, Serialize, Deserialize, Reflect)]
+#[reflect(Component)]
 pub struct TreeState {
     /// On-disk format version.
     pub version: u32,

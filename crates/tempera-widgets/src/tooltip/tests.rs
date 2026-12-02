@@ -57,7 +57,9 @@ fn leave(app: &mut App, entity: Entity) {
 }
 
 fn popup_of(app: &App, anchor: Entity) -> Option<Entity> {
-    app.world().get::<TooltipOpen>(anchor).map(|o| o.0)
+    app.world()
+        .get::<TooltipOpen>(anchor)
+        .map(TooltipOpen::popup)
 }
 
 #[test]

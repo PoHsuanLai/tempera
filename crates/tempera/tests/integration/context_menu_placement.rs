@@ -30,6 +30,10 @@ use tempera::context_menu::{
 
 use super::layout_containment::layout_app;
 
+/// How many `MenuClosed` events fired.
+#[derive(Resource, Default)]
+struct ClosedCount(usize);
+
 pub(crate) fn menu_app() -> App {
     let mut app = layout_app();
     app.add_plugins(bevy::time::TimePlugin)
@@ -40,6 +44,8 @@ pub(crate) fn menu_app() -> App {
         .add_plugins(tempera::theme::ThemePlugin)
         .add_plugins(tempera::kbd::KbdPlugin)
         .add_plugins(ContextMenuPlugin)
+        .init_resource::<ClosedCount>()
+        .add_observer(|_: On<MenuClosed>, mut n: ResMut<ClosedCount>| n.0 += 1)
         .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
             50,
         )));
@@ -203,7 +209,7 @@ fn a_right_click_outside_closes_it() {
     press(&mut app, outside, PointerButton::Secondary);
     assert!(!is_open(&mut app));
     assert_eq!(
-        app.world().resource::<Messages<MenuClosed>>().len(),
+        app.world().resource::<ClosedCount>().0,
         1,
         "closing is reported"
     );

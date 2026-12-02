@@ -3,15 +3,23 @@ use bevy::prelude::*;
 /// Tempera marker on the switch root. Distinguishes a switch from a
 /// regular [`bevy::ui_widgets::Checkbox`] visually — both share the
 /// Checkbox behavior.
-#[derive(Component, Default, Debug)]
+#[derive(Component, Default, Debug, Reflect)]
+#[reflect(Component)]
+#[require(
+    bevy::picking::hover::Hovered,
+    bevy::picking::cursor::EntityCursor = crate::cursor::pointer()
+)]
 pub struct Switch;
 
 /// Marker on the thumb child. The paint system updates its `left`
 /// based on the parent's `Checked` + [`SwitchSize`].
-#[derive(Component, Default, Debug)]
+#[derive(Component, Default, Debug, Reflect)]
+#[reflect(Component)]
 pub struct SwitchThumb;
 
-#[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq, Reflect)]
+#[reflect(Component)]
+#[component(immutable)]
 pub enum SwitchSize {
     Sm,
     #[default]

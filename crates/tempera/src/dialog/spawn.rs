@@ -492,6 +492,10 @@ mod tests {
         );
     }
 
+    /// Every `DialogDismissed` the app saw, in order.
+    #[derive(Resource, Default)]
+    struct Dismissed(Vec<Entity>);
+
     /// Escape right after a dialog is shown (spawned hidden, then toggled)
     /// reaches the modal barrier and fires `DialogDismissed`.
     #[test]
@@ -503,6 +507,8 @@ mod tests {
         let mut app = crate::test_support::host_app();
         app.add_plugins(crate::theme::ThemePlugin)
             .add_plugins(DialogPlugin)
+            .init_resource::<Dismissed>()
+            .add_observer(|on: On<DialogDismissed>, mut d: ResMut<Dismissed>| d.0.push(on.dialog))
             .insert_resource(ColorPalette::dark());
 
         let world = app.world_mut();
@@ -542,13 +548,9 @@ mod tests {
         });
         app.update();
 
-        let fired: Vec<_> = app
-            .world_mut()
-            .resource_mut::<Messages<DialogDismissed>>()
-            .drain()
-            .collect();
+        let fired = std::mem::take(&mut app.world_mut().resource_mut::<Dismissed>().0);
         assert_eq!(fired.len(), 1, "Escape did not dismiss the dialog");
-        assert_eq!(fired[0].dialog, parts.root);
+        assert_eq!(fired[0], parts.root);
     }
 
     /// One close-button click is one `DialogDismissed`. `RequestClose`
@@ -564,6 +566,8 @@ mod tests {
         let mut app = crate::test_support::host_app();
         app.add_plugins(crate::theme::ThemePlugin)
             .add_plugins(DialogPlugin)
+            .init_resource::<Dismissed>()
+            .add_observer(|on: On<DialogDismissed>, mut d: ResMut<Dismissed>| d.0.push(on.dialog))
             .insert_resource(ColorPalette::dark());
 
         let world = app.world_mut();
@@ -607,12 +611,8 @@ mod tests {
         });
         app.update();
 
-        let fired: Vec<_> = app
-            .world_mut()
-            .resource_mut::<Messages<DialogDismissed>>()
-            .drain()
-            .collect();
-        assert_eq!(fired.len(), 1, "one click wrote {} messages", fired.len());
-        assert_eq!(fired[0].dialog, parts.root);
+        let fired = std::mem::take(&mut app.world_mut().resource_mut::<Dismissed>().0);
+        assert_eq!(fired.len(), 1, "one click fired {} events", fired.len());
+        assert_eq!(fired[0], parts.root);
     }
 }

@@ -42,14 +42,10 @@ fn main() {
     .add_systems(Startup, setup)
     .add_systems(
         Update,
-        (
-            open_on_right_click,
-            toggle_selection,
-            log_activation,
-            log_close,
-            update_banner,
-        ),
-    );
+        (open_on_right_click, toggle_selection, update_banner),
+    )
+    .add_observer(log_activation)
+    .add_observer(log_close);
 
     // Declared once, at startup. In a real app each of these lives in
     // the crate that owns the feature, and none of them knows about the
@@ -147,23 +143,19 @@ fn open_on_right_click(
 }
 
 /// Activation is *reported*, not dispatched: the host decides what a
-/// click means. `entity` is the item that declared the row, so behaviour
+/// click means. `origin` is the item that declared the row, so behaviour
 /// can hang off it as components rather than off a string registry.
-fn log_activation(mut reader: MessageReader<MenuItemActivated>, labels: Query<&MenuLabel>) {
-    for ev in reader.read() {
-        let label = ev
-            .entity
-            .and_then(|e| labels.get(e).ok())
-            .map(|l| l.as_str())
-            .unwrap_or("<unknown>");
-        info!("activated {label:?} (declared by {:?})", ev.entity);
-    }
+fn log_activation(on: On<MenuItemActivated>, labels: Query<&MenuLabel>) {
+    let label = on
+        .origin
+        .and_then(|e| labels.get(e).ok())
+        .map(|l| l.as_str())
+        .unwrap_or("<unknown>");
+    info!("activated {label:?} (declared by {:?})", on.origin);
 }
 
 /// One place to clear whatever the host stashed when the menu opened —
 /// which row was right-clicked, say — however the menu went away.
-fn log_close(mut reader: MessageReader<MenuClosed>) {
-    for _ in reader.read() {
-        info!("menu closed");
-    }
+fn log_close(_on: On<MenuClosed>) {
+    info!("menu closed");
 }

@@ -80,6 +80,25 @@ pub struct ThemePlugin;
 
 impl Plugin for ThemePlugin {
     fn build(&self, app: &mut App) {
+        app.register_type::<config::ThemeConfig>();
+        app.register_type::<config::Sizing>();
+        app.register_type::<config::Tokens>();
+        app.register_type::<FontHandle>();
+        app.register_type::<ColorPalette>();
+        app.register_type::<Spacing>();
+        app.register_type::<Typography>();
+        app.register_type::<styled::StyledNode>();
+        app.register_type::<base::Base>()
+            .register_type::<base::Step>()
+            .register_type::<scale::Gap>()
+            .register_type::<scale::Radius>()
+            .register_type::<scale::ControlHeight>()
+            .register_type::<scale::FontSize>()
+            .register_type::<scale::Scale>()
+            .register_type::<config::Motion>()
+            .register_type::<metrics::ControlSize>()
+            .register_type::<config::Density>()
+            .register_type::<config::TextScale>();
         app.init_resource::<ThemeConfig>()
             .init_resource::<Tokens>()
             .init_resource::<ColorPalette>()
@@ -112,7 +131,8 @@ impl Plugin for ThemePlugin {
 /// [`Self::text_font_bold`] helper produces a `TextFont` with the
 /// bold handle when one is set; widgets that want bold conditionally
 /// call this instead of [`Self::text_font`].
-#[derive(Resource, Clone, Default, Debug)]
+#[derive(Resource, Clone, Default, Debug, Reflect)]
+#[reflect(Resource)]
 pub struct FontHandle {
     pub regular: Option<Handle<Font>>,
     pub bold: Option<Handle<Font>>,
@@ -172,7 +192,8 @@ impl FontHandle {
 // Color palette — shadcn naming, bevy `Color`s.
 // ---------------------------------------------------------------------------
 
-#[derive(Resource, Clone, Debug)]
+#[derive(Resource, Clone, Debug, Reflect)]
+#[reflect(Resource)]
 pub struct ColorPalette {
     // Surfaces
     pub background: Color,
@@ -330,7 +351,8 @@ fn rgb(r: u8, g: u8, b: u8) -> Color {
 /// To change the spacing, change the [`Base`] and rebuild — that is what the
 /// generator is for. (The fields will become private once the call sites
 /// move to [`Scale::at`]; see PR 3 in the migration.)
-#[derive(Resource, Clone, Debug)]
+#[derive(Resource, Clone, Debug, Reflect)]
+#[reflect(Resource)]
 pub struct Spacing {
     /// [`Step`] −2.
     pub xxs: f32,
@@ -413,7 +435,8 @@ impl Default for Spacing {
 ///
 /// What [`TextScale`] does is shift the whole ramp by a notch, preserving the
 /// hand-picked steps between its entries.
-#[derive(Resource, Clone, Debug)]
+#[derive(Resource, Clone, Debug, Reflect)]
+#[reflect(Resource)]
 pub struct Typography {
     pub xxs: f32,
     pub xs: f32,

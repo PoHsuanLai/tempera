@@ -6,7 +6,6 @@
 //! its theme dependencies at the type level.
 
 use bevy::ecs::system::SystemParam;
-use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 use bevy_resvg::prelude::{SvgAsset, UiSvg};
 
@@ -145,10 +144,7 @@ pub fn spawn_button_sized(
         node,
         BackgroundColor(visuals.bg_resting),
         BorderColor::all(visuals.border_resting),
-        // bevy_ui_widgets's headless `Button` requires `Pressed` but does not
-        // require `Hovered`, so attach `Hovered` explicitly for hover styling.
-        Hovered::default(),
-        crate::cursor::pointer(),
+        // `Hovered` and the pointer cursor come from `TemperaButton`'s `#[require]`.
         Name::new("tempera::button"),
     ));
 

@@ -55,7 +55,7 @@ pub struct ChordCapture {
 /// A message rather than a component on some entity, because the thing that
 /// *started* the capture is the thing that wants the answer, and it may be a
 /// settings row, a command palette or a test.
-#[derive(Message, Debug, Clone)]
+#[derive(Message, Debug, Clone, Reflect)]
 pub enum ChordCaptured {
     /// The user pressed and released a usable chord.
     Chord(Chord),

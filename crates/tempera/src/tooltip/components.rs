@@ -5,7 +5,8 @@ use crate::tooltip::Tooltip;
 
 /// How a tooltip looks. Optional on the anchor, beside [`Tooltip`]; absent
 /// means the defaults.
-#[derive(Component, Clone, Copy, Debug, PartialEq)]
+#[derive(Component, Clone, Copy, Debug, PartialEq, Reflect)]
+#[reflect(Component)]
 pub struct TooltipStyle {
     /// Widest the popup box may be, in logical pixels. The label does not wrap
     /// (it would wrap at the anchor's width, not this), so text longer than this
@@ -54,5 +55,6 @@ impl TooltipShortcutExt for Tooltip {
 }
 
 /// Marker on the arrow triangle child of a popup.
-#[derive(Component, Default, Debug)]
+#[derive(Component, Default, Debug, Reflect)]
+#[reflect(Component)]
 pub struct TooltipArrow;

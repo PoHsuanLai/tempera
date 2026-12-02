@@ -50,6 +50,10 @@ pub struct ButtonStylePlugin;
 
 impl Plugin for ButtonStylePlugin {
     fn build(&self, app: &mut App) {
+        app.register_type::<components::TemperaButton>();
+        app.register_type::<components::IconTint>();
+        app.register_type::<components::ButtonVariant>();
+        app.register_type::<components::ButtonSize>();
         app.add_systems(
             Update,
             (

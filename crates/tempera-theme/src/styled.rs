@@ -44,7 +44,8 @@ use crate::{Step, Tokens};
 /// Every field is optional: a `None` leaves that `Node` field alone, so a
 /// widget declares only what the theme owns and keeps structural values in
 /// its own `Node`.
-#[derive(Component, Clone, Copy, PartialEq, Debug, Default)]
+#[derive(Component, Clone, Copy, PartialEq, Debug, Default, Reflect)]
+#[reflect(Component)]
 pub struct StyledNode {
     /// Horizontal padding, at a step on the spacing scale.
     pub padding_x: Option<Step>,

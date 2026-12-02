@@ -10,7 +10,8 @@ use crate::theme::{ColorPalette, ControlSize, FontHandle, Step, StyledNode, Typo
 use tempera_widgets::card::{Card, CardBody, CardHeader};
 
 /// Sizing and art for [`Card`]s.
-#[derive(Resource, Clone, Debug, Default)]
+#[derive(Resource, Clone, Debug, Default, Reflect)]
+#[reflect(Resource)]
 pub struct CardTokens {
     /// Chevron pointing down — the body is showing.
     pub chevron_expanded: Option<Handle<SvgAsset>>,

@@ -27,7 +27,6 @@ use accesskit::{HasPopup, Node as AccessNode, Role};
 use bevy::a11y::AccessibilityNode;
 use bevy::input_focus::tab_navigation::{NavAction, TabNavigation};
 use bevy::input_focus::{AutoFocus, FocusCause, InputFocus};
-use bevy::picking::events::PointerPress;
 use bevy::prelude::*;
 use bevy::ui::{FocusPolicy, OverrideClip};
 use bevy::ui_widgets::popover::{Popover, PopoverAlign, PopoverPlacement, PopoverSide};
@@ -46,27 +45,33 @@ pub const DROPDOWN_WINDOW_MARGIN: f32 = 4.0;
 
 /// The dropdown root: the trigger's box, and the popup's parent. The
 /// [`DropdownButton`] and, while open, the [`DropdownPopup`] are its children.
-#[derive(Component, Debug)]
+#[derive(Component, Debug, Reflect)]
+#[reflect(Component)]
 pub struct Dropdown;
 
 /// The items the dropdown opens with. On the [`Dropdown`] root.
-#[derive(Component, Debug, Clone)]
+#[derive(Component, Debug, Clone, Reflect)]
+#[reflect(Component)]
+#[component(immutable)]
 pub struct DropdownItems(pub Vec<MenuItemSpec>);
 
 /// The trigger: a Bevy `MenuButton`. A child of the [`Dropdown`].
-#[derive(Component, Debug, Default)]
+#[derive(Component, Debug, Default, Reflect)]
+#[reflect(Component)]
 #[require(MenuButton, AccessibilityNode(trigger_node()))]
 pub struct DropdownButton;
 
 /// The popup of an open dropdown: a Bevy `MenuPopup`. A child of the
 /// [`Dropdown`], present exactly while it is open.
-#[derive(Component, Debug)]
+#[derive(Component, Debug, Reflect)]
+#[reflect(Component)]
 pub struct DropdownPopup;
 
 /// Fired on a dropdown's popup when it has been spawned, empty. The styled
 /// layer builds the rows (calling `insert_item_behavior` on each) and dresses
 /// the popup.
-#[derive(EntityEvent, Clone, Debug)]
+#[derive(EntityEvent, Clone, Debug, Reflect)]
+#[reflect(Event)]
 pub struct DropdownPopupOpened {
     #[event_target]
     pub popup: Entity,
@@ -103,8 +108,15 @@ pub struct DropdownBehaviorPlugin;
 
 impl Plugin for DropdownBehaviorPlugin {
     fn build(&self, app: &mut App) {
+        app.register_type::<Dropdown>();
+        app.register_type::<DropdownItems>();
+        app.register_type::<DropdownButton>();
+        app.register_type::<DropdownPopup>();
+        app.register_type::<DropdownPopupOpened>();
         app.add_observer(on_menu_event)
-            .add_observer(dismiss_on_outside_press)
+            .add_observer(
+                crate::popup::dismiss_on_outside_press::<DropdownPopup, DropdownButton, false>,
+            )
             .add_observer(sync_expanded_on_open)
             .add_observer(sync_expanded_on_close)
             .add_systems(Update, focus_requested_rows);
@@ -179,21 +191,16 @@ fn on_menu_event(
                 }
             }
         }
-        MenuAction::CloseAll => {
-            on.propagate(false);
-            if let Some(popup) = popup {
-                commands.entity(popup).try_despawn();
-            }
-        }
-        MenuAction::FocusRoot => {
-            let button = children
-                .get(root)
-                .ok()
-                .and_then(|c| c.iter().find(|c| buttons.contains(*c)));
-            if let Some(button) = button {
-                on.propagate(false);
-                focus.set(button, FocusCause::Navigated);
-            }
+        _ => {
+            crate::popup::close_or_refocus::<DropdownPopup, DropdownButton>(
+                &mut on,
+                root,
+                &children,
+                &popups,
+                &buttons,
+                &mut focus,
+                &mut commands,
+            );
         }
     }
 }
@@ -229,34 +236,6 @@ fn open_popup(commands: &mut Commands, root: Entity, items: &DropdownItems) -> E
         items: items.0.clone(),
     });
     popup
-}
-
-/// Close the popup when a pointer press of any button lands outside it. Bevy
-/// closes it when the focus leaves, which a right-click does not cause. A press
-/// on the trigger is left to the button, which toggles.
-///
-/// Picking events bubble; only the first hop (the original target) acts.
-fn dismiss_on_outside_press(
-    on: On<PointerPress>,
-    popups: Query<Entity, With<DropdownPopup>>,
-    parents: Query<&ChildOf>,
-    buttons: Query<(), With<DropdownButton>>,
-    mut commands: Commands,
-) {
-    if on.event_target() != on.original_event_target() || popups.is_empty() {
-        return;
-    }
-    let target = on.original_event_target();
-    let mut chain = std::iter::once(target).chain(parents.iter_ancestors(target));
-    if chain.any(|e| buttons.contains(e) || popups.contains(e)) {
-        return;
-    }
-    for popup in &popups {
-        commands.trigger(MenuEvent {
-            source: popup,
-            action: MenuAction::CloseAll,
-        });
-    }
 }
 
 fn set_expanded(

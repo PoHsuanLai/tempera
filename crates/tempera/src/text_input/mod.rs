@@ -23,9 +23,7 @@
 //!     for t in &q { info!("value -> {}", t.value()); }
 //! });
 //! // Or react to Enter:
-//! commands.add_systems(Update, |mut r: MessageReader<SubmitText>| {
-//!     for e in r.read() { info!("submitted -> {}", e.text); }
-//! });
+//! app.add_observer(|e: On<SubmitText>| info!("submitted -> {}", e.text));
 //! ```
 
 use bevy::prelude::*;
@@ -51,11 +49,14 @@ pub struct TextInputStylePlugin;
 
 impl Plugin for TextInputStylePlugin {
     fn build(&self, app: &mut App) {
+        app.register_type::<components::TextInput>();
+        app.register_type::<components::TextInputPlaceholder>();
+        app.register_type::<components::SubmitText>();
+        app.register_type::<components::TextInputVariant>();
         // TextInputPlugin's IME systems read `Res<UiScale>` and `MessageReader<Ime>`,
         // which headless apps without `UiPlugin`/`WindowPlugin` do not insert.
         app.init_resource::<bevy::ui::UiScale>()
             .add_message::<bevy::window::Ime>()
-            .add_message::<SubmitText>()
             .add_observer(systems::submit_on_enter);
         // Focus is a third trigger here, alongside interaction and the
         // palette: a border drops back to idle when focus *leaves* it,

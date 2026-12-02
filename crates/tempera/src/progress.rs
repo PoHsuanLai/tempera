@@ -14,11 +14,13 @@ use bevy::prelude::*;
 
 use crate::theme::{ColorPalette, Metrics, Step};
 
-#[derive(Component, Default, Debug)]
+#[derive(Component, Default, Debug, Reflect)]
+#[reflect(Component)]
 pub struct Progress;
 
 /// Current value, clamped to `0.0..=1.0`.
-#[derive(Component, Clone, Copy, Debug)]
+#[derive(Component, Clone, Copy, Debug, Reflect)]
+#[reflect(Component)]
 pub struct ProgressValue(pub f32);
 
 impl Default for ProgressValue {
@@ -27,7 +29,8 @@ impl Default for ProgressValue {
     }
 }
 
-#[derive(Component, Default, Debug)]
+#[derive(Component, Default, Debug, Reflect)]
+#[reflect(Component)]
 pub struct ProgressFill;
 
 #[derive(SystemParam)]
@@ -128,6 +131,9 @@ pub struct ProgressPlugin;
 
 impl Plugin for ProgressPlugin {
     fn build(&self, app: &mut App) {
+        app.register_type::<Progress>();
+        app.register_type::<ProgressValue>();
+        app.register_type::<ProgressFill>();
         app.add_systems(
             Update,
             (

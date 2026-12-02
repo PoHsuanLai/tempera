@@ -29,6 +29,8 @@
 //! base. Tim Brown documents double-stranded scales in "More Meaningful
 //! Typography" (*A List Apart*, 2011).
 
+use bevy::reflect::Reflect;
+
 use super::base::{Base, Step};
 
 /// A distance between things — padding, margin, the gap in a flex row.
@@ -51,14 +53,16 @@ use super::base::{Base, Step};
 /// different constraints that happen to be denominated in the same unit,
 /// and letting one silently become the other is how a title-bar height ends
 /// up hand-copied into a downstream crate as a bare `44.0`.
-#[derive(Clone, Copy, PartialEq, PartialOrd, Debug, Default)]
+#[derive(Clone, Copy, PartialEq, PartialOrd, Debug, Default, Reflect)]
+#[reflect(opaque, Clone, Debug, PartialEq)]
 pub struct Gap(f32);
 
 /// A corner radius.
 ///
 /// Carries the one operation in this module with a proof —
 /// [`Self::concentric_inner`].
-#[derive(Clone, Copy, PartialEq, PartialOrd, Debug, Default)]
+#[derive(Clone, Copy, PartialEq, PartialOrd, Debug, Default, Reflect)]
+#[reflect(opaque, Clone, Debug, PartialEq)]
 pub struct Radius(f32);
 
 /// The height of an interactive control — a button, an input, a menu row.
@@ -73,7 +77,8 @@ pub struct Radius(f32);
 /// height declared from the grid, padding solved. The inverse
 /// (`height = line_height + 2·padding`) lets content dictate height, which
 /// drifts controls off the grid until they stop aligning with each other.
-#[derive(Clone, Copy, PartialEq, PartialOrd, Debug, Default)]
+#[derive(Clone, Copy, PartialEq, PartialOrd, Debug, Default, Reflect)]
+#[reflect(opaque, Clone, Debug, PartialEq)]
 pub struct ControlHeight(f32);
 
 /// A text size in logical pixels.
@@ -87,7 +92,8 @@ pub struct ControlHeight(f32);
 ///
 /// It is a newtype here for the same reason the others are — so it cannot be
 /// passed where a [`Gap`] belongs — not because it comes from a rule.
-#[derive(Clone, Copy, PartialEq, PartialOrd, Debug, Default)]
+#[derive(Clone, Copy, PartialEq, PartialOrd, Debug, Default, Reflect)]
+#[reflect(opaque, Clone, Debug, PartialEq)]
 pub struct FontSize(f32);
 
 macro_rules! length_newtype {
@@ -154,7 +160,8 @@ impl Radius {
 /// Values are computed, never stored per-step, so there is no way to assign
 /// one and break proportionality — the reason [`Self::at`] is a method
 /// rather than the scale being a struct of public fields.
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Reflect)]
+#[reflect(opaque, Clone, Debug, PartialEq)]
 pub struct Scale {
     base: Base,
 }

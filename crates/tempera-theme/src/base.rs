@@ -4,6 +4,8 @@
 //! position on the scale, not a length — see its docs for why it has no
 //! arithmetic.
 
+use bevy::reflect::Reflect;
+
 /// The unit a spacing scale is generated from, in logical pixels.
 ///
 /// # Even bases only
@@ -24,7 +26,8 @@
 /// assert!(Base::new(6).is_some());
 /// assert!(Base::new(3).is_none()); // 3 × 3/2 = 4.5
 /// ```
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug, Reflect)]
+#[reflect(opaque, Clone, Debug, PartialEq)]
 pub struct Base(u8);
 
 impl Base {
@@ -90,7 +93,8 @@ impl Default for Base {
 /// is exactly ×2 from every position (the strand ratios 3:2 and 4:3 multiply
 /// to 2). It is a method rather than an operator so that the one lawful
 /// move is the easy one to reach for.
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug, Default)]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug, Default, Reflect)]
+#[reflect(opaque, Clone, Debug, PartialEq)]
 pub struct Step(i8);
 
 impl Step {

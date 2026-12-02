@@ -68,7 +68,7 @@ pub struct Metrics<'w> {
 /// Three rather than a continuum because these are alignment classes: two
 /// controls sharing a size sit on the same baseline in a row, and that is
 /// the property the enum exists to make checkable.
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Reflect)]
 pub enum ControlSize {
     /// Dense rows — menu items, list rows, compact toolbars.
     Sm,

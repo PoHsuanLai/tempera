@@ -58,7 +58,9 @@
 //! - Groups with no visible item are hidden; when no item is visible the
 //!   `CommandEmpty` placeholder is shown.
 
+use bevy::ecs::schedule::common_conditions::any_match_filter;
 use bevy::prelude::*;
+use bevy::ui::Selected;
 
 use crate::text_input::TextInputStylePlugin;
 
@@ -72,12 +74,27 @@ pub use components::{
     CommandItemSpecExt, CommandList, CommandMatchSpan, CommandQuery, CommandSection, MatchRanges,
 };
 pub use spawn::{CommandStyle, spawn_command, spawn_command_with_icon};
-pub use tempera_widgets::command::CommandBehaviorPlugin;
+pub use tempera_widgets::command::{CommandBehaviorPlugin, CommandSystems};
+
+/// `MatchRanges` was removed from some item, so its label needs its plain text
+/// back (`Changed` cannot see a removal).
+fn match_ranges_removed(mut removed: RemovedComponents<MatchRanges>) -> bool {
+    removed.read().count() > 0
+}
+
+/// The highlight left some item.
+fn selected_removed(mut removed: RemovedComponents<Selected>) -> bool {
+    removed.read().count() > 0
+}
 
 pub struct CommandPlugin;
 
 impl Plugin for CommandPlugin {
     fn build(&self, app: &mut App) {
+        app.register_type::<components::CommandInputRow>();
+        app.register_type::<components::CommandGroupHeading>();
+        app.register_type::<components::CommandItemLabel>();
+        app.register_type::<components::CommandMatchSpan>();
         if !app.is_plugin_added::<TextInputStylePlugin>() {
             app.add_plugins(TextInputStylePlugin);
         }
@@ -86,7 +103,21 @@ impl Plugin for CommandPlugin {
         }
         app.add_systems(
             Update,
-            (systems::apply_match_emphasis, systems::repaint_items)
+            (
+                systems::apply_match_emphasis
+                    .run_if(any_match_filter::<Changed<MatchRanges>>.or_else(match_ranges_removed)),
+                systems::repaint_items.run_if(
+                    crate::repaint_needed_on::<
+                        CommandItem,
+                        Or<(
+                            Changed<Selected>,
+                            Changed<CommandItem>,
+                            Changed<MatchRanges>,
+                        )>,
+                    >
+                        .or_else(selected_removed),
+                ),
+            )
                 .chain()
                 .in_set(crate::TemperaSystems::Command),
         );

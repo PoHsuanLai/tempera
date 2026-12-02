@@ -24,19 +24,23 @@ impl CommandItemSpecExt for CommandItemSpec {
 
 /// Wraps the input row at the top of the palette (search icon + text
 /// field). The text field itself is a tempera `TextInputNode` child.
-#[derive(Component, Debug)]
+#[derive(Component, Debug, Reflect)]
+#[reflect(Component)]
 pub struct CommandInputRow;
 
 /// Marker on a section heading (the small grey label above each
 /// group's items).
-#[derive(Component, Debug)]
+#[derive(Component, Debug, Reflect)]
+#[reflect(Component)]
 pub struct CommandGroupHeading;
 
 /// The text of an item's label. Its text is the label, or, when the item has
 /// [`MatchRanges`], empty with one [`TextSpan`] child per piece.
-#[derive(Component, Debug)]
+#[derive(Component, Debug, Reflect)]
+#[reflect(Component)]
 pub struct CommandItemLabel;
 
 /// A [`TextSpan`] of a label that is one of its matched pieces: drawn bold.
-#[derive(Component, Debug)]
+#[derive(Component, Debug, Reflect)]
+#[reflect(Component)]
 pub struct CommandMatchSpan;

@@ -4,7 +4,7 @@ use bevy::ui::ComputedNode;
 use super::components::{TooltipArrow, TooltipStyle};
 use super::spawn::{ARROW_SIZE, TooltipMetrics, dress_popup};
 use crate::theme::{ColorPalette, FontHandle, Tokens, Typography};
-use crate::tooltip::{Tooltip, TooltipOpened, TooltipPopup, TooltipPosition};
+use crate::tooltip::{Tooltip, TooltipOpened, TooltipPopup, TooltipPosition, TooltipSide};
 
 /// A popup was opened by `tempera-widgets`; give it its appearance. Reads the
 /// anchor's `Tooltip` now, so a shortcut resolved earlier this frame shows.
@@ -36,14 +36,14 @@ pub(crate) fn dress_opened(
 /// `tempera-widgets` resolved after the previous layout, so an arrow is shown
 /// only once its side is known.
 pub(crate) fn position_arrows(
-    popups: Query<(&TooltipPopup, &ComputedNode)>,
+    popups: Query<(Option<&TooltipSide>, &ComputedNode), With<TooltipPopup>>,
     mut arrows: Query<(&ChildOf, &mut Node, &mut Visibility), With<TooltipArrow>>,
 ) {
     for (child_of, mut node, mut visibility) in &mut arrows {
-        let Ok((popup, popup_node)) = popups.get(child_of.0) else {
+        let Ok((side, popup_node)) = popups.get(child_of.0) else {
             continue;
         };
-        let Some(side) = popup.resolved else {
+        let Some(&TooltipSide(side)) = side else {
             continue;
         };
         let size = popup_node.size() * popup_node.inverse_scale_factor();

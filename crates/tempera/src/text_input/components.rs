@@ -6,17 +6,21 @@ use crate::theme::{ColorPalette, HOVER};
 /// [`bevy::ui_widgets::TextInput`] + [`bevy::text::EditableText`] (added as
 /// a child of the styled surround) — this marker lets the repaint system
 /// find the surround entity quickly.
-#[derive(Component, Default, Debug)]
+#[derive(Component, Default, Debug, Reflect)]
+#[reflect(Component)]
 pub struct TextInput;
 
 /// Marker on the placeholder `Text` child inside an empty text input.
-#[derive(Component, Default, Debug)]
+#[derive(Component, Default, Debug, Reflect)]
+#[reflect(Component)]
+#[component(immutable)]
 pub struct TextInputPlaceholder;
 
-/// Fired on `Enter` inside a single-line [`TextInput`] (both as a
-/// [`Message`] and as an [`EntityEvent`] targeting the inner
+/// Fired on `Enter` inside a single-line [`TextInput`] (an
+/// [`EntityEvent`] targeting the inner
 /// [`EditableText`](bevy::text::EditableText) entity).
-#[derive(EntityEvent, Message, Clone, Debug)]
+#[derive(EntityEvent, Clone, Debug, Reflect)]
+#[reflect(Event)]
 pub struct SubmitText {
     pub entity: Entity,
     pub text: String,
@@ -41,7 +45,9 @@ pub struct SubmitText {
 /// express. A red input is a *validation state* — it composes with any of
 /// these — and modelling it as a variant would make the two mutually
 /// exclusive.
-#[derive(Component, Clone, Copy, PartialEq, Eq, Hash, Debug, Default)]
+#[derive(Component, Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Reflect)]
+#[reflect(Component)]
+#[component(immutable)]
 pub enum TextInputVariant {
     /// A page-coloured fill inside a one-pixel edge. Tempera's original and,
     /// until now, only look.

@@ -32,6 +32,7 @@ pub mod directional;
 pub mod dropdown;
 pub mod menu;
 pub mod number_field;
+mod popup;
 pub mod select;
 pub mod toast;
 pub mod tooltip;

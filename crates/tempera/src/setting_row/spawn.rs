@@ -15,7 +15,8 @@ use crate::theme::{Base, ColorPalette, FontHandle, Scale, Spacing, Step, Typogra
 /// `Val::Px(200.0)` was hand-written at eight call sites to force spawned
 /// selects to match it — the two had already drifted apart in spelling, and
 /// nothing would have caught them drifting apart in value.
-#[derive(Resource, Clone, Debug)]
+#[derive(Resource, Clone, Debug, Reflect)]
+#[reflect(Resource)]
 pub struct SettingRowTokens {
     /// Horizontal padding inside a row and a section header.
     pub padding_x: f32,

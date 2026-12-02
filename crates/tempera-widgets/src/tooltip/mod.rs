@@ -11,7 +11,7 @@
 //!
 //! ## What the popup carries
 //!
-//! - [`TooltipPopup`], with the anchor and the resolved side.
+//! - [`TooltipPopup`], the anchor's relationship to its popup, and [`TooltipSide`], the resolved side.
 //! - Bevy's [`Popover`], so placement and edge flipping are Bevy's. The list
 //!   of fall-backs comes from [`placements`].
 //! - `AccessibilityNode` with `Role::Tooltip`.
@@ -46,7 +46,9 @@ pub const WINDOW_MARGIN: f32 = 4.0;
 
 /// Preferred side of the anchor. `Auto` takes whichever side has room,
 /// preferring `Top`, `Bottom`, `Right`, `Left`.
-#[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq, Reflect)]
+#[reflect(Component)]
+#[component(immutable)]
 pub enum TooltipPosition {
     #[default]
     Auto,
@@ -81,7 +83,8 @@ impl TooltipPosition {
 
 /// Attach to a UI node to give it a tooltip. Data only: how it looks is the
 /// styled layer's business.
-#[derive(Component, Clone, Debug, PartialEq)]
+#[derive(Component, Clone, Debug, PartialEq, Reflect)]
+#[reflect(Component)]
 pub struct Tooltip {
     pub text: String,
     /// Display segments of a keyboard shortcut, e.g. `["⌘", "S"]`.
@@ -124,26 +127,52 @@ impl Tooltip {
 /// On an anchor while the pointer is over it. Inserted on `PointerOver`,
 /// removed on `PointerOut`; the open system compares `started_at` (seconds of
 /// `Time::elapsed_secs`) with the delay.
-#[derive(Component, Clone, Copy, Debug)]
+#[derive(Component, Clone, Copy, Debug, Reflect)]
+#[reflect(Component)]
 pub struct TooltipHover {
     pub started_at: f32,
 }
 
-/// On an anchor while its popup exists. The state marker for "open".
-#[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
-pub struct TooltipOpen(pub Entity);
+/// On an anchor while its popup exists: the state marker for "open", and the
+/// anchor's side of the [`TooltipPopup`] relationship.
+///
+/// Maintained by Bevy: it appears when a popup with `TooltipPopup { target }`
+/// is spawned and disappears with it, so it cannot dangle.
+#[derive(Component, Debug, PartialEq, Eq, Reflect)]
+#[relationship_target(relationship = TooltipPopup)]
+#[reflect(Component)]
+pub struct TooltipOpen(Entity);
 
-/// On the popup, a child of its anchor.
-#[derive(Component, Clone, Copy, Debug)]
-pub struct TooltipPopup {
-    pub target: Entity,
-    /// The side Bevy's `Popover` ended up on, once layout has run. Never
-    /// `Auto`. Styled layers read this to point an arrow.
-    pub resolved: Option<TooltipPosition>,
+impl TooltipOpen {
+    /// The open popup.
+    pub fn popup(&self) -> Entity {
+        self.0
+    }
 }
 
+/// On the popup, a child of its anchor. `target` is the anchor: this is the
+/// source side of a one-to-one relationship whose other side is
+/// [`TooltipOpen`].
+#[derive(Component, Debug, Reflect)]
+#[relationship(relationship_target = TooltipOpen)]
+#[reflect(Component)]
+pub struct TooltipPopup {
+    #[relationship]
+    pub target: Entity,
+}
+
+/// On the popup: the side Bevy's `Popover` ended up on, once layout has run.
+/// Never `Auto`. Styled layers read this to point an arrow.
+///
+/// A separate component because a relationship component is immutable and this
+/// changes as the popup is re-placed.
+#[derive(Component, Clone, Copy, Debug, PartialEq, Eq, Reflect)]
+#[reflect(Component)]
+pub struct TooltipSide(pub TooltipPosition);
+
 /// Fired on the anchor when its popup has been spawned, empty.
-#[derive(EntityEvent, Clone, Copy, Debug)]
+#[derive(EntityEvent, Clone, Copy, Debug, Reflect)]
+#[reflect(Event)]
 pub struct TooltipOpened {
     #[event_target]
     pub anchor: Entity,
@@ -151,7 +180,8 @@ pub struct TooltipOpened {
 }
 
 /// Fired on the anchor when its popup is about to be despawned.
-#[derive(EntityEvent, Clone, Copy, Debug)]
+#[derive(EntityEvent, Clone, Copy, Debug, Reflect)]
+#[reflect(Event)]
 pub struct TooltipClosed {
     #[event_target]
     pub anchor: Entity,
@@ -200,6 +230,14 @@ pub struct TooltipBehaviorPlugin;
 
 impl Plugin for TooltipBehaviorPlugin {
     fn build(&self, app: &mut App) {
+        app.register_type::<TooltipPosition>();
+        app.register_type::<Tooltip>();
+        app.register_type::<TooltipHover>();
+        app.register_type::<TooltipOpen>();
+        app.register_type::<TooltipSide>();
+        app.register_type::<TooltipPopup>();
+        app.register_type::<TooltipOpened>();
+        app.register_type::<TooltipClosed>();
         app.add_observer(on_hover_start)
             .add_observer(on_hover_end)
             .add_observer(on_popup_removed)
@@ -230,7 +268,8 @@ fn on_hover_end(
         return;
     };
     commands.entity(on.entity).remove::<TooltipHover>();
-    if let Some(&TooltipOpen(popup)) = open {
+    if let Some(open) = open {
+        let popup = open.popup();
         commands.trigger(TooltipClosed {
             anchor: on.entity,
             popup,
@@ -239,8 +278,8 @@ fn on_hover_end(
     }
 }
 
-/// A popup that goes away by any route clears its anchor's open marker, and
-/// its hover timer too: left behind, the timer is long past its delay and would
+/// A popup that goes away by any route clears its anchor's hover timer (the
+/// open marker goes with the relationship itself): left behind, the timer is long past its delay and would
 /// reopen the tooltip on the next frame. It reopens on the next pointer entry.
 fn on_popup_removed(
     on: On<Remove<TooltipPopup>>,
@@ -248,9 +287,7 @@ fn on_popup_removed(
     mut commands: Commands,
 ) {
     if let Ok(popup) = popups.get(on.entity) {
-        commands
-            .entity(popup.target)
-            .try_remove::<(TooltipOpen, TooltipHover)>();
+        commands.entity(popup.target).try_remove::<TooltipHover>();
     }
 }
 
@@ -267,10 +304,7 @@ fn open_tooltips(
         }
         let popup = commands
             .spawn((
-                TooltipPopup {
-                    target: anchor,
-                    resolved: None,
-                },
+                TooltipPopup { target: anchor },
                 Node {
                     position_type: PositionType::Absolute,
                     ..default()
@@ -287,7 +321,6 @@ fn open_tooltips(
                 ChildOf(anchor),
             ))
             .id();
-        commands.entity(anchor).insert(TooltipOpen(popup));
         commands.trigger(TooltipOpened { anchor, popup });
     }
 }
@@ -295,10 +328,17 @@ fn open_tooltips(
 /// Which side of its anchor did `Popover` put the popup on? Bevy does not
 /// say, so compare centres, normalised by the two half-extents.
 fn resolve_side(
-    mut popups: Query<(&mut TooltipPopup, &ComputedNode, &UiGlobalTransform)>,
+    popups: Query<(
+        Entity,
+        &TooltipPopup,
+        Option<&TooltipSide>,
+        &ComputedNode,
+        &UiGlobalTransform,
+    )>,
+    mut commands: Commands,
     anchors: Query<(&ComputedNode, &UiGlobalTransform), Without<TooltipPopup>>,
 ) {
-    for (mut popup, node, transform) in &mut popups {
+    for (entity, popup, current, node, transform) in &popups {
         let Ok((anchor_node, anchor_transform)) = anchors.get(popup.target) else {
             continue;
         };
@@ -318,8 +358,8 @@ fn resolve_side(
         } else {
             TooltipPosition::Right
         };
-        if popup.resolved != Some(side) {
-            popup.resolved = Some(side);
+        if current != Some(&TooltipSide(side)) {
+            commands.entity(entity).insert(TooltipSide(side));
         }
     }
 }

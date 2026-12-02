@@ -34,10 +34,9 @@ fn app() -> App {
         DropdownMenuPlugin,
         SelectPlugin,
     ));
-    app.init_resource::<Activated>().add_systems(
-        Update,
-        |mut r: MessageReader<MenuItemActivated>, mut log: ResMut<Activated>| {
-            log.0.extend(r.read().map(|m| m.id.clone()));
+    app.init_resource::<Activated>().add_observer(
+        |on: On<MenuItemActivated>, mut log: ResMut<Activated>| {
+            log.0.push(on.id.clone());
         },
     );
     app.init_resource::<Proposed>().add_observer(

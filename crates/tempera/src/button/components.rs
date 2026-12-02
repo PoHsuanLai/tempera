@@ -14,7 +14,12 @@ use crate::theme::{ControlSize, Metrics};
 /// triggers, dropdown triggers, etc.). The paint system filters on
 /// this marker so we don't accidentally repaint every Button-bearing
 /// entity in the app with the default primary-color fill.
-#[derive(Component, Default, Debug)]
+#[derive(Component, Default, Debug, Reflect)]
+#[reflect(Component)]
+#[require(
+    bevy::picking::hover::Hovered,
+    bevy::picking::cursor::EntityCursor = crate::cursor::pointer()
+)]
 pub struct TemperaButton;
 
 /// Opt-in tinting for an icon child. When present on a tempera
@@ -25,7 +30,8 @@ pub struct TemperaButton;
 ///
 /// Expects the icon to be rasterized as a tintable (typically white)
 /// PNG so the `ImageNode.color` multiplication actually shows.
-#[derive(Component, Clone, Copy, Debug)]
+#[derive(Component, Clone, Copy, Debug, Reflect)]
+#[reflect(Component)]
 pub struct IconTint {
     pub resting: Color,
     pub hover: Color,
@@ -39,7 +45,9 @@ impl IconTint {
 
 /// Visual variant of a button. Maps to a color recipe applied by the
 /// paint system using the [`crate::ColorPalette`] resource.
-#[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq, Reflect)]
+#[reflect(Component)]
+#[component(immutable)]
 pub enum ButtonVariant {
     /// Filled, primary-color background. The default if no variant is
     /// inserted on the button entity.
@@ -65,7 +73,9 @@ pub enum ButtonVariant {
 /// and text size. The `Icon*` variants are square with no horizontal
 /// padding — pair them with [`super::ButtonContent::Icon`] for
 /// shadcn-style icon-only buttons.
-#[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq, Reflect)]
+#[reflect(Component)]
+#[component(immutable)]
 pub enum ButtonSize {
     /// 22px tall — tight chips / inline controls.
     Xs,

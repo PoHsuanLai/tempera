@@ -30,12 +30,9 @@ fn app() -> App {
             50,
         )))
         .init_resource::<Activated>()
-        .add_systems(
-            Update,
-            |mut r: MessageReader<MenuItemActivated>, mut log: ResMut<Activated>| {
-                log.0.extend(r.read().map(|m| m.id.clone()));
-            },
-        )
+        .add_observer(|on: On<MenuItemActivated>, mut log: ResMut<Activated>| {
+            log.0.push(on.id.clone());
+        })
         .add_observer(dress);
     app.update();
     app

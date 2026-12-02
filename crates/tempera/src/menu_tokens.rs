@@ -29,7 +29,8 @@ use tempera_theme::{ColorPalette, FontHandle, Typography};
 ///
 /// A separate resource from the theme's buckets because these are tuned for
 /// dense list rows, not for the generic input/button surface.
-#[derive(Resource, Clone, Debug)]
+#[derive(Resource, Clone, Debug, Reflect)]
+#[reflect(Resource)]
 pub struct MenuTokens {
     pub width: f32,
     pub item_height: f32,

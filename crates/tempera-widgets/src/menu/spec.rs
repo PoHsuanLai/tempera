@@ -12,7 +12,7 @@ use bevy::prelude::*;
 /// entity that owns the item's *definition* (a registry entity, or any
 /// caller-side identity); when set, the same entity is reported on activation
 /// so callers can attach behaviour to it and skip the string lookup.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Reflect)]
 pub struct MenuItemSpec {
     pub id: String,
     pub label: String,
@@ -22,7 +22,7 @@ pub struct MenuItemSpec {
     pub separator_before: bool,
     pub enabled: bool,
     /// Optional caller-side "definition" entity, echoed back via
-    /// [`MenuItemActivated::entity`](super::MenuItemActivated::entity).
+    /// [`MenuItemActivated::origin`](super::MenuItemActivated::origin).
     pub origin: Option<Entity>,
     /// Child items. When non-empty the row has a submenu, opened on hover.
     pub children: Vec<MenuItemSpec>,
@@ -94,7 +94,7 @@ impl MenuItemSpec {
 }
 
 /// Complete menu open request: where to open and what to show.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Reflect)]
 pub struct MenuRequest {
     /// Position, in logical pixels with a top-left origin, in the UI space of
     /// the render target the menu opens on. The menu's top-left corner lands

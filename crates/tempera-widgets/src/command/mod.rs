@@ -69,6 +69,7 @@ use std::ops::Range;
 
 use accesskit::{HasPopup, Node as AccessNode, NodeId, Role};
 use bevy::a11y::AccessibilityNode;
+use bevy::ecs::schedule::common_conditions::any_match_filter;
 use bevy::input::keyboard::{KeyCode, KeyboardInput};
 use bevy::input_focus::{FocusCause, FocusedInput, InputFocus};
 use bevy::picking::events::PointerClick;
@@ -169,34 +170,41 @@ impl CommandSection {
 // ---------------------------------------------------------------------------
 
 /// Root of a command palette.
-#[derive(Component, Debug, Default)]
+#[derive(Component, Debug, Default, Reflect)]
+#[reflect(Component)]
 #[require(CommandQuery)]
 pub struct Command;
 
 /// The palette's current query: the text of its input, as last emitted.
-#[derive(Component, Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Component, Clone, Debug, Default, PartialEq, Eq, Reflect)]
+#[reflect(Component)]
 pub struct CommandQuery(pub String);
 
 /// The text field. Carries `EditableText`; becomes the palette's combobox.
-#[derive(Component, Debug, Default)]
+#[derive(Component, Debug, Default, Reflect)]
+#[reflect(Component)]
 pub struct CommandInput;
 
 /// The list of groups and items. A `ListBox` for assistive technology.
-#[derive(Component, Debug, Default)]
+#[derive(Component, Debug, Default, Reflect)]
+#[reflect(Component)]
 #[require(AccessibilityNode(AccessNode::new(Role::ListBox)))]
 pub struct CommandList;
 
 /// A section: a heading and its items. Hidden when none of its items is
 /// visible.
-#[derive(Component, Debug, Default)]
+#[derive(Component, Debug, Default, Reflect)]
+#[reflect(Component)]
 pub struct CommandGroup;
 
 /// The empty-state placeholder. Shown when no item is visible.
-#[derive(Component, Debug, Default)]
+#[derive(Component, Debug, Default, Reflect)]
+#[reflect(Component)]
 pub struct CommandEmpty;
 
 /// An item. `id` is what [`CommandActivated`] carries.
-#[derive(Component, Clone, Debug, Default)]
+#[derive(Component, Clone, Debug, Default, Reflect)]
+#[reflect(Component)]
 #[require(AccessibilityNode(AccessNode::new(Role::ListBoxOption)))]
 pub struct CommandItem {
     pub id: String,
@@ -220,14 +228,16 @@ impl CommandItem {
 /// Put on an item by the app to hide it. Hidden items are not displayed, not
 /// highlighted and skipped by Up/Down. The palette never adds or removes this
 /// itself.
-#[derive(Component, Debug, Default, Clone, Copy, PartialEq, Eq)]
+#[derive(Component, Debug, Default, Clone, Copy, PartialEq, Eq, Reflect)]
+#[reflect(Component)]
 pub struct CommandHidden;
 
 /// Which characters of an item's label matched the query, as byte ranges into
 /// [`CommandItem::label`]. Set by the app's matcher; the styled layer emphasises
 /// them. Ranges may be in any order and may overlap; ones that are out of
 /// bounds or not on character boundaries are ignored.
-#[derive(Component, Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Component, Clone, Debug, Default, PartialEq, Eq, Reflect)]
+#[reflect(Component)]
 pub struct MatchRanges(pub Vec<Range<usize>>);
 
 impl MatchRanges {
@@ -278,7 +288,8 @@ impl MatchRanges {
 ///     info!("activated: {}", on.id);
 /// });
 /// ```
-#[derive(EntityEvent, Clone, Debug)]
+#[derive(EntityEvent, Clone, Debug, Reflect)]
+#[reflect(Event)]
 pub struct CommandActivated {
     #[event_target]
     pub palette: Entity,
@@ -289,27 +300,90 @@ pub struct CommandActivated {
 // Plugin
 // ---------------------------------------------------------------------------
 
+/// The command palette's per-frame systems, in the order they run. A host can
+/// order its own matching `.after(CommandSystems::Query)` and
+/// `.before(CommandSystems::Visibility)`: the app reads the proposed query,
+/// toggles [`CommandHidden`] / [`MatchRanges`], and the behaviour then applies
+/// them to layout and the highlight.
+#[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum CommandSystems {
+    /// Reads each palette's input and proposes the query (`ValueChange<String>`).
+    Query,
+    /// Applies [`CommandHidden`] to layout and keeps one item highlighted.
+    Visibility,
+    /// Moves keyboard focus into a palette that was shown.
+    Focus,
+}
+
+/// Something that changes what is visible or navigable in a palette happened:
+/// an item or group appeared, was hidden or shown, was disabled, was
+/// highlighted or lost the highlight, or went away. `Changed<T>` cannot see a
+/// removal, so those are read from `RemovedComponents`.
+fn palette_content_changed(
+    touched: Query<
+        (),
+        Or<(
+            Added<CommandItem>,
+            Changed<CommandItem>,
+            Added<CommandGroup>,
+            Added<CommandEmpty>,
+            Added<CommandHidden>,
+            Added<Selected>,
+        )>,
+    >,
+    mut hidden: RemovedComponents<CommandHidden>,
+    mut selected: RemovedComponents<Selected>,
+    mut items: RemovedComponents<CommandItem>,
+) -> bool {
+    let removed = hidden.read().count() + selected.read().count() + items.read().count();
+    removed > 0 || !touched.is_empty()
+}
+
 /// Registers the command palette's behaviour. Takes nothing from the host but
-/// input focus and picking.
+/// input focus and picking. Its systems run in [`CommandSystems`], each behind a
+/// change-based run condition, so an idle palette costs nothing per frame.
 pub struct CommandBehaviorPlugin;
 
 impl Plugin for CommandBehaviorPlugin {
     fn build(&self, app: &mut App) {
+        app.register_type::<Command>();
+        app.register_type::<CommandQuery>();
+        app.register_type::<CommandInput>();
+        app.register_type::<CommandList>();
+        app.register_type::<CommandGroup>();
+        app.register_type::<CommandEmpty>();
+        app.register_type::<CommandItem>();
+        app.register_type::<CommandHidden>();
+        app.register_type::<MatchRanges>();
+        app.register_type::<CommandActivated>();
         app.add_observer(on_input_added)
             .add_observer(on_item_added)
             .add_observer(on_highlight_added)
             .add_observer(on_highlight_removed)
             .add_observer(on_item_click)
             .add_observer(on_keyboard)
+            .configure_sets(
+                Update,
+                (
+                    CommandSystems::Query,
+                    CommandSystems::Visibility,
+                    CommandSystems::Focus,
+                )
+                    .chain(),
+            )
             .add_systems(
                 Update,
                 (
-                    emit_query,
-                    sync_display,
-                    sync_highlight,
-                    focus_input_on_show,
-                )
-                    .chain(),
+                    emit_query
+                        .run_if(any_match_filter::<(With<CommandInput>, Changed<EditableText>)>)
+                        .in_set(CommandSystems::Query),
+                    (sync_display, sync_highlight)
+                        .run_if(palette_content_changed)
+                        .in_set(CommandSystems::Visibility),
+                    focus_input_on_show
+                        .run_if(any_match_filter::<(With<Command>, Changed<InheritedVisibility>)>)
+                        .in_set(CommandSystems::Focus),
+                ),
             );
     }
 }

@@ -40,8 +40,7 @@ use bevy::a11y::AccessibilityNode;
 use bevy::input::ButtonState;
 use bevy::input::keyboard::{KeyCode, KeyboardInput};
 use bevy::input_focus::tab_navigation::TabIndex;
-use bevy::input_focus::{AutoFocus, FocusCause, FocusedInput, InputFocus};
-use bevy::picking::events::PointerPress;
+use bevy::input_focus::{AutoFocus, FocusedInput, InputFocus};
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 use bevy::ui::{ComputedNode, FocusPolicy, OverrideClip, Selected};
@@ -66,21 +65,25 @@ pub const SELECT_POPUP_GAP: f32 = 2.0;
 
 /// The select root. The [`SelectButton`] and, while open, the [`SelectPopup`]
 /// are its children.
-#[derive(Component, Debug)]
+#[derive(Component, Debug, Reflect)]
+#[reflect(Component)]
 pub struct Select;
 
 /// The current value: the id of the selected option. Written by the app, in
 /// response to the select's `ValueChange<String>` (or by the opt-in
 /// [`select_self_update`]).
-#[derive(Component, Debug, Clone)]
+#[derive(Component, Debug, Clone, Reflect)]
+#[reflect(Component)]
 pub struct SelectValue(pub String);
 
 /// The available options.
-#[derive(Component, Debug, Clone)]
+#[derive(Component, Debug, Clone, Reflect)]
+#[reflect(Component)]
+#[component(immutable)]
 pub struct SelectOptions(pub Vec<SelectOption>);
 
 /// One option: the id the select proposes, and the text it shows.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Reflect)]
 pub struct SelectOption {
     pub id: String,
     pub label: String,
@@ -88,27 +91,33 @@ pub struct SelectOption {
 
 /// The select's trigger: a Bevy `MenuButton` that is also the combobox for
 /// assistive technology. A child of the [`Select`].
-#[derive(Component, Debug, Default)]
+#[derive(Component, Debug, Default, Reflect)]
+#[reflect(Component)]
 #[require(MenuButton, TabIndex(0), Hovered, AccessibilityNode(combobox_node()))]
 pub struct SelectButton;
 
 /// The popup of an open select: a Bevy `MenuPopup`. A child of the [`Select`],
 /// present exactly while it is open.
-#[derive(Component, Debug)]
+#[derive(Component, Debug, Reflect)]
+#[reflect(Component)]
 pub struct SelectPopup;
 
 /// The `ListBox` inside the popup, the parent of the option rows.
-#[derive(Component, Debug)]
+#[derive(Component, Debug, Reflect)]
+#[reflect(Component)]
 pub struct SelectListBox;
 
 /// On an option row (a Bevy `ListItem`): the id of the option it stands for.
-#[derive(Component, Debug, Clone, PartialEq, Eq)]
+#[derive(Component, Debug, Clone, PartialEq, Eq, Reflect)]
+#[reflect(Component)]
+#[component(immutable)]
 pub struct OptionId(pub String);
 
 /// Fired on a select's popup when it has been spawned, empty. The styled layer
 /// builds the rows in `list_box` (calling [`insert_option_behavior`] on each)
 /// and dresses the popup.
-#[derive(EntityEvent, Clone, Debug)]
+#[derive(EntityEvent, Clone, Debug, Reflect)]
+#[reflect(Event)]
 pub struct SelectPopupOpened {
     #[event_target]
     pub popup: Entity,
@@ -171,11 +180,19 @@ pub struct SelectBehaviorPlugin;
 
 impl Plugin for SelectBehaviorPlugin {
     fn build(&self, app: &mut App) {
+        app.register_type::<Select>();
+        app.register_type::<SelectValue>();
+        app.register_type::<SelectOptions>();
+        app.register_type::<SelectButton>();
+        app.register_type::<SelectPopup>();
+        app.register_type::<SelectListBox>();
+        app.register_type::<OptionId>();
+        app.register_type::<SelectPopupOpened>();
         app.add_observer(on_menu_event)
             .add_observer(on_pick)
             .add_observer(on_reselect)
             .add_observer(close_on_escape)
-            .add_observer(dismiss_on_outside_press)
+            .add_observer(crate::popup::dismiss_on_outside_press::<SelectPopup, SelectButton, true>)
             .add_observer(sync_expanded_on_open)
             .add_observer(sync_expanded_on_close)
             .add_systems(Update, sync_value_node);
@@ -226,21 +243,16 @@ fn on_menu_event(
                 None => open(&mut commands),
             }
         }
-        MenuAction::CloseAll => {
-            on.propagate(false);
-            if let Some(popup) = popup {
-                commands.entity(popup).try_despawn();
-            }
-        }
-        MenuAction::FocusRoot => {
-            let button = children
-                .get(select)
-                .ok()
-                .and_then(|c| c.iter().find(|c| buttons.contains(*c)));
-            if let Some(button) = button {
-                on.propagate(false);
-                focus.set(button, FocusCause::Navigated);
-            }
+        _ => {
+            crate::popup::close_or_refocus::<SelectPopup, SelectButton>(
+                &mut on,
+                select,
+                &children,
+                &popups,
+                &buttons,
+                &mut focus,
+                &mut commands,
+            );
         }
     }
 }
@@ -393,31 +405,6 @@ fn close_on_escape(
     }
     if let Some((popup, _)) = popup_of(on.focused_entity, &parents, &popups) {
         on.propagate(false);
-        close(&mut commands, popup);
-    }
-}
-
-/// Close the popup when a pointer press of any button lands outside it. Bevy
-/// closes it when the focus leaves, which a right-click does not cause. A press
-/// on the select's own button is left to the button, which toggles.
-///
-/// Picking events bubble; only the first hop (the original target) acts.
-fn dismiss_on_outside_press(
-    on: On<PointerPress>,
-    popups: Query<(Entity, &ChildOf), With<SelectPopup>>,
-    parents: Query<&ChildOf>,
-    buttons: Query<(), With<SelectButton>>,
-    mut commands: Commands,
-) {
-    if on.event_target() != on.original_event_target() || popups.is_empty() {
-        return;
-    }
-    let target = on.original_event_target();
-    let mut chain = std::iter::once(target).chain(parents.iter_ancestors(target));
-    if chain.any(|e| buttons.contains(e) || popups.contains(e)) {
-        return;
-    }
-    for (popup, _) in &popups {
         close(&mut commands, popup);
     }
 }

@@ -5,7 +5,8 @@ use bevy::prelude::*;
 /// Behaviour-free apart from hover. What a click *means* is the caller's:
 /// a row is an installed extension in one app, a keybinding in another, a
 /// layer in a third.
-#[derive(Component, Default, Debug)]
+#[derive(Component, Default, Debug, Reflect)]
+#[reflect(Component)]
 pub struct ListRow;
 
 /// Stable identity for a row, so a rebuild can address one.
@@ -17,7 +18,9 @@ pub struct ListRow;
 ///
 /// Owned `String` rather than `&'static str`: the ids come from scans and
 /// user data, not from source code.
-#[derive(Component, Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Component, Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Reflect)]
+#[reflect(Component)]
+#[component(immutable)]
 pub struct ListRowId(pub String);
 
 impl ListRowId {
@@ -38,7 +41,8 @@ impl<T: Into<String>> From<T> for ListRowId {
 ///
 /// Marked so a caller can parent extra content into it after the fact
 /// without walking children and guessing.
-#[derive(Component, Default, Debug)]
+#[derive(Component, Default, Debug, Reflect)]
+#[reflect(Component)]
 pub struct ListRowLead;
 
 /// The row's trailing slot. **Parent your controls here.**
@@ -51,21 +55,26 @@ pub struct ListRowLead;
 ///
 /// Sized by `min_width` rather than `width`, so the trailing content grows
 /// to fit itself and the leading column takes the rest.
-#[derive(Component, Default, Debug)]
+#[derive(Component, Default, Debug, Reflect)]
+#[reflect(Component)]
 pub struct ListRowTrail;
 
 /// Marker on the row's title `Text`.
-#[derive(Component, Default, Debug)]
+#[derive(Component, Default, Debug, Reflect)]
+#[reflect(Component)]
 pub struct ListRowTitle;
 
 /// Marker on the row's subtitle `Text` — a description, a category, a path.
-#[derive(Component, Default, Debug)]
+#[derive(Component, Default, Debug, Reflect)]
+#[reflect(Component)]
 pub struct ListRowSubtitle;
 
 /// Marker on a badge `Text` beside the title — a kind, a format, a state.
-#[derive(Component, Default, Debug)]
+#[derive(Component, Default, Debug, Reflect)]
+#[reflect(Component)]
 pub struct ListRowBadge;
 
 /// Marker on the muted text beside the title — a version, a count.
-#[derive(Component, Default, Debug)]
+#[derive(Component, Default, Debug, Reflect)]
+#[reflect(Component)]
 pub struct ListRowMeta;

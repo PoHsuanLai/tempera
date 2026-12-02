@@ -55,6 +55,8 @@ pub struct SelectPlugin;
 
 impl Plugin for SelectPlugin {
     fn build(&self, app: &mut App) {
+        app.register_type::<components::SelectDisplayText>();
+        app.register_type::<components::SelectChevron>();
         info!("[SelectPlugin] registering");
         // The menu surface chrome, its tokens and its theme repaint are the
         // context menu's; `ContextMenuPlugin` adds the behaviour plugin too.
