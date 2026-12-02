@@ -21,7 +21,9 @@ use tempera::context_menu::{
 use tempera::dialog::{
     Dialog, DialogClose, DialogConfig, DialogDismissed, DialogPlugin, DialogStyle, spawn_dialog,
 };
-use tempera::dropdown_menu::{DropdownButton, DropdownMenuPlugin, DropdownPopup, DropdownStyle, spawn_dropdown};
+use tempera::dropdown_menu::{
+    DropdownButton, DropdownMenuPlugin, DropdownPopup, DropdownStyle, spawn_dropdown,
+};
 use tempera::select::{
     OptionId, SelectButton, SelectListBox, SelectOption, SelectPlugin, SelectPopup, SelectStyle,
     spawn_select,
@@ -38,7 +40,12 @@ struct Proposed(Vec<String>);
 
 fn base() -> App {
     let mut app = menu_app();
-    app.add_plugins((ButtonPlugin, ListBoxPlugin, DropdownMenuPlugin, SelectPlugin));
+    app.add_plugins((
+        ButtonPlugin,
+        ListBoxPlugin,
+        DropdownMenuPlugin,
+        SelectPlugin,
+    ));
     app.init_resource::<Activated>().add_observer(
         |on: On<MenuItemActivated>, mut log: ResMut<Activated>| log.0.push(on.id.clone()),
     );
@@ -53,7 +60,10 @@ fn pointer() -> Pointer {
     Pointer::new(
         PointerId::Mouse,
         Location {
-            target: NormalizedRenderTarget::None { width: 1000, height: 1000 },
+            target: NormalizedRenderTarget::None {
+                width: 1000,
+                height: 1000,
+            },
             position: Vec2::ZERO,
         },
     )
@@ -68,7 +78,11 @@ fn frames(app: &mut App, n: usize) {
 }
 fn press(app: &mut App, e: Entity, button: PointerButton) {
     app.world_mut().trigger(PointerPress {
-        entity: e, pointer: pointer(), button, hit: hit(), count: 1,
+        entity: e,
+        pointer: pointer(),
+        button,
+        hit: hit(),
+        count: 1,
     });
     frames(app, 3);
 }
@@ -76,19 +90,30 @@ fn press(app: &mut App, e: Entity, button: PointerButton) {
 fn click(app: &mut App, e: Entity) {
     press(app, e, PointerButton::Primary);
     app.world_mut().trigger(PointerRelease {
-        entity: e, pointer: pointer(), button: PointerButton::Primary, hit: hit(),
+        entity: e,
+        pointer: pointer(),
+        button: PointerButton::Primary,
+        hit: hit(),
     });
     app.world_mut().trigger(PointerClick {
-        entity: e, pointer: pointer(), button: PointerButton::Primary, hit: hit(),
-        duration: std::time::Duration::from_millis(50), count: 1,
+        entity: e,
+        pointer: pointer(),
+        button: PointerButton::Primary,
+        hit: hit(),
+        duration: std::time::Duration::from_millis(50),
+        count: 1,
     });
     app.update();
 }
 /// A click that is only the PointerClick (no press frame), for same-frame spam.
 fn bare_click(app: &mut App, e: Entity) {
     app.world_mut().trigger(PointerClick {
-        entity: e, pointer: pointer(), button: PointerButton::Primary, hit: hit(),
-        duration: std::time::Duration::from_millis(50), count: 1,
+        entity: e,
+        pointer: pointer(),
+        button: PointerButton::Primary,
+        hit: hit(),
+        duration: std::time::Duration::from_millis(50),
+        count: 1,
     });
 }
 fn key_to(app: &mut App, target: Entity, code: KeyCode, logical: Key, repeat: bool) {
@@ -96,8 +121,12 @@ fn key_to(app: &mut App, target: Entity, code: KeyCode, logical: Key, repeat: bo
     app.world_mut().trigger(FocusedInput::new(
         target,
         KeyboardInput {
-            key_code: code, logical_key: logical, state: ButtonState::Pressed,
-            text: None, repeat, window,
+            key_code: code,
+            logical_key: logical,
+            state: ButtonState::Pressed,
+            text: None,
+            repeat,
+            window,
         },
         window,
     ));
@@ -105,12 +134,19 @@ fn key_to(app: &mut App, target: Entity, code: KeyCode, logical: Key, repeat: bo
 }
 /// Dispatch like `InputDispatchPlugin`: to the focused entity, else the window.
 fn key(app: &mut App, code: KeyCode, logical: Key) {
-    let target = app.world().resource::<InputFocus>().get().filter(|e| app.world().get_entity(*e).is_ok());
+    let target = app
+        .world()
+        .resource::<InputFocus>()
+        .get()
+        .filter(|e| app.world().get_entity(*e).is_ok());
     let target = target.unwrap_or_else(|| app.world_mut().spawn(Window::default()).id());
     key_to(app, target, code, logical, false);
 }
 fn count<C: Component>(app: &mut App) -> usize {
-    app.world_mut().query_filtered::<(), With<C>>().iter(app.world()).count()
+    app.world_mut()
+        .query_filtered::<(), With<C>>()
+        .iter(app.world())
+        .count()
 }
 fn row(app: &mut App, id: &str) -> Entity {
     app.world_mut()
@@ -121,30 +157,39 @@ fn row(app: &mut App, id: &str) -> Entity {
         .unwrap_or_else(|| panic!("no row `{id}`"))
 }
 fn show_rows(app: &mut App) {
-    let rows: Vec<Entity> = app.world_mut().query_filtered::<Entity, With<TemperaMenuItem>>().iter(app.world()).collect();
+    let rows: Vec<Entity> = app
+        .world_mut()
+        .query_filtered::<Entity, With<TemperaMenuItem>>()
+        .iter(app.world())
+        .collect();
     for r in rows {
-        app.world_mut().entity_mut(r).insert(InheritedVisibility::VISIBLE);
+        app.world_mut()
+            .entity_mut(r)
+            .insert(InheritedVisibility::VISIBLE);
     }
 }
 fn menu_items() -> Vec<MenuItemSpec> {
-    let mut locked = MenuItemSpec::new("locked").label("Locked").children(vec![
-        MenuItemSpec::new("hidden").label("Hidden"),
-    ]);
+    let mut locked = MenuItemSpec::new("locked")
+        .label("Locked")
+        .children(vec![MenuItemSpec::new("hidden").label("Hidden")]);
     locked.enabled = false;
     let mut off = MenuItemSpec::new("off").label("Off");
     off.enabled = false;
     vec![
         MenuItemSpec::new("rename").label("Rename"),
-        MenuItemSpec::new("more").label("More").children(vec![
-            MenuItemSpec::new("copy").label("Copy"),
-        ]),
+        MenuItemSpec::new("more")
+            .label("More")
+            .children(vec![MenuItemSpec::new("copy").label("Copy")]),
         locked,
         off,
     ]
 }
 fn open_menu(app: &mut App, x: f32, y: f32) {
     app.world_mut()
-        .write_message(OpenContextMenu(MenuRequest::new(Vec2::new(x, y), menu_items())));
+        .write_message(OpenContextMenu(MenuRequest::new(
+            Vec2::new(x, y),
+            menu_items(),
+        )));
     frames(app, 3);
 }
 fn hover(app: &mut App, e: Entity, on: bool) {
@@ -152,25 +197,41 @@ fn hover(app: &mut App, e: Entity, on: bool) {
     frames(app, 5);
 }
 fn submenu_open(app: &mut App, e: Entity) -> bool {
-    app.world().get::<OpenSubMenu>(e).and_then(OpenSubMenu::popup).is_some()
+    app.world()
+        .get::<OpenSubMenu>(e)
+        .and_then(OpenSubMenu::popup)
+        .is_some()
 }
 fn menus_gone(app: &mut App) -> (usize, usize, usize) {
-    (count::<MenuPopup>(app), count::<MenuAnchor>(app), count::<MenuRootMarker>(app))
+    (
+        count::<MenuPopup>(app),
+        count::<MenuAnchor>(app),
+        count::<MenuRootMarker>(app),
+    )
 }
 
 // ------------------------------- T1 dialog ---------------------------------
 
 fn dialog_app() -> (App, Entity, Entity) {
     let mut app = base();
-    app.add_plugins((ModalDialogPlugin, bevy::ui_widgets::DialogPlugin, DialogPlugin));
-    app.init_resource::<Dismissed>().add_observer(
-        |on: On<DialogDismissed>, mut d: ResMut<Dismissed>| d.0.push(on.dialog),
-    );
+    app.add_plugins((
+        ModalDialogPlugin,
+        bevy::ui_widgets::DialogPlugin,
+        DialogPlugin,
+    ));
+    app.init_resource::<Dismissed>()
+        .add_observer(|on: On<DialogDismissed>, mut d: ResMut<Dismissed>| d.0.push(on.dialog));
     let world = app.world_mut();
     let mut state: SystemState<(Commands, DialogStyle)> = SystemState::new(world);
     let parts = {
         let (mut c, style) = state.get(world).unwrap();
-        spawn_dialog(&mut c, &style, DialogConfig::new().title("T").closable_with_icon(Handle::default()))
+        spawn_dialog(
+            &mut c,
+            &style,
+            DialogConfig::new()
+                .title("T")
+                .closable_with_icon(Handle::default()),
+        )
     };
     state.apply(world);
     frames(&mut app, 3);
@@ -185,7 +246,11 @@ fn t1_dialog_close_button_spam_fires_once_per_close_and_survives_hide_and_despaw
         bare_click(&mut app, close);
     }
     frames(&mut app, 2);
-    assert_eq!(app.world().resource::<Dismissed>().0, vec![root; 3], "same frame");
+    assert_eq!(
+        app.world().resource::<Dismissed>().0,
+        vec![root; 3],
+        "same frame"
+    );
 
     // Across 3 frames, the consumer hides the dialog on the first dismissal.
     let (mut app, root, close) = dialog_app();
@@ -196,8 +261,15 @@ fn t1_dialog_close_button_spam_fires_once_per_close_and_survives_hide_and_despaw
         bare_click(&mut app, close);
         app.update();
     }
-    assert_eq!(app.world().resource::<Dismissed>().0.len(), 3, "one per click, hidden or not");
-    assert_eq!(*app.world().get::<Visibility>(root).unwrap(), Visibility::Hidden);
+    assert_eq!(
+        app.world().resource::<Dismissed>().0.len(),
+        3,
+        "one per click, hidden or not"
+    );
+    assert_eq!(
+        *app.world().get::<Visibility>(root).unwrap(),
+        Visibility::Hidden
+    );
 
     // Consumer despawns on dismissal: clicks after despawn must not panic.
     let (mut app, root, close) = dialog_app();
@@ -216,19 +288,39 @@ fn t1_dialog_close_button_spam_fires_once_per_close_and_survives_hide_and_despaw
 // ----------------------- T2 dialog + context menu --------------------------
 
 #[test]
-#[ignore = "UI-BUG T2: closing a context menu does not restore focus, so the next Escape never reaches the dialog"]
 fn t2_escape_closes_the_menu_first_then_the_dialog() {
-    let (mut app, _root, _close) = dialog_app();
+    let (mut app, root, _close) = dialog_app();
     assert_eq!(count::<Dialog>(&mut app), 1);
+    // Dialogs spawn hidden; showing one moves focus into its card, which is
+    // where the menu's Escape must hand the focus back to.
+    app.world_mut()
+        .entity_mut(root)
+        .insert(Visibility::Inherited);
+    frames(&mut app, 2);
     open_menu(&mut app, 200.0, 300.0);
-    assert_eq!(count::<MenuAnchor>(&mut app), 1, "menu open above the dialog");
+    assert_eq!(
+        count::<MenuAnchor>(&mut app),
+        1,
+        "menu open above the dialog"
+    );
 
     key(&mut app, KeyCode::Escape, Key::Escape);
-    assert_eq!(count::<MenuAnchor>(&mut app), 0, "first Escape closes the menu");
-    assert!(app.world().resource::<Dismissed>().0.is_empty(), "dialog untouched by the first Escape");
+    assert_eq!(
+        count::<MenuAnchor>(&mut app),
+        0,
+        "first Escape closes the menu"
+    );
+    assert!(
+        app.world().resource::<Dismissed>().0.is_empty(),
+        "dialog untouched by the first Escape"
+    );
 
     key(&mut app, KeyCode::Escape, Key::Escape);
-    assert_eq!(app.world().resource::<Dismissed>().0.len(), 1, "second Escape dismisses the dialog");
+    assert_eq!(
+        app.world().resource::<Dismissed>().0.len(),
+        1,
+        "second Escape dismisses the dialog"
+    );
 }
 
 // ------------------------------ T3 context menu ----------------------------
@@ -244,7 +336,10 @@ fn t3_hover_opens_submenu_but_not_a_disabled_one() {
 
     let locked = row(&mut app, "locked");
     hover(&mut app, locked, true);
-    assert!(!submenu_open(&mut app, locked), "a disabled row opens nothing");
+    assert!(
+        !submenu_open(&mut app, locked),
+        "a disabled row opens nothing"
+    );
 }
 
 #[test]
@@ -256,7 +351,10 @@ fn t3_clicking_a_disabled_row_does_nothing() {
         click(&mut app, r);
         assert!(!submenu_open(&mut app, r), "{id}: nothing opens");
     }
-    assert!(app.world().resource::<Activated>().0.is_empty(), "no MenuItemActivated");
+    assert!(
+        app.world().resource::<Activated>().0.is_empty(),
+        "no MenuItemActivated"
+    );
     assert_eq!(count::<MenuAnchor>(&mut app), 1, "menu stays open");
 }
 
@@ -271,7 +369,11 @@ fn t3_press_outside_closes_every_level_for_both_buttons() {
         let outside = app.world_mut().spawn(Node::default()).id();
         press(&mut app, outside, button);
         frames(&mut app, 3);
-        assert_eq!(menus_gone(&mut app), (0, 0, 0), "{button:?}: all levels closed");
+        assert_eq!(
+            menus_gone(&mut app),
+            (0, 0, 0),
+            "{button:?}: all levels closed"
+        );
     }
 }
 
@@ -296,7 +398,11 @@ fn t4_open_close_reopen_ten_times_leaves_no_orphans() {
         // Reopen immediately, one frame only, next iteration.
     }
     frames(&mut app, 10);
-    assert_eq!(menus_gone(&mut app), (0, 0, 0), "(MenuPopup, MenuAnchor, MenuRootMarker)");
+    assert_eq!(
+        menus_gone(&mut app),
+        (0, 0, 0),
+        "(MenuPopup, MenuAnchor, MenuRootMarker)"
+    );
 }
 
 // ------------------------------ T5 select ----------------------------------
@@ -309,7 +415,10 @@ fn select_app() -> (App, Entity, Entity) {
         let (mut c, style) = state.get(world).unwrap();
         let opts = ["a", "b", "c"]
             .into_iter()
-            .map(|id| SelectOption { id: id.into(), label: id.to_uppercase() })
+            .map(|id| SelectOption {
+                id: id.into(),
+                label: id.to_uppercase(),
+            })
             .collect();
         spawn_select(&mut c, &style, opts, "b")
     };
@@ -342,13 +451,30 @@ fn option_row(app: &mut App, id: &str) -> Entity {
 #[test]
 fn t5_select_keyboard_open_navigate_pick_and_focus_returns() {
     let (mut app, _select, button) = select_app();
-    app.world_mut().resource_mut::<InputFocus>().set(button, FocusCause::Navigated);
+    app.world_mut()
+        .resource_mut::<InputFocus>()
+        .set(button, FocusCause::Navigated);
     key_to(&mut app, button, KeyCode::ArrowDown, Key::ArrowDown, false);
-    assert_eq!(count::<SelectPopup>(&mut app), 1, "ArrowDown on the trigger opens");
-    let list = app.world_mut().query_filtered::<Entity, With<SelectListBox>>().single(app.world()).unwrap();
+    assert_eq!(
+        count::<SelectPopup>(&mut app),
+        1,
+        "ArrowDown on the trigger opens"
+    );
+    let list = app
+        .world_mut()
+        .query_filtered::<Entity, With<SelectListBox>>()
+        .single(app.world())
+        .unwrap();
     let active = app.world().get::<ActiveDescendant>(list).unwrap().0;
-    assert!(active.is_some_and(|r| app.world().get::<OptionId>(r).is_some()), "a row is active");
-    assert_eq!(app.world().resource::<InputFocus>().get(), Some(list), "focus is in the popup");
+    assert!(
+        active.is_some_and(|r| app.world().get::<OptionId>(r).is_some()),
+        "a row is active"
+    );
+    assert_eq!(
+        app.world().resource::<InputFocus>().get(),
+        Some(list),
+        "focus is in the popup"
+    );
 
     for _ in 0..4 {
         key_to(&mut app, list, KeyCode::ArrowDown, Key::ArrowDown, false);
@@ -356,15 +482,25 @@ fn t5_select_keyboard_open_navigate_pick_and_focus_returns() {
     let c = option_row(&mut app, "c");
     let a = option_row(&mut app, "a");
     let now = app.world().get::<ActiveDescendant>(list).unwrap().0;
-    assert!(now == Some(c) || now == Some(a), "past the end: stays on last or wraps, got {now:?}");
+    assert!(
+        now == Some(c) || now == Some(a),
+        "past the end: stays on last or wraps, got {now:?}"
+    );
     // Normalise to a known row for the pick.
     key_to(&mut app, list, KeyCode::End, Key::End, false);
-    assert_eq!(app.world().get::<ActiveDescendant>(list).unwrap().0, Some(c));
+    assert_eq!(
+        app.world().get::<ActiveDescendant>(list).unwrap().0,
+        Some(c)
+    );
 
     key_to(&mut app, list, KeyCode::Enter, Key::Enter, false);
     assert_eq!(app.world().resource::<Proposed>().0, vec!["c".to_string()]);
     assert_eq!(count::<SelectPopup>(&mut app), 0, "closed");
-    assert_eq!(app.world().resource::<InputFocus>().get(), Some(button), "focus returns to the trigger");
+    assert_eq!(
+        app.world().resource::<InputFocus>().get(),
+        Some(button),
+        "focus returns to the trigger"
+    );
 }
 
 // ------------------------------ T6 dropdown --------------------------------
@@ -375,11 +511,16 @@ fn dropdown_app() -> (App, Entity) {
     let mut state: SystemState<(Commands, DropdownStyle)> = SystemState::new(world);
     let root = {
         let (mut c, style) = state.get(world).unwrap();
-        spawn_dropdown(&mut c, &style, "File", vec![
-            MenuItemSpec::new("new").label("New"),
-            MenuItemSpec::new("open").label("Open"),
-            MenuItemSpec::new("save").label("Save"),
-        ])
+        spawn_dropdown(
+            &mut c,
+            &style,
+            "File",
+            vec![
+                MenuItemSpec::new("new").label("New"),
+                MenuItemSpec::new("open").label("Open"),
+                MenuItemSpec::new("save").label("Save"),
+            ],
+        )
     };
     state.apply(world);
     {
@@ -389,17 +530,31 @@ fn dropdown_app() -> (App, Entity) {
         n.top = Val::Px(300.0);
     }
     frames(&mut app, 2);
-    let button = app.world().get::<Children>(root).unwrap().iter()
-        .find(|c| app.world().get::<DropdownButton>(*c).is_some()).unwrap();
+    let button = app
+        .world()
+        .get::<Children>(root)
+        .unwrap()
+        .iter()
+        .find(|c| app.world().get::<DropdownButton>(*c).is_some())
+        .unwrap();
     (app, button)
 }
 
 fn open_dropdown_by_key(app: &mut App, button: Entity, code: KeyCode, logical: Key) {
-    app.world_mut().resource_mut::<InputFocus>().set(button, FocusCause::Navigated);
+    app.world_mut()
+        .resource_mut::<InputFocus>()
+        .set(button, FocusCause::Navigated);
     let window = app.world_mut().spawn(Window::default()).id();
     app.world_mut().trigger(FocusedInput::new(
         button,
-        KeyboardInput { key_code: code, logical_key: logical, state: ButtonState::Pressed, text: None, repeat: false, window },
+        KeyboardInput {
+            key_code: code,
+            logical_key: logical,
+            state: ButtonState::Pressed,
+            text: None,
+            repeat: false,
+            window,
+        },
         window,
     ));
     // Harness gap: no VisibilityPlugin here, so rows never become
@@ -416,19 +571,158 @@ fn t6_dropdown_arrow_up_focuses_last_row_and_pick_fires_once() {
     open_dropdown_by_key(&mut app, button, KeyCode::ArrowUp, Key::ArrowUp);
     assert_eq!(count::<DropdownPopup>(&mut app), 1, "ArrowUp opens");
     let save = row(&mut app, "save");
-    assert_eq!(app.world().resource::<InputFocus>().get(), Some(save), "focus on the last row");
+    assert_eq!(
+        app.world().resource::<InputFocus>().get(),
+        Some(save),
+        "focus on the last row"
+    );
     key_to(&mut app, save, KeyCode::Enter, Key::Enter, false);
-    assert_eq!(app.world().resource::<Activated>().0, vec!["save".to_string()], "exactly once");
+    assert_eq!(
+        app.world().resource::<Activated>().0,
+        vec!["save".to_string()],
+        "exactly once"
+    );
     assert_eq!(count::<DropdownPopup>(&mut app), 0);
 }
 
 #[test]
-#[ignore = "UI-BUG T6-escape: Escape on a focused dropdown row closes the popup but focus is left on the despawned row, not the trigger"]
 fn t6_dropdown_escape_returns_focus_to_the_trigger() {
     let (mut app, button) = dropdown_app();
     open_dropdown_by_key(&mut app, button, KeyCode::ArrowUp, Key::ArrowUp);
     let save = row(&mut app, "save");
     key_to(&mut app, save, KeyCode::Escape, Key::Escape, false);
     assert_eq!(count::<DropdownPopup>(&mut app), 0, "Escape closes");
-    assert_eq!(app.world().resource::<InputFocus>().get(), Some(button), "focus returns to the trigger");
+    assert_eq!(
+        app.world().resource::<InputFocus>().get(),
+        Some(button),
+        "focus returns to the trigger"
+    );
+}
+
+// ------------------------- stale focus after any close ----------------------
+
+/// `InputFocus` must be empty or name a live entity, never a despawned one.
+fn assert_focus_live(app: &App, what: &str) {
+    if let Some(f) = app.world().resource::<InputFocus>().get() {
+        assert!(
+            app.world().get_entity(f).is_ok(),
+            "{what}: focus points at despawned {f:?}"
+        );
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+enum Close {
+    Escape,
+    Pick,
+    Outside(PointerButton),
+}
+const CLOSES: [Close; 4] = [
+    Close::Escape,
+    Close::Pick,
+    Close::Outside(PointerButton::Primary),
+    Close::Outside(PointerButton::Secondary),
+];
+
+fn close_with(app: &mut App, focused: Entity, how: Close) {
+    match how {
+        Close::Escape => key_to(app, focused, KeyCode::Escape, Key::Escape, false),
+        Close::Pick => key_to(app, focused, KeyCode::Enter, Key::Enter, false),
+        Close::Outside(b) => {
+            let outside = app.world_mut().spawn(Node::default()).id();
+            press(app, outside, b);
+            app.world_mut().despawn(outside);
+        }
+    }
+    frames(app, 3);
+}
+
+#[test]
+fn stale_focus_never_survives_a_dropdown_close() {
+    for how in CLOSES {
+        let (mut app, button) = dropdown_app();
+        open_dropdown_by_key(&mut app, button, KeyCode::ArrowUp, Key::ArrowUp);
+        let save = row(&mut app, "save");
+        close_with(&mut app, save, how);
+        assert_eq!(count::<DropdownPopup>(&mut app), 0, "{how:?}: closed");
+        assert_focus_live(&app, &format!("dropdown {how:?}"));
+    }
+}
+
+#[test]
+fn stale_focus_never_survives_a_select_close() {
+    for how in CLOSES {
+        let (mut app, _select, button) = select_app();
+        app.world_mut()
+            .resource_mut::<InputFocus>()
+            .set(button, FocusCause::Navigated);
+        key_to(&mut app, button, KeyCode::ArrowDown, Key::ArrowDown, false);
+        let list = app
+            .world_mut()
+            .query_filtered::<Entity, With<SelectListBox>>()
+            .single(app.world())
+            .unwrap();
+        close_with(&mut app, list, how);
+        assert_eq!(count::<SelectPopup>(&mut app), 0, "{how:?}: closed");
+        assert_focus_live(&app, &format!("select {how:?}"));
+    }
+}
+
+#[test]
+fn context_menu_close_restores_the_focus_it_found_or_clears_it() {
+    for how in CLOSES {
+        let mut app = base();
+        let before = app.world_mut().spawn(Node::default()).id();
+        app.world_mut()
+            .resource_mut::<InputFocus>()
+            .set(before, FocusCause::Navigated);
+        open_menu(&mut app, 200.0, 300.0);
+        show_rows(&mut app);
+        let rename = row(&mut app, "rename");
+        app.world_mut()
+            .resource_mut::<InputFocus>()
+            .set(rename, FocusCause::Navigated);
+        close_with(&mut app, rename, how);
+        assert_eq!(count::<MenuAnchor>(&mut app), 0, "{how:?}: closed");
+        assert_eq!(
+            app.world().resource::<InputFocus>().get(),
+            Some(before),
+            "{how:?}: focus restored"
+        );
+
+        // The remembered entity is gone by close time: clear, never dangle.
+        let mut app = base();
+        let before = app.world_mut().spawn(Node::default()).id();
+        app.world_mut()
+            .resource_mut::<InputFocus>()
+            .set(before, FocusCause::Navigated);
+        open_menu(&mut app, 200.0, 300.0);
+        show_rows(&mut app);
+        let rename = row(&mut app, "rename");
+        app.world_mut()
+            .resource_mut::<InputFocus>()
+            .set(rename, FocusCause::Navigated);
+        app.world_mut().despawn(before);
+        close_with(&mut app, rename, how);
+        assert_focus_live(&app, &format!("context menu {how:?}"));
+        assert_eq!(
+            app.world().resource::<InputFocus>().get(),
+            None,
+            "{how:?}: cleared"
+        );
+    }
+}
+
+#[test]
+fn reopening_a_context_menu_keeps_the_original_focus_to_return_to() {
+    let mut app = base();
+    let before = app.world_mut().spawn(Node::default()).id();
+    app.world_mut()
+        .resource_mut::<InputFocus>()
+        .set(before, FocusCause::Navigated);
+    open_menu(&mut app, 100.0, 100.0);
+    open_menu(&mut app, 300.0, 300.0);
+    key(&mut app, KeyCode::Escape, Key::Escape);
+    assert_eq!(count::<MenuAnchor>(&mut app), 0);
+    assert_eq!(app.world().resource::<InputFocus>().get(), Some(before));
 }

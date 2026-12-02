@@ -214,6 +214,7 @@ fn on_menu_event(
     children: Query<&Children>,
     popups: Query<(), With<SelectPopup>>,
     buttons: Query<(), With<SelectButton>>,
+    parents: Query<&ChildOf>,
     mut focus: ResMut<InputFocus>,
     mut commands: Commands,
 ) {
@@ -250,6 +251,7 @@ fn on_menu_event(
                 &children,
                 &popups,
                 &buttons,
+                &parents,
                 &mut focus,
                 &mut commands,
             );

@@ -117,6 +117,13 @@ pub struct MenuClosed {
 #[component(immutable)]
 pub struct MenuAnchor;
 
+/// On a [`MenuAnchor`]: the entity that held the focus when the menu opened.
+/// When the menu closes the focus goes back to it, so keys (an Escape meant for
+/// a dialog underneath) reach where they did before. `None` if nothing had it.
+#[derive(Component, Debug, Clone, Copy, Reflect)]
+#[reflect(Component)]
+pub struct MenuFocusReturn(pub Option<Entity>);
+
 /// The root popup of an open context menu. Submenus do not carry it.
 #[derive(Component, Debug, Clone, Copy, Reflect)]
 #[reflect(Component)]
@@ -277,6 +284,7 @@ impl Plugin for MenuBehaviorPlugin {
         app.register_type::<MenuClosed>();
         app.register_type::<MenuAnchor>();
         app.register_type::<MenuRootMarker>();
+        app.register_type::<MenuFocusReturn>();
         app.register_type::<TemperaMenuItem>();
         app.register_type::<HasSubMenu>();
         app.register_type::<SubMenuOf>();
@@ -287,6 +295,7 @@ impl Plugin for MenuBehaviorPlugin {
             .add_observer(on_activate)
             .add_observer(on_close_all)
             .add_observer(report_menu_closed)
+            .add_observer(restore_focus_on_close)
             .add_observer(
                 crate::popup::dismiss_on_outside_press::<MenuRootMarker, MenuAnchor, false>,
             )
@@ -319,17 +328,27 @@ impl Plugin for MenuBehaviorPlugin {
 fn open_requested_menus(
     mut commands: Commands,
     mut requests: MessageReader<OpenContextMenu>,
-    existing: Query<Entity, With<MenuAnchor>>,
+    existing: Query<(Entity, &MenuFocusReturn), With<MenuAnchor>>,
+    parents: Query<&ChildOf>,
+    focus: Option<Res<InputFocus>>,
 ) {
     let Some(OpenContextMenu(request)) = requests.read().last().cloned() else {
         return;
     };
-    for anchor in &existing {
+    // Focus to return to: the current one, unless it sits inside a menu this
+    // request replaces, in which case that menu's own saved focus carries over.
+    let focused = focus.as_deref().and_then(InputFocus::get);
+    let mut previous = focused;
+    for (anchor, saved) in &existing {
+        if focused.is_some_and(|f| f == anchor || parents.iter_ancestors(f).any(|a| a == anchor)) {
+            previous = saved.0;
+        }
         commands.entity(anchor).try_despawn();
     }
 
     let mut anchor = commands.spawn((
         MenuAnchor,
+        MenuFocusReturn(previous),
         Node {
             position_type: PositionType::Absolute,
             left: Val::Px(request.anchor.x),
@@ -419,6 +438,42 @@ fn on_close_all(
     };
     commands.entity(target).try_despawn();
     on.propagate(false);
+}
+
+/// However a context menu closes (Escape, item pick, press outside, a new menu
+/// replacing it), the focus must not stay on the popup that is going away: the
+/// next key would be dispatched to the window instead of what was focused
+/// before. Restore the focus recorded at open if that entity still exists;
+/// otherwise clear it. A focus that already moved elsewhere (focus-loss
+/// dismissal because the user clicked another widget) is left alone.
+///
+/// Runs on `Remove` so the hierarchy is still readable. Submenus never reach
+/// it: they are not anchors, and closing one moves focus to its row.
+fn restore_focus_on_close(
+    on: On<Remove<MenuAnchor>>,
+    saved: Query<&MenuFocusReturn>,
+    parents: Query<&ChildOf>,
+    entities: Query<Entity>,
+    focus: Option<ResMut<InputFocus>>,
+) {
+    let Some(mut focus) = focus else { return };
+    let anchor = on.entity;
+    let Some(focused) = focus.get() else { return };
+    let inside = focused == anchor
+        || !entities.contains(focused)
+        || parents.iter_ancestors(focused).any(|a| a == anchor);
+    if !inside {
+        return;
+    }
+    let target = saved
+        .get(anchor)
+        .ok()
+        .and_then(|s| s.0)
+        .filter(|e| *e != anchor && entities.contains(*e));
+    match target {
+        Some(e) => focus.set(e, FocusCause::Navigated),
+        None => focus.clear(),
+    }
 }
 
 fn report_menu_closed(on: On<Remove<MenuRootMarker>>, mut commands: Commands) {
