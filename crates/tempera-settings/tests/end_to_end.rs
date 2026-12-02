@@ -504,6 +504,39 @@ fn the_opt_out_holds_when_the_host_also_adds_the_global_self_update() {
 }
 
 #[test]
+fn a_redeclared_selected_tab_is_selected_again() {
+    // The selection is an entity (`SelectedTab`), and the tab's entry is despawned
+    // with its declaration. Re-declaring the same id must bring the selection back
+    // rather than leave it on a dead entity with no body showing.
+    let mut app = test_app();
+    declare(&mut app, "general", "General", 10);
+    let audio = declare(&mut app, "audio", "Audio", 20);
+    app.update();
+    app.update();
+    select(&mut app, "audio");
+    app.update();
+
+    app.world_mut().entity_mut(audio).despawn();
+    app.update();
+    app.update();
+    assert_eq!(sidebar_ids(&mut app), ["general"]);
+
+    declare(&mut app, "audio", "Audio", 20);
+    app.update();
+    app.update();
+    app.update();
+
+    let (sidebar, entry) = entry_of(&mut app, "audio");
+    assert_eq!(
+        app.world().get::<SelectedTab>(sidebar).unwrap().0,
+        Some(entry),
+        "the selection stayed on the despawned entry"
+    );
+    let body = body_of(&mut app, "audio").unwrap();
+    assert_eq!(display_of(&app, body), Display::Flex);
+}
+
+#[test]
 fn settings_tabs_selects_by_id_and_ignores_unknown_ids() {
     let mut app = test_app();
     declare(&mut app, "general", "General", 10);

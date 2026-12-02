@@ -2,7 +2,7 @@
 
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
-use bevy::ui_widgets::{TabActivation, TabList, tablist_self_update};
+use bevy::ui_widgets::{SelectedTab, TabActivation, TabList, tablist_self_update};
 use bevy_resvg::prelude::SvgAsset;
 use tempera::dialog::{DialogConfig, DialogStyle, spawn_dialog};
 use tempera::theme::{ColorPalette, FontHandle, Typography};
@@ -97,7 +97,9 @@ pub(crate) fn build_settings(
     self_update: Res<SettingsSelfUpdate>,
     tabs: Query<(&TabId, &TabLabel, &TabOrder), With<SettingsTab>>,
     dialogs: Query<(), With<SettingsDialog>>,
-    sidebars: Query<Entity, With<SettingsSidebar>>,
+    sidebars: Query<(Entity, &SelectedTab), With<SettingsSidebar>>,
+    // The id of a selected tab whose entry was dropped; see below.
+    mut lost_selection: Local<Option<TabId>>,
     bodies: Query<(Entity, &TabId), With<TabBody>>,
     entries: Query<(Entity, &SidebarEntry)>,
     body_parents: Query<Entity, With<SettingsBody>>,
@@ -115,7 +117,7 @@ pub(crate) fn build_settings(
         return;
     }
 
-    let Ok(sidebar) = sidebars.single() else {
+    let Ok((sidebar, selected)) = sidebars.single() else {
         return;
     };
     let Ok(body_parent) = body_parents.single() else {
@@ -134,7 +136,15 @@ pub(crate) fn build_settings(
                 .find(|(tab_id, _, _)| *tab_id == id)
                 .map(|(_, label, _)| label.0.clone())
                 .unwrap_or_default();
-            spawn_sidebar_entry(&mut commands, &style, sidebar, id.clone(), label);
+            let entry = spawn_sidebar_entry(&mut commands, &style, sidebar, id.clone(), label);
+            // The selection is an entity, and this entry is a new one: if the
+            // tab it stands for was the selected one when it was dropped,
+            // select it again, so a tab an extension re-declares keeps its
+            // selection as the `TabId` used to.
+            if lost_selection.as_ref() == Some(id) {
+                commands.entity(sidebar).insert(SelectedTab(Some(entry)));
+                *lost_selection = None;
+            }
         }
         if !have_body.contains(id) {
             commands.spawn((
@@ -154,6 +164,9 @@ pub(crate) fn build_settings(
 
     for (entity, entry) in &entries {
         if !ordered.contains(&entry.0) {
+            if selected.0 == Some(entity) {
+                *lost_selection = Some(entry.0.clone());
+            }
             commands.entity(entity).despawn();
         }
     }
@@ -260,7 +273,7 @@ fn spawn_sidebar_entry(
     sidebar: Entity,
     id: TabId,
     label: String,
-) {
+) -> Entity {
     let entry = commands
         .spawn((
             SidebarEntry(id),
@@ -283,6 +296,7 @@ fn spawn_sidebar_entry(
         ChildOf(entry),
         bevy::picking::Pickable::IGNORE,
     ));
+    entry
 }
 
 #[cfg(test)]
