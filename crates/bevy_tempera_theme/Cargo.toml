@@ -29,6 +29,7 @@ bevy = { version = "0.20", default-features = false, features = [
     "bevy_text",
     "bevy_color",
     "bevy_asset",
+    "bevy_log",
 ] }
 
 [dev-dependencies]
