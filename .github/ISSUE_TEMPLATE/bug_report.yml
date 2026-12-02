@@ -1,0 +1,39 @@
+name: Bug report
+description: Something does not work as documented
+labels: ["C-bug", "S-needs-repro"]
+body:
+  - type: input
+    id: bevy-version
+    attributes:
+      label: Bevy version
+      placeholder: "0.20.1"
+    validations:
+      required: true
+  - type: input
+    id: bevy-tempera-version
+    attributes:
+      label: bevy_tempera version
+      description: And any other bevy_tempera_* crate involved.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: "Fedora 44, Windows 11, macOS 15"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: Steps, or a small code sample or repository.
+    validations:
+      required: true
