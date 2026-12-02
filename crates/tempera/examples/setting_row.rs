@@ -64,7 +64,7 @@ fn main() {
 
 fn setup(mut commands: Commands, asset_server: Res<AssetServer>, mut font: ResMut<FontHandle>) {
     commands.spawn(Camera2d);
-    font.regular = Some(asset_server.load("fonts/Inter-Regular.otf"));
+    font.regular = Some(asset_server.load("fonts/Inter-Regular.ttf"));
 
     commands.spawn((
         Form,

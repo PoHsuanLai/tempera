@@ -69,7 +69,7 @@ fn set_checked(commands: &mut Commands, entity: Entity, checked: bool) {
 
 fn setup(mut commands: Commands, asset_server: Res<AssetServer>, mut font: ResMut<FontHandle>) {
     commands.spawn(Camera2d);
-    let inter: Handle<Font> = asset_server.load("fonts/Inter-Regular.otf");
+    let inter: Handle<Font> = asset_server.load("fonts/Inter-Regular.ttf");
     font.regular = Some(inter);
 
     commands.queue(|world: &mut World| {

@@ -29,7 +29,7 @@ fn setup(mut commands: Commands, asset_server: Res<AssetServer>, mut font: ResMu
     // Use Inter so menu shortcut glyphs (⌘, ⌫, arrows) render correctly.
     // Tempera consumers point FontHandle at whatever font fits their app —
     // here we reuse the copy that ships with dawai-theme.
-    let inter: Handle<Font> = asset_server.load("fonts/Inter-Regular.otf");
+    let inter: Handle<Font> = asset_server.load("fonts/Inter-Regular.ttf");
     font.regular = Some(inter.clone());
 
     commands.spawn((

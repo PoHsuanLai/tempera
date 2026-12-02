@@ -65,10 +65,10 @@ const TREE: &[Entry] = &[
         suffix: None,
     },
     Entry {
-        label: "Inter-Regular.otf",
+        label: "Inter-Regular.ttf",
         group: None,
         parent: Some("assets"),
-        suffix: Some("otf"),
+        suffix: Some("ttf"),
     },
     Entry {
         label: "Cargo.toml",
@@ -120,9 +120,18 @@ fn main() {
     app.run();
 }
 
-fn setup(mut commands: Commands, asset_server: Res<AssetServer>, mut font: ResMut<FontHandle>) {
+fn setup(
+    mut commands: Commands,
+    asset_server: Res<AssetServer>,
+    mut font: ResMut<FontHandle>,
+    mut tokens: ResMut<TreeRowTokens>,
+) {
     commands.spawn(Camera2d);
-    font.regular = Some(asset_server.load("fonts/Inter-Regular.otf"));
+    // tempera ships no icons: the host supplies the chevron art. Tinted by the
+    // palette, so the SVGs just need a visible stroke.
+    tokens.chevron_expanded = Some(asset_server.load("icons/chevron-down.svg"));
+    tokens.chevron_collapsed = Some(asset_server.load("icons/chevron-right.svg"));
+    font.regular = Some(asset_server.load("fonts/Inter-Regular.ttf"));
 
     commands.spawn((
         RowList,
