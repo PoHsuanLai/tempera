@@ -7,7 +7,9 @@ use crate::tooltip::Tooltip;
 /// means the defaults.
 #[derive(Component, Clone, Copy, Debug, PartialEq)]
 pub struct TooltipStyle {
-    /// Wrap width in logical pixels.
+    /// Widest the popup box may be, in logical pixels. The label does not wrap
+    /// (it would wrap at the anchor's width, not this), so text longer than this
+    /// overflows the box; break long text with `\n`.
     pub max_width: f32,
     /// Whether to draw the small triangle pointing at the anchor.
     pub show_arrow: bool,

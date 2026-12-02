@@ -1,4 +1,5 @@
 use bevy::prelude::*;
+use bevy::text::{LineBreak, TextLayout};
 
 use super::components::{TooltipArrow, TooltipStyle};
 use crate::kbd::KbdChord;
@@ -85,6 +86,12 @@ pub(crate) fn dress_popup(
 
     commands.spawn((
         Text::new(tooltip.text.clone()),
+        // The popup is an absolute child of its anchor with no width, so
+        // taffy offers the label the *anchor's* width: on a 24px icon button
+        // it wrapped one word per line. A tooltip is a short single line;
+        // `\n` in the text still breaks. `max_width` stays on the popup box
+        // as a cap (see `TooltipStyle::max_width`).
+        TextLayout::default().with_linebreak(LineBreak::NoWrap),
         text_font,
         TextColor(fg),
         bevy::picking::Pickable::IGNORE,

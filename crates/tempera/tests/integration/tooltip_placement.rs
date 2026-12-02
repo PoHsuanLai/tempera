@@ -232,3 +232,46 @@ fn without_the_override_the_ancestor_would_clip_it() {
         "Bevy no longer clips absolute children of an Overflow::clip ancestor"
     );
 }
+
+/// The popup is an absolute child of the anchor with no width of its own, so
+/// taffy gives its label the anchor's width to wrap into. On a 20px icon
+/// button that is one word per line. The label must not wrap.
+///
+/// This harness runs no text measurement (see the module docs), so the popup's
+/// size cannot show the wrap; the label's line-break mode is what decides it.
+#[test]
+fn a_long_label_is_not_wrapped_at_a_narrow_anchors_width() {
+    use bevy::text::{LineBreak, TextLayout};
+
+    let mut app = tooltip_app();
+    let anchor = app
+        .world_mut()
+        .spawn((
+            Node {
+                position_type: PositionType::Absolute,
+                left: Val::Px(450.0),
+                top: Val::Px(500.0),
+                width: Val::Px(20.0),
+                height: Val::Px(20.0),
+                ..default()
+            },
+            Tooltip::new("A fairly long tooltip label"),
+        ))
+        .id();
+    hover(&mut app, anchor);
+
+    let popup = popup(&mut app);
+    let label = app
+        .world()
+        .get::<Children>(popup)
+        .unwrap()
+        .iter()
+        .find(|c| app.world().get::<Text>(*c).is_some())
+        .expect("the popup has a text label");
+    let layout = app.world().get::<TextLayout>(label).expect("TextLayout");
+    assert_eq!(
+        layout.linebreak,
+        LineBreak::NoWrap,
+        "the label wraps at the anchor's width"
+    );
+}
