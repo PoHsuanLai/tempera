@@ -9,7 +9,8 @@ use bevy_resvg::prelude::{SvgAsset, SvgColor, UiSvg};
 
 use super::components::{TextInput, TextInputPlaceholder, TextInputVariant};
 use crate::theme::{
-    ColorPalette, ControlSize, FontHandle, Metrics, Spacing, Step, StyledNode, Typography,
+    ColorPalette, ControlSize, FontHandle, Metrics, Spacing, Step, StyledNode, ThemeTextColor,
+    Typography, tokens,
 };
 
 /// The height an input used to declare for itself, kept as a reference
@@ -222,7 +223,7 @@ fn spawn_text_input_inner(
             editable,
             TextLayout::no_wrap(),
             text_font.clone(),
-            TextColor(style.palette.foreground),
+            ThemeTextColor(tokens::FOREGROUND),
             TextCursorStyle {
                 color: style.palette.foreground,
                 selection_color: style.palette.accent,

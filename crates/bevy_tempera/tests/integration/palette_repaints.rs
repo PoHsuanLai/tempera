@@ -567,3 +567,323 @@ fn a_feathers_widget_and_a_tempera_button_follow_the_same_palette() {
         "the tempera button did not follow the palette"
     );
 }
+
+// ---------------------------------------------------------------------------
+// Text painted from a token: one assertion per widget, keyed by what it says
+// ---------------------------------------------------------------------------
+
+/// The colour of the one `Text` node reading `shown`.
+fn text_colour(app: &mut App, shown: &str) -> Color {
+    let world = app.world_mut();
+    let mut query = world.query::<(&Text, &TextColor)>();
+    query
+        .iter(world)
+        .find(|(t, _)| t.0 == shown)
+        .map(|(_, c)| c.0)
+        .unwrap_or_else(|| panic!("no text reads {shown:?}"))
+}
+
+/// Dark-to-light, asserting each `(text, expected)` pair under the light
+/// palette and that the dark one did not already satisfy it (so the assertion
+/// can fail).
+fn assert_text_follows(app: &mut App, shown: &[(&str, fn(&ColorPalette) -> Color)]) {
+    let (dark, light) = (ColorPalette::dark(), ColorPalette::light());
+    app.update();
+    for (text, token) in shown {
+        assert_eq!(text_colour(app, text), token(&dark), "{text:?} starts dark");
+    }
+    go_light(app);
+    for (text, token) in shown {
+        assert_eq!(
+            text_colour(app, text),
+            token(&light),
+            "{text:?} kept the old theme after the palette switched"
+        );
+    }
+}
+
+#[test]
+fn a_buttons_label_follows_the_palette_and_its_variant() {
+    use bevy::ecs::system::RunSystemOnce;
+    use bevy_tempera::button::{
+        ButtonContent, ButtonStyle, ButtonStylePlugin, ButtonVariant, spawn_button,
+    };
+
+    let mut app = app();
+    app.add_plugins(ButtonStylePlugin);
+    let ghost = app
+        .world_mut()
+        .run_system_once(|mut commands: Commands, style: ButtonStyle| {
+            for (text, variant) in [
+                ("primary", ButtonVariant::Default),
+                ("secondary", ButtonVariant::Secondary),
+                ("destructive", ButtonVariant::Destructive),
+                ("outline", ButtonVariant::Outline),
+                ("link", ButtonVariant::Link),
+            ] {
+                spawn_button(&mut commands, &style, ButtonContent::text(text), variant);
+            }
+            spawn_button(
+                &mut commands,
+                &style,
+                ButtonContent::text("ghost"),
+                ButtonVariant::Ghost,
+            )
+        })
+        .unwrap();
+
+    assert_text_follows(
+        &mut app,
+        &[
+            ("primary", |p| p.primary_foreground),
+            ("secondary", |p| p.secondary_foreground),
+            ("destructive", |p| p.destructive_foreground),
+            ("outline", |p| p.foreground),
+            ("link", |p| p.primary),
+            ("ghost", |p| p.foreground),
+        ],
+    );
+
+    // A variant change swaps the token, so the label follows it.
+    app.world_mut()
+        .entity_mut(ghost)
+        .insert(ButtonVariant::Destructive);
+    app.update();
+    assert_eq!(
+        text_colour(&mut app, "ghost"),
+        ColorPalette::light().destructive_foreground,
+        "a variant change did not reach the label"
+    );
+}
+
+#[test]
+fn a_toasts_text_follows_the_theme() {
+    use bevy_tempera::toast::{ToastSpec, ToastStylePlugin};
+
+    let mut app = app();
+    app.add_plugins(ToastStylePlugin);
+    {
+        let mut commands = app.world_mut().commands();
+        ToastSpec::new("body").title("head").spawn(&mut commands);
+    }
+    for _ in 0..3 {
+        app.update();
+    }
+    assert_text_follows(
+        &mut app,
+        &[
+            ("head", |p| p.foreground),
+            ("body", |p| p.muted_foreground),
+            ("×", |p| p.muted_foreground),
+        ],
+    );
+}
+
+#[test]
+fn a_list_rows_text_follows_the_theme() {
+    use bevy::ecs::system::RunSystemOnce;
+    use bevy_tempera::list_row::{ListRowSpec, ListRowStyle, ListRowStylePlugin, spawn_list_row};
+
+    let mut app = app();
+    app.add_plugins(ListRowStylePlugin);
+    app.world_mut()
+        .run_system_once(|mut commands: Commands, style: ListRowStyle| {
+            spawn_list_row(
+                &mut commands,
+                &style,
+                ListRowSpec::new("a", "title")
+                    .meta("meta")
+                    .badge("badge")
+                    .subtitle("subtitle"),
+            );
+        })
+        .unwrap();
+    assert_text_follows(
+        &mut app,
+        &[
+            ("title", |p| p.foreground),
+            ("meta", |p| p.muted_foreground),
+            ("badge", |p| p.primary),
+            ("subtitle", |p| p.muted_foreground),
+        ],
+    );
+}
+
+#[test]
+fn a_number_fields_steppers_follow_the_theme() {
+    use bevy::ecs::system::RunSystemOnce;
+    use bevy_tempera::number_field::{
+        NumberFieldConfig, NumberFieldRange, NumberFieldStyle, NumberFieldStylePlugin,
+        spawn_number_field_with,
+    };
+
+    let mut app = app();
+    app.add_plugins(NumberFieldStylePlugin);
+    app.world_mut()
+        .run_system_once(|mut commands: Commands, style: NumberFieldStyle| {
+            spawn_number_field_with(
+                &mut commands,
+                &style,
+                1.0,
+                NumberFieldRange { min: 0.0, max: 9.0 },
+                1.0,
+                NumberFieldConfig::default(),
+            );
+        })
+        .unwrap();
+    // The raw-stepper form. `spawn_number_field` builds Outline buttons, whose
+    // labels the button test covers.
+    assert_text_follows(
+        &mut app,
+        &[("−", |p| p.muted_foreground), ("+", |p| p.muted_foreground)],
+    );
+}
+
+#[test]
+fn a_text_inputs_text_follows_the_theme() {
+    use bevy::ecs::system::RunSystemOnce;
+    use bevy_tempera::text_input::{TextInputStyle, TextInputStylePlugin, spawn_text_input};
+
+    let mut app = app();
+    app.add_plugins(TextInputStylePlugin);
+    let inner = app
+        .world_mut()
+        .run_system_once(|mut commands: Commands, style: TextInputStyle| {
+            spawn_text_input(&mut commands, &style, "typed", "hint").inner
+        })
+        .unwrap();
+    app.update();
+    let colour = |app: &App| app.world().get::<TextColor>(inner).unwrap().0;
+    assert_eq!(colour(&app), ColorPalette::dark().foreground);
+    assert_text_follows(&mut app, &[("hint", |p| p.muted_foreground)]);
+    assert_eq!(
+        colour(&app),
+        ColorPalette::light().foreground,
+        "the typed text went white-on-white"
+    );
+}
+
+#[test]
+fn a_command_palettes_static_text_follows_the_theme() {
+    use bevy::ecs::system::RunSystemOnce;
+    use bevy_tempera::command::{
+        CommandItemSpec, CommandSection, CommandStyle, CommandStylePlugin, spawn_command,
+    };
+
+    let mut app = app();
+    app.add_plugins(bevy_tempera::context_menu::ContextMenuStylePlugin)
+        .add_plugins(CommandStylePlugin);
+    app.world_mut()
+        .run_system_once(|mut commands: Commands, style: CommandStyle| {
+            spawn_command(
+                &mut commands,
+                &style,
+                "Search",
+                vec![
+                    CommandSection::new("Suggestions")
+                        .item(CommandItemSpec::new("new").label("New File"))
+                        // The first row starts highlighted (accent colours);
+                        // the second is the resting one.
+                        .item(CommandItemSpec::new("open").label("Open")),
+                ],
+            );
+        })
+        .unwrap();
+    app.update();
+    assert_text_follows(
+        &mut app,
+        &[
+            ("Suggestions", |p| p.muted_foreground),
+            ("No results found.", |p| p.muted_foreground),
+            ("Open", |p| p.foreground),
+            ("Search", |p| p.muted_foreground),
+        ],
+    );
+}
+
+#[test]
+fn tabs_and_toggles_follow_the_theme() {
+    use bevy::ecs::system::RunSystemOnce;
+    use bevy_tempera::tabs::{TabsStyle, TabsStylePlugin, spawn_tabs};
+    use bevy_tempera::toggle_group::{
+        ToggleGroupItem, ToggleGroupKind, ToggleGroupStyle, ToggleGroupStylePlugin,
+        spawn_toggle_group,
+    };
+
+    let mut app = app();
+    app.add_plugins((TabsStylePlugin, ToggleGroupStylePlugin));
+    app.world_mut()
+        .run_system_once(|mut commands: Commands, style: TabsStyle| {
+            spawn_tabs(&mut commands, &style, vec!["One".into(), "Two".into()], 0);
+        })
+        .unwrap();
+    app.world_mut()
+        .run_system_once(|mut commands: Commands, style: ToggleGroupStyle| {
+            spawn_toggle_group(
+                &mut commands,
+                &style,
+                ToggleGroupKind::Single,
+                vec![
+                    ToggleGroupItem::new("Bold").selected(),
+                    ToggleGroupItem::new("Italic"),
+                ],
+            );
+        })
+        .unwrap();
+    app.update();
+    app.update();
+    // Tab painting reads the selection, which Bevy writes in `PostUpdate`.
+    let (dark, light) = (ColorPalette::dark(), ColorPalette::light());
+    assert_eq!(text_colour(&mut app, "Two"), dark.muted_foreground);
+    go_light(&mut app);
+    assert_eq!(text_colour(&mut app, "Two"), light.muted_foreground);
+    // An inactive toggle item's text is the one that is not `muted_foreground`
+    // in both palettes: assert it equals *some* light-palette colour.
+    let italic = text_colour(&mut app, "Italic");
+    assert!(
+        [light.foreground, light.muted_foreground].contains(&italic),
+        "an inactive toggle item kept the dark theme: {italic:?}"
+    );
+}
+
+#[test]
+fn a_tooltips_surface_and_text_follow_the_theme() {
+    use bevy::camera::NormalizedRenderTarget;
+    use bevy::picking::backend::HitData;
+    use bevy::picking::events::{Pointer, PointerOver};
+    use bevy::picking::pointer::{Location, PointerId};
+    use bevy_tempera::tooltip::{Tooltip, TooltipPopup, TooltipStylePlugin};
+
+    let mut app = app();
+    app.add_plugins(TooltipStylePlugin);
+    let anchor = app
+        .world_mut()
+        .spawn((Node::default(), Tooltip::new("tip")))
+        .id();
+    app.world_mut().trigger(PointerOver {
+        entity: anchor,
+        pointer: Pointer::new(
+            PointerId::Mouse,
+            Location {
+                target: NormalizedRenderTarget::None {
+                    width: 1000,
+                    height: 1000,
+                },
+                position: Vec2::ZERO,
+            },
+        ),
+        hit: HitData::new(Entity::PLACEHOLDER, 0.0, None, None),
+    });
+    for _ in 0..3 {
+        app.update();
+    }
+    // The tooltip is inverted: its surface is `foreground`, its text `background`.
+    assert_text_follows(&mut app, &[("tip", |p| p.background)]);
+    let surface = app
+        .world_mut()
+        .query_filtered::<&BackgroundColor, With<TooltipPopup>>()
+        .single(app.world())
+        .expect("one popup")
+        .0;
+    assert_eq!(surface, ColorPalette::light().foreground);
+}
