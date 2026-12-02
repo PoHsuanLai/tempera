@@ -410,7 +410,9 @@ fn the_menu_tokens_follow_the_palette() {
 
 #[test]
 fn a_dialog_follows_the_theme_and_one_opened_later_starts_in_it() {
-    use bevy_tempera::dialog::{DialogConfig, DialogPlugin, DialogStyle, spawn_dialog};
+    use bevy_tempera::dialog::{
+        DialogConfig, DialogPlugin, DialogStyle, DialogTitle, DialogTitleBar, spawn_dialog,
+    };
 
     let mut app = app();
     app.init_resource::<bevy::input_focus::InputFocus>()
@@ -454,6 +456,34 @@ fn a_dialog_follows_the_theme_and_one_opened_later_starts_in_it() {
         assert_eq!(
             *world.get::<BorderColor>(parts.card).unwrap(),
             BorderColor::all(light.border)
+        );
+    }
+
+    // The title bar and title have no handle on `DialogParts`; both dialogs
+    // (before and after the switch) must be in the light theme.
+    let world = app.world_mut();
+    let bars: Vec<Entity> = world
+        .query_filtered::<Entity, With<DialogTitleBar>>()
+        .iter(world)
+        .collect();
+    let titles: Vec<Entity> = world
+        .query_filtered::<Entity, With<DialogTitle>>()
+        .iter(world)
+        .collect();
+    assert_eq!(bars.len(), 2, "expected one title bar per dialog");
+    assert_eq!(titles.len(), 2, "expected one title per dialog");
+    for bar in bars {
+        assert_eq!(
+            *world.get::<BorderColor>(bar).unwrap(),
+            BorderColor::all(light.border),
+            "a title-bar border kept the old theme"
+        );
+    }
+    for title in titles {
+        assert_eq!(
+            world.get::<TextColor>(title).unwrap().0,
+            light.foreground,
+            "a title kept the old theme"
         );
     }
 }
