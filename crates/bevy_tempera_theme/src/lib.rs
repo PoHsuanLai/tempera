@@ -1,56 +1,32 @@
 #![cfg_attr(docsrs, feature(doc_cfg))]
-//! Design tokens for `bevy_ui` — a generated spacing scale, a palette, and a
-//! type ramp.
+//! Design tokens for `bevy_ui`: a generated spacing scale, a palette and a type
+//! ramp. Nothing here names a widget; `bevy_tempera` re-exports this crate as
+//! `bevy_tempera::theme`.
 //!
-//! # This crate does not know what a button is
-//!
-//! Nothing here names a widget type. The only thing borrowed from the UI
-//! layer is [`bevy::ui::Val`], for the `From` impls that let a token be
-//! assigned straight into a `Node` field. That is what makes the tokens
-//! separately depend-able: a crate that needs to know what colour the surface
-//! is should not have to compile a text-input widget to find out.
-//!
-//! `bevy_tempera` re-exports this crate as `bevy_tempera::theme`, so a consumer
-//! that wants both can keep writing one path.
-//!
-//! # A function, not a table
-//!
-//! [`ThemeConfig`] is three inputs — a [`Base`], a [`Density`], a
-//! [`TextScale`] — and [`ThemeConfig::build`] derives the rest:
+//! [`ThemeConfig`] is three inputs, a [`Base`], a [`Density`] and a [`TextScale`],
+//! and [`ThemeConfig::build`] derives the rest:
 //!
 //! ```ignore
 //! ThemeConfig { base, density, text } -> Result<Tokens, Incoherent>
 //! ```
 //!
-//! [`Spacing`] is generated from the base by a two-strand modular scale (see
-//! [`Scale`]); [`Sizing`] is *declared*, because control heights answer to hit
-//! targets rather than to perceptual spacing; [`Typography`] is *curated*,
-//! because type must survive hinting and x-height, which no ratio models.
-//! Each group says which it is in its own docs, so a reader is not left
-//! hunting for a rule that was never there.
-//!
-//! # Buckets, so a system reads only what it uses
-//!
-//! Each token group is its own [`Resource`]. A typography system doesn't need
-//! to fight the colour palette for scheduling slots, and a widget that reads
-//! several at once bundles them into a `SystemParam` — see [`Metrics`], which
-//! is the geometry half of that pattern.
-//!
-//! ```ignore
-//! // a widget system reads only what it needs:
-//! fn paint_buttons(palette: Res<ColorPalette>, spacing: Res<Spacing>, ...) {}
-//! ```
-//!
-//! ## Defaults
-//!
-//! [`ThemePlugin`] installs dark-mode defaults (shadcn zinc). Override
-//! any sub-resource at startup to recolor / resize / re-font that
-//! aspect of every widget:
+//! [`ThemePlugin`] installs dark-mode defaults (shadcn zinc); override any
+//! sub-resource to restyle every widget:
 //!
 //! ```ignore
 //! app.add_plugins(ThemePlugin)
 //!    .insert_resource(ColorPalette::light());
 //! ```
+//!
+//! # Key types
+//!
+//! - [`ColorPalette`]: the colours.
+//! - [`Spacing`]: generated from the base by a modular scale (see [`Scale`]).
+//! - [`Sizing`]: control heights, declared against hit-target floors.
+//! - [`Typography`]: a curated type ramp.
+//! - [`Metrics`]: a `SystemParam` bundling the geometry buckets.
+//!
+//! Each token group is its own [`Resource`], so a system reads only what it uses.
 
 use bevy::prelude::*;
 
