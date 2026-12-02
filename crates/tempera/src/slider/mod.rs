@@ -8,10 +8,11 @@
 //!    with [`SliderThumb`].
 //! 2. **Style-sync** — moves the thumb's `left` and resizes the fill
 //!    based on the current [`SliderValue`].
-//! 3. **`slider_self_update`** — installed automatically, so the slider
-//!    mutates its own [`SliderValue`] on drag/keyboard. Override by
-//!    observing [`ValueChange<f32>`] yourself and writing the value
-//!    elsewhere.
+//!
+//! The slider only proposes: drag and keyboard input emit
+//! [`ValueChange<f32>`] and [`SliderValue`] does not move until the app
+//! writes it — or opts in to [`slider_self_update`] (also added by
+//! [`crate::TemperaSelfUpdatePlugin`]).
 //!
 //! ## Composition
 //!
@@ -37,7 +38,6 @@
 //! ```
 
 use bevy::prelude::*;
-use bevy::ui_widgets::slider_self_update;
 
 mod components;
 mod spawn;
@@ -48,17 +48,12 @@ pub use bevy::ui_widgets::{
 };
 pub use components::{SliderFill, SliderSize, SliderTrack};
 pub use spawn::{SliderStyle, spawn_slider};
+pub use systems::slider_self_update;
 
 pub struct SliderStylePlugin;
 
 impl Plugin for SliderStylePlugin {
     fn build(&self, app: &mut App) {
-        // Bevy's SliderPlugin does NOT install `slider_self_update` by
-        // default (the headless slider lets you choose internal vs
-        // external state). Tempera defaults to self-updating so callers
-        // get a working slider out of the box.
-        app.add_observer(slider_self_update);
-
         app.add_systems(
             Update,
             (

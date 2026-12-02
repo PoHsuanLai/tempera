@@ -6,8 +6,23 @@ use super::components::{TabIndicator, TabTrigger, Tabs, TabsActive};
 use super::spawn::INDICATOR_INSET;
 use crate::theme::ColorPalette;
 
-/// Emitted when a tab is activated. Listen on the tabs root entity:
-/// `commands.entity(tabs).observe(|on: On<TabsChanged>| ...)`.
+/// Proposed by the tabs when the user activates a trigger that is not the
+/// active one. Listen on the tabs root entity.
+///
+/// The tabs do not change [`TabsActive`] themselves: the app decides. Either
+/// write `TabsActive(on.index)` in response, or opt in to
+/// [`tabs_self_update`] (added by [`crate::TemperaSelfUpdatePlugin`]).
+#[derive(bevy::ecs::event::EntityEvent, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TabsChangeRequested {
+    #[event_target]
+    pub tabs: Entity,
+    pub index: usize,
+}
+
+/// Emitted by [`tabs_self_update`] after it applies a requested change, so
+/// code written against the old self-applying tabs keeps working. A host that
+/// applies [`TabsChangeRequested`] itself does not get this event; it already
+/// knows. Listen on the tabs root entity.
 #[derive(bevy::ecs::event::EntityEvent, Clone, Copy, Debug)]
 pub struct TabsChanged {
     #[event_target]
@@ -15,25 +30,44 @@ pub struct TabsChanged {
     pub active: usize,
 }
 
-/// Translate `Activate` on a `TabTrigger` into a `TabsChanged` event
-/// and update the parent's `TabsActive`.
-pub(crate) fn trigger_on_activate(
+/// Translate `Activate` on a `TabTrigger` into a [`TabsChangeRequested`]
+/// proposal. Does not touch `TabsActive`.
+pub(crate) fn propose_on_activate(
     on: On<Activate>,
     triggers: Query<(&TabTrigger, &ChildOf)>,
-    mut tabs: Query<&mut TabsActive, With<Tabs>>,
+    tabs: Query<&TabsActive, With<Tabs>>,
     mut commands: Commands,
 ) {
     let Ok((trigger, parent)) = triggers.get(on.entity) else {
         return;
     };
-    let Ok(mut active) = tabs.get_mut(parent.0) else {
+    let Ok(active) = tabs.get(parent.0) else {
         return;
     };
     if active.0 != trigger.index {
-        active.0 = trigger.index;
-        commands.trigger(TabsChanged {
+        commands.trigger(TabsChangeRequested {
             tabs: parent.0,
-            active: trigger.index,
+            index: trigger.index,
+        });
+    }
+}
+
+/// Opt-in observer: apply a [`TabsChangeRequested`] to [`TabsActive`] and emit
+/// [`TabsChanged`]. Not registered by tempera unless the host adds it, either
+/// directly or through [`crate::TemperaSelfUpdatePlugin`].
+pub fn tabs_self_update(
+    on: On<TabsChangeRequested>,
+    mut tabs: Query<&mut TabsActive, With<Tabs>>,
+    mut commands: Commands,
+) {
+    let Ok(mut active) = tabs.get_mut(on.tabs) else {
+        return;
+    };
+    if active.0 != on.index {
+        active.0 = on.index;
+        commands.trigger(TabsChanged {
+            tabs: on.tabs,
+            active: on.index,
         });
     }
 }

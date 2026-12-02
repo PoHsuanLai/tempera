@@ -19,8 +19,8 @@ pub struct ToggleGroupStyle<'w> {
 }
 
 /// Caller-supplied item config. `selected` is the *initial* state;
-/// flips after spawn happen via Bevy's behavior layer + tempera's
-/// `radio_group_self_update` observer.
+/// flips after spawn are proposed by Bevy's behavior layer as
+/// `ValueChange` and applied by the app (or an opt-in self-update observer).
 #[derive(Clone, Debug)]
 pub struct ToggleGroupItem {
     pub label: String,

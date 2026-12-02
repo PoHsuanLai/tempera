@@ -4,7 +4,9 @@ use bevy::prelude::*;
 #[derive(Component, Debug)]
 pub struct Select;
 
-/// The current selected value id. Updated by the activation system.
+/// The current selected value id. Written by the app, in response to the
+/// select's `ValueChange<String>` (or by the opt-in
+/// [`select_self_update`](super::select_self_update) observer).
 #[derive(Component, Debug, Clone)]
 pub struct SelectValue(pub String);
 
@@ -25,12 +27,3 @@ pub struct SelectDisplayText;
 /// Marker on the chevron icon child.
 #[derive(Component, Debug)]
 pub struct SelectChevron;
-
-/// Fired on the select root when the user picks a new value.
-#[derive(EntityEvent, Debug, Clone)]
-pub struct ValueChange {
-    #[event_target]
-    pub source: Entity,
-    pub value: String,
-    pub label: String,
-}

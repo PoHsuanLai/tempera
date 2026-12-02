@@ -1,4 +1,12 @@
 //! Checkbox + Switch demo. Click or focus + Space/Enter to flip.
+//!
+//! Widgets propose, the app decides: tempera's checkbox and switch only emit
+//! `ValueChange<bool>`. This example does not add `TemperaSelfUpdatePlugin`
+//! (which would apply every change automatically) and applies them itself:
+//!
+//! - the first checkbox and the switches apply the change immediately;
+//! - the second checkbox is a "confirm"-style control: a click is held as
+//!   pending until you press Enter to confirm or Escape to cancel.
 
 use bevy::prelude::*;
 use tempera::prelude::*;
@@ -13,8 +21,50 @@ fn main() {
             bevy_resvg::plugin::SvgPlugin,
         ))
         .add_plugins(TemperaPlugins)
+        .init_resource::<Pending>()
         .add_systems(Startup, setup)
+        .add_systems(Update, resolve_pending)
         .run();
+}
+
+/// A change to the "confirm" checkbox that the user has not yet confirmed.
+#[derive(Resource, Default)]
+struct Pending(Option<(Entity, bool)>);
+
+/// Apply a proposed change right away: the widget's `Checked` marker is the
+/// app's to set.
+fn apply(on: On<ValueChange<bool>>, mut commands: Commands) {
+    info!("applying {}", on.value);
+    set_checked(&mut commands, on.source, on.value);
+}
+
+/// Hold the proposed change until the user confirms it.
+fn hold(on: On<ValueChange<bool>>, mut pending: ResMut<Pending>) {
+    info!("pending {} - Enter to confirm, Escape to cancel", on.value);
+    pending.0 = Some((on.source, on.value));
+}
+
+fn resolve_pending(
+    keys: Res<ButtonInput<KeyCode>>,
+    mut pending: ResMut<Pending>,
+    mut commands: Commands,
+) {
+    if keys.just_pressed(KeyCode::Enter)
+        && let Some((entity, value)) = pending.0.take()
+    {
+        info!("confirmed {value}");
+        set_checked(&mut commands, entity, value);
+    } else if keys.just_pressed(KeyCode::Escape) && pending.0.take().is_some() {
+        info!("cancelled");
+    }
+}
+
+fn set_checked(commands: &mut Commands, entity: Entity, checked: bool) {
+    if checked {
+        commands.entity(entity).insert(Checked);
+    } else {
+        commands.entity(entity).remove::<Checked>();
+    }
 }
 
 fn setup(mut commands: Commands, asset_server: Res<AssetServer>, mut font: ResMut<FontHandle>) {
@@ -60,9 +110,12 @@ fn spawn_grid(
     };
 
     // Checkboxes
-    commands
-        .entity(root)
-        .with_children(|p| label(p, "Checkboxes (unchecked, checked, disabled)"));
+    commands.entity(root).with_children(|p| {
+        label(
+            p,
+            "Checkboxes (applies immediately, asks to confirm, disabled)",
+        )
+    });
     let row = commands
         .spawn((
             Node {
@@ -77,12 +130,8 @@ fn spawn_grid(
     let cb1 = spawn_checkbox(&mut commands, &checkbox_style, false);
     let cb2 = spawn_checkbox(&mut commands, &checkbox_style, true);
     let cb3 = spawn_checkbox(&mut commands, &checkbox_style, true);
-    for id in [cb1, cb2] {
-        commands
-            .entity(id)
-            .insert(ChildOf(row))
-            .observe(|on: On<ValueChange<bool>>| info!("checkbox -> {}", on.value));
-    }
+    commands.entity(cb1).insert(ChildOf(row)).observe(apply);
+    commands.entity(cb2).insert(ChildOf(row)).observe(hold);
     commands
         .entity(cb3)
         .insert(ChildOf(row))
@@ -107,10 +156,7 @@ fn spawn_grid(
     let s2 = spawn_switch(&mut commands, &switch_style, true);
     let s3 = spawn_switch(&mut commands, &switch_style, true);
     for id in [s1, s2] {
-        commands
-            .entity(id)
-            .insert(ChildOf(row))
-            .observe(|on: On<ValueChange<bool>>| info!("switch -> {}", on.value));
+        commands.entity(id).insert(ChildOf(row)).observe(apply);
     }
     commands
         .entity(s3)

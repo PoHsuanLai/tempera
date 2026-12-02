@@ -13,7 +13,7 @@ fn main() {
             bevy::picking::cursor::CursorIconPlugin,
             bevy_resvg::plugin::SvgPlugin,
         ))
-        .add_plugins(TemperaPlugins)
+        .add_plugins((TemperaPlugins, tempera::TemperaSelfUpdatePlugin))
         .add_systems(Startup, setup)
         .run();
 }

@@ -10,8 +10,9 @@ use bevy::prelude::*;
 use bevy::ui::{InteractionDisabled, Pressed};
 use bevy_resvg::prelude::{SvgColor, UiSvg};
 
-use super::components::{ButtonVariant, IconTint, Selected};
+use super::components::{ButtonVariant, IconTint};
 use super::spawn::{ButtonStyle, VariantVisuals, variant_visuals};
+use bevy::ui::Selected;
 
 /// Read-side projection over a button entity. Naming the projection
 /// keeps the iteration loop concise and surfaces the dependency set.

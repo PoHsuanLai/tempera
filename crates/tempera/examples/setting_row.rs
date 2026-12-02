@@ -46,7 +46,7 @@ fn main() {
         bevy::picking::cursor::CursorIconPlugin,
         bevy_resvg::plugin::SvgPlugin,
     ))
-    .add_plugins(TemperaPlugins)
+    .add_plugins((TemperaPlugins, tempera::TemperaSelfUpdatePlugin))
     .init_resource::<Prefs>()
     .add_systems(Startup, setup)
     .add_systems(Update, build_once);

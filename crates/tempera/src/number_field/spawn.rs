@@ -20,7 +20,8 @@ pub struct NumberFieldStyle<'w> {
 }
 
 /// Spawn a number field with default styling. Returns the root entity.
-/// Observe `super::ValueChange` on it to react to changes.
+/// Observe `ValueChange<f32>` on it to react to changes, and write
+/// [`NumberFieldValue`] in response (or add `number_field_self_update`).
 pub fn spawn_number_field(
     commands: &mut Commands,
     style: &NumberFieldStyle,

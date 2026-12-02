@@ -38,8 +38,12 @@ mod components;
 mod spawn;
 mod systems;
 
+/// The button is the currently-chosen one of a set: insert to select, remove
+/// to deselect. Bevy's own marker (re-exported); tempera's button repaints one
+/// step up from its variant's resting fill while it is present.
+pub use bevy::ui::Selected;
 pub use bevy::ui_widgets::{Activate, Button};
-pub use components::{ButtonSize, ButtonVariant, IconTint, Selected, TemperaButton};
+pub use components::{ButtonSize, ButtonVariant, IconTint, TemperaButton};
 pub use spawn::{ButtonContent, ButtonStyle, spawn_button, spawn_button_sized};
 
 pub struct ButtonStylePlugin;

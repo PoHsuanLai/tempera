@@ -24,6 +24,13 @@
 //!     .run();
 //! ```
 //!
+//! ## Widgets propose, the app decides
+//!
+//! A widget reports what the user did (`ValueChange<T>`) and does not apply
+//! it. Either handle the event yourself, or add [`TemperaSelfUpdatePlugin`]
+//! (not in [`TemperaPlugins`]) to have every widget update its own state; see
+//! the [`self_update`] module.
+//!
 //! tempera never adds a Bevy plugin for you. [`TemperaPlugins`] asserts the
 //! prerequisites at startup and names what is missing; see
 //! [`TemperaCorePlugin`].
@@ -49,7 +56,6 @@ pub mod menu_tokens;
 pub mod button;
 pub mod card;
 pub mod checkbox;
-mod checkbox_behavior;
 pub mod command;
 pub mod context_menu;
 pub mod cursor;
@@ -60,6 +66,7 @@ pub mod list_row;
 pub mod number_field;
 pub mod progress;
 pub mod select;
+pub mod self_update;
 pub mod separator;
 pub mod setting_row;
 pub mod slider;
@@ -71,6 +78,7 @@ pub mod toggle_group;
 pub mod tooltip;
 pub mod tree_row;
 
+pub use self_update::TemperaSelfUpdatePlugin;
 pub use theme::{
     Base, ColorPalette, ControlHeight, ControlSize, Density, FontHandle, Gap, Incoherent, Metrics,
     Radius, Scale, Sizing, Spacing, Step, TextScale, TextSize, ThemeConfig, ThemePlugin, Tokens,
@@ -114,12 +122,22 @@ pub mod prelude {
         ListRowSpec, ListRowStyle, ListRowSubtitle, ListRowTitle, ListRowTokens, ListRowTrail,
         spawn_list_row,
     };
+    pub use crate::menu_tokens::{MenuStyle, MenuTokens};
     pub use crate::number_field::{
         NumberField, NumberFieldKind, NumberFieldPlugin, NumberFieldRange, NumberFieldStep,
         NumberFieldStyle, NumberFieldValue, spawn_number_field,
     };
     pub use crate::progress::{
         Progress, ProgressFill, ProgressPlugin, ProgressStyle, ProgressValue, spawn_progress,
+    };
+    pub use crate::select::{
+        Select, SelectOption, SelectOptions, SelectPlugin, SelectStyle, SelectValue, spawn_select,
+    };
+    pub use crate::separator::{SeparatorAxis, SeparatorPlugin, SeparatorStyle, spawn_separator};
+    pub use crate::setting_row::{
+        SettingRow, SettingRowControl, SettingRowDescription, SettingRowLabel, SettingRowPlugin,
+        SettingRowSpec, SettingRowStyle, SettingRowTokens, SettingSection, spawn_section_header,
+        spawn_setting_row,
     };
     pub use crate::slider::{
         Slider, SliderRange, SliderSize, SliderStep, SliderStyle, SliderStylePlugin, SliderThumb,
@@ -129,28 +147,8 @@ pub mod prelude {
         Switch, SwitchSize, SwitchStyle, SwitchStylePlugin, SwitchThumb, spawn_switch,
     };
     pub use crate::tabs::{
-        TabIndicator, TabTrigger, Tabs, TabsActive, TabsChanged, TabsPlugin, TabsStyle, spawn_tabs,
-    };
-    pub use crate::toggle_group::{
-        RadioButton, RadioGroup, ToggleGroup, ToggleGroupItem, ToggleGroupKind, ToggleGroupStyle,
-        ToggleGroupStylePlugin, ToggleItem, spawn_toggle_group,
-    };
-    pub use crate::tree_row::{
-        ChevronState, TreeRow, TreeRowChevron, TreeRowExpanded, TreeRowHeader, TreeRowLabel,
-        TreeRowPlugin, TreeRowSpec, TreeRowStyle, TreeRowSuffix, TreeRowTokens, spawn_tree_row,
-    };
-    pub use crate::{TemperaPlugins, TemperaSystems};
-    // NB: `select::ValueChange` is intentionally not re-exported here — it would
-    // clash with `slider::ValueChange`. Import it via `tempera::select::ValueChange`.
-    pub use crate::menu_tokens::{MenuStyle, MenuTokens};
-    pub use crate::select::{
-        Select, SelectOption, SelectOptions, SelectPlugin, SelectStyle, SelectValue, spawn_select,
-    };
-    pub use crate::separator::{SeparatorAxis, SeparatorPlugin, SeparatorStyle, spawn_separator};
-    pub use crate::setting_row::{
-        SettingRow, SettingRowControl, SettingRowDescription, SettingRowLabel, SettingRowPlugin,
-        SettingRowSpec, SettingRowStyle, SettingRowTokens, SettingSection, spawn_section_header,
-        spawn_setting_row,
+        TabIndicator, TabTrigger, Tabs, TabsActive, TabsChangeRequested, TabsChanged, TabsPlugin,
+        TabsStyle, spawn_tabs,
     };
     pub use crate::text_input::{
         BevyTextInput, EditableText, EditableTextFilter, SubmitText, TextCursorStyle, TextEdit,
@@ -164,9 +162,18 @@ pub mod prelude {
         ToastTitle, ToastVariant, complete as complete_toast, progress as progress_toast,
         spawn as spawn_toast, spawn_error as spawn_toast_error,
     };
+    pub use crate::toggle_group::{
+        RadioButton, RadioGroup, ToggleGroup, ToggleGroupItem, ToggleGroupKind, ToggleGroupStyle,
+        ToggleGroupStylePlugin, ToggleItem, spawn_toggle_group,
+    };
     pub use crate::tooltip::{
         Tooltip, TooltipArrow, TooltipHover, TooltipPlugin, TooltipPopup, TooltipPosition,
     };
+    pub use crate::tree_row::{
+        ChevronState, TreeRow, TreeRowChevron, TreeRowExpanded, TreeRowHeader, TreeRowLabel,
+        TreeRowPlugin, TreeRowSpec, TreeRowStyle, TreeRowSuffix, TreeRowTokens, spawn_tree_row,
+    };
+    pub use crate::{TemperaPlugins, TemperaSelfUpdatePlugin, TemperaSystems};
 }
 
 /// Asserts that the host supplied what tempera does not add on its behalf.
@@ -436,7 +443,6 @@ mod umbrella_tests {
             crate::button::ButtonStylePlugin,
             crate::card::CardPlugin,
             crate::checkbox::CheckboxStylePlugin,
-            crate::checkbox_behavior::CheckboxBehaviorPlugin,
             crate::command::CommandPlugin,
             crate::context_menu::ContextMenuPlugin,
             crate::dialog::DialogPlugin,

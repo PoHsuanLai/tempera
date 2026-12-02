@@ -8,19 +8,20 @@
 //! - **Multiple** is a row of independent [`bevy::ui_widgets::Checkbox`]es
 //!   styled as toggles. Each item emits `ValueChange<bool>`.
 //!
-//! Tempera installs an auto-update observer for single-mode groups so
-//! `Checked` follows the selection without the app having to wire it.
+//! The group only proposes: a pick emits `ValueChange<Entity>` and `Checked`
+//! does not move until the app applies it (or opts in to
+//! [`bevy::ui_widgets::radio_self_update`] for single mode and
+//! [`bevy::ui_widgets::checkbox_self_update`] for multiple mode, both added by
+//! [`crate::TemperaSelfUpdatePlugin`]).
 //!
 //! ## Composition
 //!
 //! - [`ToggleGroup`] — root marker (carries [`ToggleGroupKind`])
 //! - [`ToggleItem`] — child marker, styles a row item visually
-//! - [`Checked`] — selected state (toggled by Bevy's behavior layer +
-//!   our auto-update observer)
+//! - [`Checked`] — selected state (set by the app, or by an opt-in
+//!   self-update observer)
 
 use bevy::prelude::*;
-
-use crate::checkbox_behavior::CheckboxBehaviorPlugin;
 
 mod components;
 mod spawn;
@@ -35,12 +36,9 @@ pub struct ToggleGroupStylePlugin;
 
 impl Plugin for ToggleGroupStylePlugin {
     fn build(&self, app: &mut App) {
-        // Bevy's `RadioGroupPlugin` (host-added) handles single mode;
-        // `CheckboxBehaviorPlugin` handles multi mode.
-        if !app.is_plugin_added::<CheckboxBehaviorPlugin>() {
-            app.add_plugins(CheckboxBehaviorPlugin);
-        }
-        app.add_observer(systems::radio_group_self_update);
+        // Bevy's `RadioGroupPlugin` and `CheckboxPlugin` (host-added) handle
+        // the behaviour; applying a change is the app's, or the opt-in
+        // `radio_self_update` / `checkbox_self_update` observers.
         app.add_systems(
             Update,
             systems::repaint_toggle_items.in_set(crate::TemperaSystems::Repaint),

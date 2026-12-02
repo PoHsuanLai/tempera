@@ -15,11 +15,12 @@
 //! - [`SwitchSize`] — sizing preset
 //! - [`Checked`] — checked state
 //! - [`InteractionDisabled`] — disabled state
+//!
+//! Like the checkbox, a switch only proposes: it emits `ValueChange<bool>`
+//! and the app applies it (or opts in to `checkbox_self_update`).
 
 use bevy::prelude::*;
 use bevy::ui::InteractionDisabled;
-
-use crate::checkbox_behavior::CheckboxBehaviorPlugin;
 
 mod components;
 mod spawn;
@@ -34,9 +35,6 @@ pub struct SwitchStylePlugin;
 
 impl Plugin for SwitchStylePlugin {
     fn build(&self, app: &mut App) {
-        if !app.is_plugin_added::<CheckboxBehaviorPlugin>() {
-            app.add_plugins(CheckboxBehaviorPlugin);
-        }
         app.add_systems(
             Update,
             (
