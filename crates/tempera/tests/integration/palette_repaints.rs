@@ -98,9 +98,10 @@ fn a_selects_display_text_follows_the_theme() {
     };
 
     let mut app = app();
-    // A select opens its options through the context menu, so its systems read
-    // `MenuItemActivated` — an unregistered message fails system-param
-    // validation rather than reading empty. The menu plugin owns it.
+    // A select's behaviour plugin is built on Bevy's menu and popover, and the
+    // `ContextMenuPlugin` added below registers the messages the shared menu
+    // systems read: an unregistered message fails system-param validation
+    // rather than reading empty.
     app.add_plugins(bevy::input::InputPlugin)
         .add_plugins(bevy::picking::PickingPlugin)
         .add_plugins(bevy::picking::InteractionPlugin);

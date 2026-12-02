@@ -5,11 +5,10 @@
 //! chords, rebindable persistence, and a command registry — and lets the
 //! app supply the meaning.
 //!
-//! # What this adds on top of `leafwing-input-manager`
+//! # What this provides
 //!
-//! leafwing gives us chord matching (`InputMap<A>` → `ActionState<A>`) and
-//! nothing else. On top of that, tempera adds:
-//!
+//! Chord matching is done here, against Bevy's `ButtonInput<KeyCode>`
+//! (this crate does not use `leafwing-input-manager`). It provides:
 //! - [`Chord`] — declarative, platform-aware chord spelling. `Cmd` resolves
 //!   to Super on macOS and Control elsewhere, so bindings are written once.
 //! - **Commands as entities.** A command carries its own id, label, chord,
@@ -28,10 +27,10 @@
 //! close-find, then unfocus-terminal: four handlers in the *same* focus
 //! context, discriminated by state. Focus scoping has nothing to say there.
 //!
-//! It is also not implementable against leafwing today. leafwing reads
+//! It also does not fit chord matching. Chords are read from
 //! `ButtonInput<KeyCode>`, a global *state* resource, while Bevy's focus
 //! bubbling (`bevy_input_focus`) dispatches a *stream* of events. By the time
-//! leafwing sees a key, the routing information that focus would filter on is
+//! a chord is matched, the routing information that focus would filter on is
 //! gone — and chords inherently need state, not edges. Bevy's own discussion
 //! of this (bevyengine/bevy#15374) has been open since 2024 without a
 //! shipped answer.

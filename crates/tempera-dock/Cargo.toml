@@ -10,7 +10,7 @@ license.workspace = true
 workspace = true
 
 [dependencies]
-# Icon handles are `Handle<SvgFile>` — see the note in tempera.
+# Icon handles are `Handle<SvgAsset>` — see the note in tempera.
 bevy_resvg = "3.0"
 # `bevy_picking` is not optional here: dividers are dragged, and drag is a
 # picking event. `bevy_ui` brings `Node`/`ComputedNode`, which is the whole
