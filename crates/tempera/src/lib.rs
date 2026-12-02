@@ -116,7 +116,7 @@ pub mod prelude {
         ModalDialogBarrier, RequestClose, spawn_dialog,
     };
     pub use crate::dropdown_menu::{
-        DropdownMenuPlugin, DropdownStyle, DropdownTrigger, spawn_dropdown,
+        Dropdown, DropdownItems, DropdownMenuPlugin, DropdownStyle, spawn_dropdown,
     };
     pub use crate::kbd::{KbdColors, KbdPlugin, KbdStyle, Repaint, spawn_kbd, spawn_kbd_in};
     pub use crate::list_row::{

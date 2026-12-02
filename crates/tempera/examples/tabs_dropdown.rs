@@ -10,6 +10,7 @@ use std::path::PathBuf;
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, save_to_disk};
 use tempera::context_menu::MenuItemActivated;
+use tempera::dropdown_menu::DropdownButton;
 use tempera::prelude::*;
 
 fn parse_screenshot_arg() -> Option<PathBuf> {
@@ -24,29 +25,21 @@ fn open_dropdown_flag() -> bool {
     std::env::args().any(|a| a == "--open-dropdown")
 }
 
-/// Programmatically open the File dropdown one frame after spawn so
-/// the screenshot captures the popup. Bypasses the trigger to keep
-/// keyboard focus from grabbing the dropdown's first item.
-fn auto_open_dropdown(mut writer: MessageWriter<OpenContextMenu>, mut done: Local<bool>) {
+/// Programmatically open the File dropdown once it exists, so the screenshot
+/// captures the popup, by activating its trigger as a click would.
+fn auto_open_dropdown(
+    buttons: Query<Entity, With<DropdownButton>>,
+    mut commands: Commands,
+    mut done: Local<bool>,
+) {
     if *done {
         return;
     }
+    let Some(button) = buttons.iter().next() else {
+        return;
+    };
     *done = true;
-    writer.write(OpenContextMenu(MenuRequest::new(
-        // Tuck the menu under where the "File" button renders.
-        // Approximate; tweak if the screenshot misframes.
-        Vec2::new(40.0, 200.0),
-        vec![
-            MenuItemSpec::new("new").label("New File").shortcut("⌘N"),
-            MenuItemSpec::new("open").label("Open…").shortcut("⌘O"),
-            MenuItemSpec::new("save").label("Save").shortcut("⌘S"),
-            MenuItemSpec::new("quit")
-                .label("Quit")
-                .shortcut("⌘Q")
-                .destructive()
-                .separator_before(),
-        ],
-    )));
+    commands.trigger(bevy::ui_widgets::Activate { entity: button });
 }
 
 #[derive(Resource)]

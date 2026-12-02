@@ -30,7 +30,7 @@ use tempera::context_menu::{
 
 use super::layout_containment::layout_app;
 
-fn menu_app() -> App {
+pub(crate) fn menu_app() -> App {
     let mut app = layout_app();
     app.add_plugins(bevy::time::TimePlugin)
         .add_plugins(bevy::asset::AssetPlugin::default())

@@ -9,6 +9,7 @@ mod layout_containment;
 mod menu_repaint;
 mod palette_repaints;
 mod plugin_self_sufficiency;
+mod select_dropdown;
 mod support;
 mod tooltip_placement;
 mod tree_row_dimmed;

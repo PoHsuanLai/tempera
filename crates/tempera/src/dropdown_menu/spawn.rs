@@ -1,7 +1,7 @@
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
+use tempera_widgets::dropdown::{Dropdown, DropdownButton, DropdownItems};
 
-use super::components::DropdownTrigger;
 use crate::button::{ButtonContent, ButtonStyle, ButtonVariant, spawn_button};
 use crate::context_menu::MenuItemSpec;
 
@@ -10,21 +10,38 @@ pub struct DropdownStyle<'w> {
     pub button: ButtonStyle<'w>,
 }
 
-/// Spawn a dropdown-menu trigger. Returns the entity (a styled
-/// [`crate::button::Button`]). Clicking or activating it opens a
-/// tempera context-menu popup anchored beneath the trigger.
+/// Spawn a dropdown. Returns the root entity, which wraps the trigger (a styled
+/// [`crate::button::Button`]) and, while open, the menu. Clicking the trigger
+/// or pressing Enter, Space or an arrow key on it opens a menu of `items`
+/// placed against it.
+///
+/// Activating an item sends
+/// [`MenuItemActivated`](crate::context_menu::MenuItemActivated).
 pub fn spawn_dropdown(
     commands: &mut Commands,
     style: &DropdownStyle,
     label: impl Into<String>,
     items: Vec<MenuItemSpec>,
 ) -> Entity {
-    let id = spawn_button(
+    // The root is the popup's parent, so `Popover` places the menu against the
+    // trigger's box. It is not the button: a press inside a popup that is a
+    // child of a Bevy `Button` would activate the button.
+    let root = commands
+        .spawn((
+            Dropdown,
+            DropdownItems(items),
+            Node::default(),
+            Name::new("tempera::dropdown"),
+        ))
+        .id();
+    let button = spawn_button(
         commands,
         &style.button,
         ButtonContent::text(label),
         ButtonVariant::Ghost,
     );
-    commands.entity(id).insert(DropdownTrigger { items });
-    id
+    commands
+        .entity(button)
+        .insert((DropdownButton, ChildOf(root)));
+    root
 }

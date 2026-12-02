@@ -1,11 +1,18 @@
-//! Dropdown menu — a button that opens a tempera menu popup anchored
-//! to itself.
+//! Dropdown menu — a button that opens a menu popup placed against itself.
 //!
-//! Reuses the styled menu spawn helpers from [`crate::context_menu`]
-//! (same `MenuItemSpec`, same `MenuItemActivated` event). The only
-//! addition over right-click context menus is the **trigger** — a
-//! [`Button`] that, on activation, computes the trigger's window-space
-//! rect and opens the menu beneath it.
+//! The behaviour is `tempera_widgets::dropdown`, built on Bevy's `MenuButton`
+//! and `MenuPopup` the way `bevy_feathers` builds a menu: the popup is a
+//! `Popover` child of the dropdown root, placed below the trigger (above it at
+//! the render target's edge), on the trigger's own render target, and not
+//! clipped by an ancestor. Bevy supplies arrow-key navigation, Enter/Space
+//! activation, Escape and focus-loss dismissal. It does not go through
+//! `OpenContextMenu`; that stays for cursor-anchored context menus.
+//!
+//! The rows are the shared menu rows: the same [`MenuItemSpec`], the same look
+//! (this module reuses the context menu's surface), the same
+//! [`MenuItemActivated`](crate::context_menu::MenuItemActivated) message. A
+//! dropdown is an *action* menu with nothing selected; a select, which is a
+//! value picker, is [`crate::select`].
 //!
 //! ## Spawning
 //!
@@ -31,22 +38,31 @@ use bevy::prelude::*;
 
 use crate::context_menu::ContextMenuPlugin;
 
-mod components;
 mod spawn;
-mod systems;
 
-pub use components::DropdownTrigger;
 pub use spawn::{DropdownStyle, spawn_dropdown};
+pub use tempera_widgets::dropdown::{
+    Dropdown, DropdownButton, DropdownItems, DropdownPopup, DropdownPopupOpened,
+    dropdown_placements,
+};
 
 pub struct DropdownMenuPlugin;
 
 impl Plugin for DropdownMenuPlugin {
     fn build(&self, app: &mut App) {
-        // Pull the full context-menu stack — that's where the popup
-        // spawn / activation / dismissal lives.
+        // The menu surface, rows, tokens and their repaint are the context
+        // menu's; `ContextMenuPlugin` adds the behaviour plugins too.
         if !app.is_plugin_added::<ContextMenuPlugin>() {
             app.add_plugins(ContextMenuPlugin);
         }
-        app.add_observer(systems::open_on_trigger_activate);
+        app.add_observer(dress_popup);
     }
+}
+
+fn dress_popup(
+    on: On<DropdownPopupOpened>,
+    mut commands: Commands,
+    style: crate::menu_tokens::MenuStyle,
+) {
+    crate::context_menu::dress_popup(&mut commands, on.popup, &on.items, &style);
 }

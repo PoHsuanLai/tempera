@@ -20,10 +20,21 @@ const SURFACE_PADDING: f32 = 4.0;
 
 /// React to a menu level opening: give its popup a surface and spawn its rows.
 pub fn dress_level(on: On<MenuLevelOpened>, mut commands: Commands, style: MenuStyle) {
+    dress_popup(&mut commands, on.popup, &on.items, &style);
+}
+
+/// Give a menu popup its surface and spawn its rows. Shared with the dropdown,
+/// whose popup is a menu level of the same look.
+pub(crate) fn dress_popup(
+    commands: &mut Commands,
+    popup: Entity,
+    items: &[MenuItemSpec],
+    style: &MenuStyle,
+) {
     // `Popover` positions the popup (and sets it absolute); this is size and
     // chrome only. Bevy's `MenuPopup` is a modal tab group, so focus stays in
     // the subtree, and the popup keeps its surface for a theme change.
-    commands.entity(on.popup).insert((
+    commands.entity(popup).insert((
         Node {
             position_type: PositionType::Absolute,
             width: Val::Px(style.menu.width),
@@ -39,11 +50,11 @@ pub fn dress_level(on: On<MenuLevelOpened>, mut commands: Commands, style: MenuS
     ));
 
     let mut tab_index = 0i32;
-    for (idx, item) in on.items.iter().enumerate() {
+    for (idx, item) in items.iter().enumerate() {
         if item.separator_before && idx > 0 {
-            spawn_separator(&mut commands, on.popup, &style);
+            spawn_separator(commands, popup, style);
         }
-        spawn_item(&mut commands, on.popup, item, tab_index, &style);
+        spawn_item(commands, popup, item, tab_index, style);
         if item.enabled {
             tab_index += 1;
         }
