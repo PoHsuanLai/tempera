@@ -163,7 +163,7 @@ fn spawn_grid(
     commands
         .entity(tabs)
         .insert(ChildOf(root))
-        .observe(|on: On<TabsChanged>| info!("tab -> {}", on.active));
+        .observe(|on: On<ValueChange<Option<Entity>>>| info!("tab -> {:?}", on.value));
 
     commands.spawn((
         Text::new("Dropdown (\"File\")".to_string()),

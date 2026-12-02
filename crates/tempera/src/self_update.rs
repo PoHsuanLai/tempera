@@ -1,8 +1,8 @@
 //! Opt-in self-update observers.
 //!
 //! tempera's widgets **propose, the app decides**. A click on a checkbox, a
-//! drag on a slider or a pick in a select emits a `ValueChange<T>` (or, for
-//! tabs, [`TabsChangeRequested`](crate::tabs::TabsChangeRequested)) and leaves
+//! drag on a slider or a pick in a select emits a `ValueChange<T>` (for
+//! tabs, `ValueChange<Option<Entity>>`) and leaves
 //! the widget's own state alone. Nothing here is registered by
 //! [`TemperaPlugins`](crate::TemperaPlugins); applying a change is either your
 //! code or one of these observers.
@@ -52,7 +52,7 @@
 //! | single toggle group (radio) | [`radio_self_update`] | `Checked` on the group's buttons |
 //! | number field | [`number_field_self_update`] | `NumberFieldValue` |
 //! | select | [`select_self_update`] | `SelectValue` |
-//! | tabs | [`tabs_self_update`] | `TabsActive` (and emits `TabsChanged`) |
+//! | tabs | [`tablist_self_update`] | `SelectedTab` |
 //!
 //! ```ignore
 //! // only sliders and checkboxes apply themselves
@@ -65,8 +65,7 @@ use bevy::prelude::*;
 pub use crate::number_field::number_field_self_update;
 pub use crate::select::select_self_update;
 pub use crate::slider::slider_self_update;
-pub use crate::tabs::tabs_self_update;
-pub use bevy::ui_widgets::{checkbox_self_update, radio_self_update};
+pub use bevy::ui_widgets::{checkbox_self_update, radio_self_update, tablist_self_update};
 
 /// Registers every self-update observer: the checkbox/switch, slider, radio
 /// group, number field, select and tabs ones.
@@ -96,7 +95,7 @@ impl Plugin for TemperaSelfUpdatePlugin {
             .add_observer(radio_self_update)
             .add_observer(number_field_self_update)
             .add_observer(select_self_update)
-            .add_observer(tabs_self_update);
+            .add_observer(tablist_self_update);
     }
 }
 
@@ -129,9 +128,7 @@ mod tests {
     use crate::select::{SelectDisplayText, SelectOption, SelectStyle, SelectValue, spawn_select};
     use crate::slider::{SliderStyle, spawn_slider};
     use crate::switch::{SwitchStyle, spawn_switch};
-    use crate::tabs::{
-        TabTrigger, TabsActive, TabsChangeRequested, TabsChanged, TabsStyle, spawn_tabs,
-    };
+    use crate::tabs::{SelectedTab, Tab, TabsStyle, spawn_tabs};
     use crate::toggle_group::{
         ToggleGroupItem, ToggleGroupKind, ToggleGroupStyle, spawn_toggle_group,
     };
@@ -556,13 +553,11 @@ mod tests {
     fn a_tab_proposes_and_does_not_switch_itself() {
         for self_update in [false, true] {
             let mut app = app(self_update);
-            app.init_resource::<Seen<usize>>().add_observer(
-                |on: On<TabsChangeRequested>, mut seen: ResMut<Seen<usize>>| {
-                    seen.0.push((on.tabs, on.index, true));
+            app.init_resource::<Seen<Option<Entity>>>().add_observer(
+                |on: On<ValueChange<Option<Entity>>>, mut seen: ResMut<Seen<Option<Entity>>>| {
+                    seen.0.push((on.source, on.value, on.is_final));
                 },
             );
-            app.init_resource::<Applied>()
-                .add_observer(|_: On<TabsChanged>, mut n: ResMut<Applied>| n.0 += 1);
             let tabs = app
                 .world_mut()
                 .run_system_once(|mut c: Commands, s: TabsStyle| {
@@ -570,28 +565,23 @@ mod tests {
                 })
                 .unwrap();
             app.update();
-            let second = {
+            let (first, second) = {
                 let world = app.world_mut();
-                world
-                    .query::<(Entity, &TabTrigger)>()
-                    .iter(world)
-                    .find(|(_, t)| t.index == 1)
-                    .map(|(e, _)| e)
-                    .unwrap()
+                let kids = world.get::<Children>(tabs).unwrap().to_vec();
+                let mut it = kids.into_iter().filter(|c| world.get::<Tab>(*c).is_some());
+                (it.next().unwrap(), it.next().unwrap())
             };
-            app.world_mut().trigger(Activate { entity: second });
-            app.update();
-            assert_eq!(app.world().resource::<Seen<usize>>().0, [(tabs, 1, true)]);
+            click(&mut app, second);
             assert_eq!(
-                app.world().get::<TabsActive>(tabs).unwrap().0,
-                usize::from(self_update)
+                app.world().resource::<Seen<Option<Entity>>>().0,
+                [(tabs, Some(second), true)]
             );
-            assert_eq!(app.world().resource::<Applied>().0, u32::from(self_update));
+            assert_eq!(
+                app.world().get::<SelectedTab>(tabs).unwrap().0,
+                Some(if self_update { second } else { first })
+            );
         }
     }
-
-    #[derive(Resource, Default)]
-    struct Applied(u32);
 
     #[test]
     fn a_number_field_change_does_not_turn_it_into_a_slider() {
