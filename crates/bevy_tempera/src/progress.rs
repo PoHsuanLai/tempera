@@ -14,6 +14,7 @@ use bevy::prelude::*;
 
 use crate::theme::{ColorPalette, Metrics, Step, ThemeBg, ThemeToken};
 
+/// Marker on a progress bar's track.
 #[derive(Component, Default, Debug, Reflect)]
 #[reflect(Component)]
 pub struct Progress;
@@ -29,13 +30,17 @@ impl Default for ProgressValue {
     }
 }
 
+/// Marker on the bar's fill child.
 #[derive(Component, Default, Debug, Reflect)]
 #[reflect(Component)]
 pub struct ProgressFill;
 
+/// The theme slices [`spawn_progress`] reads.
 #[derive(SystemParam)]
 pub struct ProgressStyle<'w> {
+    /// The colour palette.
     pub palette: Res<'w, ColorPalette>,
+    /// Control geometry from the theme.
     pub metrics: Metrics<'w>,
 }
 
@@ -102,6 +107,7 @@ fn resize_progress_fill(
     }
 }
 
+/// Adds the progress styling systems.
 pub struct ProgressStylePlugin;
 
 impl Plugin for ProgressStylePlugin {

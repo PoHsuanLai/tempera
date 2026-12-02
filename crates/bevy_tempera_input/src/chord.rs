@@ -147,21 +147,27 @@ fn cmd_key() -> KeyCode {
 // `const fn` so bindings can be spelled in const position without a runtime
 // allocation.
 
+/// A single key with no modifiers.
 pub const fn key(k: KeyCode) -> Chord {
     Chord::Key(k)
 }
+/// The platform command modifier plus a key: Cmd on macOS, Ctrl elsewhere.
 pub const fn cmd(k: KeyCode) -> Chord {
     Chord::Cmd(k)
 }
+/// Shift plus a key.
 pub const fn shift(k: KeyCode) -> Chord {
     Chord::Shift(k)
 }
+/// Command and Shift plus a key.
 pub const fn cmd_shift(k: KeyCode) -> Chord {
     Chord::CmdShift(k)
 }
+/// Alt (Option) plus a key.
 pub const fn alt(k: KeyCode) -> Chord {
     Chord::Alt(k)
 }
+/// A fixed list of keys, for a compiled-in binding.
 pub const fn multi(keys: &'static [KeyCode]) -> Chord {
     Chord::Multi(keys)
 }

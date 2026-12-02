@@ -34,6 +34,7 @@ pub use bevy::ui_widgets::ValueChange;
 pub use components::{Switch, SwitchSize, SwitchThumb};
 pub use spawn::{SwitchStyle, spawn_switch, spawn_switch_sized};
 
+/// Adds the switch styling systems.
 pub struct SwitchStylePlugin;
 
 impl Plugin for SwitchStylePlugin {

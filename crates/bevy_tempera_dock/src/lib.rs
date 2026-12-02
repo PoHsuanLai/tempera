@@ -1,4 +1,5 @@
 #![cfg_attr(docsrs, feature(doc_cfg))]
+#![warn(missing_docs)]
 //! A recursive split-tree dock: panes, splits, dividers, resize, collapse and the
 //! persisted shape of all four. It owns layout only and knows nothing about what a
 //! pane contains.

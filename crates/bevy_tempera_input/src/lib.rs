@@ -1,4 +1,5 @@
 #![cfg_attr(docsrs, feature(doc_cfg))]
+#![warn(missing_docs)]
 //! Keybinds and commands for a content-agnostic application shell: declarative
 //! chords, rebindable persistence and a command registry. The app supplies the
 //! meaning. Chords are matched here against `ButtonInput<KeyCode>`, not with

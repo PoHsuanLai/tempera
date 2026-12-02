@@ -23,10 +23,15 @@ pub struct SettingsBuildSystems;
 /// Theme and layout the build reads.
 #[derive(SystemParam)]
 pub struct SettingsStyle<'w> {
+    /// The colour palette.
     pub palette: Res<'w, ColorPalette>,
+    /// The type ramp.
     pub typography: Res<'w, Typography>,
+    /// The font handles.
     pub font: Res<'w, FontHandle>,
+    /// Style of the dialog card.
     pub dialog: DialogStyle<'w>,
+    /// Settings layout.
     pub layout: Res<'w, SettingsLayout>,
 }
 

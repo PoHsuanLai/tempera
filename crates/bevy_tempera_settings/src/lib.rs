@@ -1,4 +1,5 @@
 #![cfg_attr(docsrs, feature(doc_cfg))]
+#![warn(missing_docs)]
 //! A tabbed settings dialog: the chrome (a sidebar of tabs and a scrollable body),
 //! and nothing that goes in it. This crate spawns an empty body per declared tab;
 //! what each contains is the host's.

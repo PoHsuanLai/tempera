@@ -36,6 +36,7 @@ pub use bevy::ui_widgets::{SelectedTab, Tab, TabActivation, TabList};
 pub use components::{TabIndicator, Tabs};
 pub use spawn::{TabsStyle, spawn_tabs};
 
+/// Adds the tabs styling systems.
 pub struct TabsStylePlugin;
 
 impl Plugin for TabsStylePlugin {

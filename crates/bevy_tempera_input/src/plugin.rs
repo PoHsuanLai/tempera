@@ -121,7 +121,7 @@ impl Plugin for TemperaInputPlugin {
     }
 }
 
-/// The set [`dispatch_commands`] runs in, so an app can order its own systems
+/// The set `dispatch_commands` runs in, so an app can order its own systems
 /// around command handling.
 #[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct CommandDispatch;

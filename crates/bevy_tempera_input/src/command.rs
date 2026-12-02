@@ -94,6 +94,7 @@ pub trait Command: 'static {
 pub struct CommandId(pub String);
 
 impl CommandId {
+    /// The id text.
     pub fn as_str(&self) -> &str {
         &self.0
     }
@@ -108,10 +109,12 @@ impl CommandId {
 pub struct CommandLabel(pub Cow<'static, str>);
 
 impl CommandLabel {
+    /// A label from a string or static text.
     pub fn new(label: impl Into<Cow<'static, str>>) -> Self {
         Self(label.into())
     }
 
+    /// The label text.
     pub fn as_str(&self) -> &str {
         &self.0
     }
@@ -238,18 +241,22 @@ pub struct CommandRegistry {
 }
 
 impl CommandRegistry {
+    /// The command entity with this id.
     pub fn get(&self, id: &str) -> Option<Entity> {
         self.by_id.get(id).copied()
     }
 
+    /// How many commands are registered.
     pub fn len(&self) -> usize {
         self.by_id.len()
     }
 
+    /// Whether no command is registered.
     pub fn is_empty(&self) -> bool {
         self.by_id.is_empty()
     }
 
+    /// Every `(id, entity)` pair.
     pub fn iter(&self) -> impl Iterator<Item = (&str, Entity)> {
         self.by_id.iter().map(|(id, e)| (id.as_str(), *e))
     }

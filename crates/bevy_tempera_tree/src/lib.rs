@@ -1,4 +1,5 @@
 #![cfg_attr(docsrs, feature(doc_cfg))]
+#![warn(missing_docs)]
 //! A tree view's hierarchy, expansion and filtering. It computes the visible rows
 //! and spawns nothing; the row is drawn by somebody else.
 //!

@@ -162,4 +162,5 @@ unchanged by the crate rename; the renames in Changed are separate.
   fire. Override with `DispatchWhileTyping { all: true, .. }` or the
   `FiresWhileTyping` marker; `DispatchWhileTyping::option_types_characters` sets the
   Alt rule per platform.
-- Rustdoc builds without warnings under `-D warnings`.
+- Rustdoc builds without warnings under `-D warnings`. Every crate sets
+  `#![warn(missing_docs)]` and documents its public items.

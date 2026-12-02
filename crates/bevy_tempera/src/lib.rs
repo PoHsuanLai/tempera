@@ -1,4 +1,5 @@
 #![cfg_attr(docsrs, feature(doc_cfg))]
+#![warn(missing_docs)]
 //! Tempera — theme-aware UI widgets for `bevy_ui`.
 //!
 //! Each widget is its own Bevy plugin. Add the widget plugins you want,
@@ -126,6 +127,7 @@ pub use theme::{
     Tokens, Typography,
 };
 
+/// The common imports: every widget's plugin, style and spawn helper.
 pub mod prelude {
     pub use crate::anim::{
         Animatable, Easing, ReducedMotion, Transition, TransitionPlugin, TransitionSystems,

@@ -87,6 +87,7 @@ fn selected_removed(mut removed: RemovedComponents<Selected>) -> bool {
     removed.read().count() > 0
 }
 
+/// Adds the command styling systems.
 pub struct CommandStylePlugin;
 
 impl Plugin for CommandStylePlugin {

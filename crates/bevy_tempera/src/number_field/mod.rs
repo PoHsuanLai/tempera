@@ -49,6 +49,7 @@ pub use bevy_tempera_widgets::number_field::{
 pub use components::NumberFieldConfig;
 pub use spawn::{NumberFieldStyle, spawn_number_field, spawn_number_field_with};
 
+/// Adds the number field styling systems.
 pub struct NumberFieldStylePlugin;
 
 impl Plugin for NumberFieldStylePlugin {

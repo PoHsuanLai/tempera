@@ -71,6 +71,7 @@ use bevy::prelude::*;
 pub struct MenuSurface(pub String);
 
 impl MenuSurface {
+    /// The surface name.
     pub fn as_str(&self) -> &str {
         &self.0
     }
@@ -94,10 +95,12 @@ impl From<&str> for MenuSurface {
 pub struct MenuLabel(pub Cow<'static, str>);
 
 impl MenuLabel {
+    /// A label from a string or static text.
     pub fn new(label: impl Into<Cow<'static, str>>) -> Self {
         Self(label.into())
     }
 
+    /// The label text.
     pub fn as_str(&self) -> &str {
         &self.0
     }

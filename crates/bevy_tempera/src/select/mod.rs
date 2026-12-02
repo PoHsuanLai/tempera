@@ -51,6 +51,7 @@ pub use bevy_tempera_widgets::select::{
 pub use components::{SelectChevron, SelectDisplayText};
 pub use spawn::{SelectStyle, spawn_select};
 
+/// Adds the select styling systems.
 pub struct SelectStylePlugin;
 
 impl Plugin for SelectStylePlugin {

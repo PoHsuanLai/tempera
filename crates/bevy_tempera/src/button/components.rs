@@ -33,11 +33,14 @@ pub struct TemperaButton;
 #[derive(Component, Clone, Copy, Debug, Reflect)]
 #[reflect(Component)]
 pub struct IconTint {
+    /// Tint at rest.
     pub resting: Color,
+    /// Tint while hovered.
     pub hover: Color,
 }
 
 impl IconTint {
+    /// An icon tint that is `resting` until hovered, then `hover`.
     pub const fn new(resting: Color, hover: Color) -> Self {
         Self { resting, hover }
     }

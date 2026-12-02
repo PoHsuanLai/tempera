@@ -164,10 +164,14 @@ impl<const N: usize> From<[&str; N]> for KbdChord {
     }
 }
 
+/// The theme slices [`spawn_kbd`] reads.
 #[derive(SystemParam)]
 pub struct KbdStyle<'w> {
+    /// The colour palette.
     pub palette: Res<'w, ColorPalette>,
+    /// The type ramp.
     pub typography: Res<'w, Typography>,
+    /// The font handles.
     pub font: Res<'w, FontHandle>,
 }
 
@@ -217,8 +221,11 @@ pub fn spawn_chord_inline(
 /// What a keycap is painted in.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct KbdColors {
+    /// Cap background.
     pub fill: Color,
+    /// Cap border.
     pub border: Color,
+    /// Glyph colour.
     pub glyph: Color,
 }
 
@@ -386,6 +393,7 @@ fn repaint_kbd(
     }
 }
 
+/// Adds the kbd styling systems.
 pub struct KbdStylePlugin;
 
 impl Plugin for KbdStylePlugin {

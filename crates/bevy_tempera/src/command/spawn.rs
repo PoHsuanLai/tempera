@@ -21,10 +21,15 @@ const PALETTE_MAX_LIST_HEIGHT: f32 = 300.0;
 /// hand.
 #[derive(SystemParam)]
 pub struct CommandStyle<'w> {
+    /// The colour palette.
     pub palette: Res<'w, ColorPalette>,
+    /// The spacing scale.
     pub spacing: Res<'w, Spacing>,
+    /// The type ramp.
     pub typography: Res<'w, Typography>,
+    /// The font handles.
     pub font: Res<'w, FontHandle>,
+    /// Style of the embedded text input.
     pub text_input: TextInputStyle<'w>,
 }
 

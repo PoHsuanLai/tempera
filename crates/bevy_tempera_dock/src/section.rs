@@ -76,6 +76,7 @@ pub struct Section;
 pub struct SectionId(pub String);
 
 impl SectionId {
+    /// The id text.
     pub fn as_str(&self) -> &str {
         &self.0
     }

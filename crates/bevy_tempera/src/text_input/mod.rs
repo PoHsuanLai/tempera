@@ -44,6 +44,7 @@ pub use spawn::{
 /// Convenience alias for the per-keystroke change-detection pattern.
 pub type ValueChange = bevy::ecs::query::Changed<EditableText>;
 
+/// Adds the text input styling systems.
 pub struct TextInputStylePlugin;
 
 impl Plugin for TextInputStylePlugin {

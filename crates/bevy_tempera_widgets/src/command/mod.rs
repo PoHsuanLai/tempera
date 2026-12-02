@@ -95,6 +95,7 @@ pub struct CommandItemSpec {
 }
 
 impl CommandItemSpec {
+    /// An item with this id, no label and no shortcut.
     pub fn new(id: impl Into<String>) -> Self {
         Self {
             id: id.into(),
@@ -102,6 +103,7 @@ impl CommandItemSpec {
         }
     }
 
+    /// Sets the display label.
     #[must_use]
     pub fn label(mut self, label: impl Into<String>) -> Self {
         self.label = label.into();
@@ -123,6 +125,7 @@ impl CommandItemSpec {
         self
     }
 
+    /// Marks the item as not activatable.
     #[must_use]
     pub fn disabled(mut self) -> Self {
         self.disabled = true;
@@ -133,11 +136,14 @@ impl CommandItemSpec {
 /// A named group of items, with a heading.
 #[derive(Clone, Debug, Default)]
 pub struct CommandSection {
+    /// The heading drawn above the section's items.
     pub heading: String,
+    /// The section's items, in order.
     pub items: Vec<CommandItemSpec>,
 }
 
 impl CommandSection {
+    /// An empty section under `heading`.
     pub fn new(heading: impl Into<String>) -> Self {
         Self {
             heading: heading.into(),
@@ -145,12 +151,14 @@ impl CommandSection {
         }
     }
 
+    /// Appends one item.
     #[must_use]
     pub fn item(mut self, item: CommandItemSpec) -> Self {
         self.items.push(item);
         self
     }
 
+    /// Appends several items.
     #[must_use]
     pub fn items(mut self, items: impl IntoIterator<Item = CommandItemSpec>) -> Self {
         self.items.extend(items);
@@ -200,9 +208,13 @@ pub struct CommandEmpty;
 #[reflect(Component)]
 #[require(AccessibilityNode(AccessNode::new(Role::ListBoxOption)))]
 pub struct CommandItem {
+    /// Stable id, as in [`CommandItemSpec::id`].
     pub id: String,
+    /// Display label.
     pub label: String,
+    /// Words for the app's matcher.
     pub keywords: Vec<String>,
+    /// Greyed out and skipped by Up/Down.
     pub disabled: bool,
 }
 
@@ -284,8 +296,10 @@ impl MatchRanges {
 #[derive(EntityEvent, Clone, Debug, Reflect)]
 #[reflect(Event)]
 pub struct CommandActivated {
+    /// The palette root the item belongs to.
     #[event_target]
     pub palette: Entity,
+    /// The id of the activated item.
     pub id: String,
 }
 

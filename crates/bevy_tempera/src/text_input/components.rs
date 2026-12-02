@@ -22,7 +22,9 @@ pub struct TextInputPlaceholder;
 #[derive(EntityEvent, Clone, Debug, Reflect)]
 #[reflect(Event)]
 pub struct TextSubmitted {
+    /// The inner text entity that was submitted from.
     pub entity: Entity,
+    /// The submitted text.
     pub text: String,
 }
 

@@ -35,6 +35,7 @@ pub use bevy::ui_widgets::{Checkbox, ValueChange};
 pub use components::{CheckGlyph, TemperaCheckbox};
 pub use spawn::{CheckboxStyle, spawn_checkbox};
 
+/// Adds the checkbox styling systems.
 pub struct CheckboxStylePlugin;
 
 impl Plugin for CheckboxStylePlugin {

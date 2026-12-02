@@ -1,4 +1,5 @@
 #![cfg_attr(docsrs, feature(doc_cfg))]
+#![warn(missing_docs)]
 //! Design tokens for `bevy_ui`: a generated spacing scale, a palette and a type
 //! ramp. Nothing here names a widget; `bevy_tempera` re-exports this crate as
 //! `bevy_tempera::theme`.
@@ -165,7 +166,9 @@ fn sync_tokens_from_config(
 #[derive(Resource, Clone, Default, Debug, Reflect)]
 #[reflect(Resource)]
 pub struct FontHandle {
+    /// The regular weight; `None` uses Bevy's default font.
     pub regular: Option<Handle<Font>>,
+    /// The bold weight; `None` falls back to `regular`.
     pub bold: Option<Handle<Font>>,
 }
 
@@ -223,38 +226,60 @@ impl FontHandle {
 // Color palette — shadcn naming, bevy `Color`s.
 // ---------------------------------------------------------------------------
 
+/// The palette: shadcn zinc naming, one `Color` per role.
 #[derive(Resource, Clone, Debug, Reflect)]
 #[reflect(Resource)]
 pub struct ColorPalette {
     // Surfaces
+    /// Page background.
     pub background: Color,
+    /// Card surface.
     pub card: Color,
+    /// Popover and menu surface.
     pub popover: Color,
 
     // Foregrounds
+    /// Default text.
     pub foreground: Color,
+    /// Text on a card.
     pub card_foreground: Color,
+    /// Text on a popover.
     pub popover_foreground: Color,
 
     // Action colors
+    /// Primary action fill.
     pub primary: Color,
+    /// Text on `primary`.
     pub primary_foreground: Color,
+    /// Secondary action fill.
     pub secondary: Color,
+    /// Text on `secondary`.
     pub secondary_foreground: Color,
+    /// Muted surface (inactive controls, chips).
     pub muted: Color,
+    /// Subdued text.
     pub muted_foreground: Color,
+    /// Accent fill (selection, hover on toggles).
     pub accent: Color,
+    /// Text on `accent`.
     pub accent_foreground: Color,
+    /// Destructive action fill.
     pub destructive: Color,
+    /// Text on `destructive`.
     pub destructive_foreground: Color,
 
     // Lines
+    /// Hairline borders and dividers.
     pub border: Color,
+    /// Input borders.
     pub input: Color,
+    /// Focus ring.
     pub ring: Color,
 
     // States
+    /// Hover surface.
     pub hover: Color,
+    /// Focus highlight.
     pub focus: Color,
 
     /// What covers the page while a modal owns it.
@@ -469,12 +494,19 @@ impl Default for Spacing {
 #[derive(Resource, Clone, Debug, PartialEq, Reflect)]
 #[reflect(Resource)]
 pub struct Typography {
+    /// Smallest step.
     pub xxs: f32,
+    /// Caption text.
     pub xs: f32,
+    /// Secondary text.
     pub sm: f32,
+    /// Body text.
     pub base: f32,
+    /// Emphasised body text.
     pub lg: f32,
+    /// Subheading.
     pub xl: f32,
+    /// Heading.
     pub xxl: f32,
 }
 
@@ -774,7 +806,6 @@ mod tests {
             base: Base::new(2).unwrap(),
             density: Density::Compact,
             text: TextScale::Large,
-            ..default()
         };
         assert!(bad.build().is_err());
         app.insert_resource(bad);

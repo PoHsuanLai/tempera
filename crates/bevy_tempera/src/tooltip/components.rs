@@ -26,12 +26,14 @@ impl Default for TooltipStyle {
 }
 
 impl TooltipStyle {
+    /// Sets the maximum popup width.
     #[must_use]
     pub fn max_width(mut self, w: f32) -> Self {
         self.max_width = w;
         self
     }
 
+    /// Hides the pointing arrow.
     #[must_use]
     pub fn no_arrow(mut self) -> Self {
         self.show_arrow = false;

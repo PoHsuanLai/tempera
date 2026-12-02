@@ -18,6 +18,7 @@ pub const DEFAULT_DIALOG_Z: i32 = 2500;
 
 /// Default card width / height — sized for a settings-style modal.
 pub const CARD_WIDTH: f32 = 720.0;
+/// Default card height.
 pub const CARD_HEIGHT: f32 = 480.0;
 /// The card's corner radius.
 ///
@@ -25,6 +26,7 @@ pub const CARD_HEIGHT: f32 = 480.0;
 /// downstream code positions things against the card's corner; the value now
 /// comes from the scale rather than from this literal.
 pub const CARD_RADIUS: f32 = 12.0;
+/// Default card padding; zero, so content runs to the edge.
 pub const CARD_PADDING: f32 = 0.0;
 /// Title bar height.
 ///
@@ -43,9 +45,13 @@ pub const TITLE_BAR_PADDING_X: f32 = 16.0;
 /// The slice of theme tokens read by dialog spawn.
 #[derive(SystemParam)]
 pub struct DialogStyle<'w> {
+    /// The colour palette.
     pub palette: Res<'w, ColorPalette>,
+    /// Control geometry from the theme.
     pub metrics: Metrics<'w>,
+    /// The type ramp.
     pub typography: Res<'w, Typography>,
+    /// The font handles.
     pub font: Res<'w, FontHandle>,
 }
 
@@ -57,10 +63,15 @@ pub struct DialogStyle<'w> {
 /// handle).
 #[derive(Clone, Debug)]
 pub struct DialogConfig {
+    /// Title bar text; `None` omits the title bar.
     pub title: Option<String>,
+    /// Card width in logical pixels.
     pub width: f32,
+    /// Card height in logical pixels.
     pub height: f32,
+    /// Whether to draw a close button (needs `close_icon`).
     pub closable: bool,
+    /// Icon for the close button.
     pub close_icon: Option<Handle<SvgAsset>>,
     /// Start visible (`Visibility::Inherited`) or hidden
     /// (`Visibility::Hidden`). Default: hidden — toggle to inherited
@@ -85,17 +96,20 @@ impl Default for DialogConfig {
 }
 
 impl DialogConfig {
+    /// A hidden, untitled, non-closable dialog of the default size.
     #[must_use]
     pub fn new() -> Self {
         Self::default()
     }
 
+    /// Sets the title.
     #[must_use]
     pub fn title(mut self, t: impl Into<String>) -> Self {
         self.title = Some(t.into());
         self
     }
 
+    /// Sets the card size in logical pixels.
     #[must_use]
     pub fn size(mut self, w: f32, h: f32) -> Self {
         self.width = w;
@@ -112,12 +126,14 @@ impl DialogConfig {
         self
     }
 
+    /// Sets whether the dialog starts visible.
     #[must_use]
     pub fn start_visible(mut self, v: bool) -> Self {
         self.start_visible = v;
         self
     }
 
+    /// Sets the root's `GlobalZIndex`.
     #[must_use]
     pub fn z_index(mut self, z: i32) -> Self {
         self.z_index = z;
@@ -128,8 +144,11 @@ impl DialogConfig {
 /// Entities returned by [`spawn_dialog`]. Parent your custom widgets
 /// to `content`. Toggle `root.Visibility` to show / hide.
 pub struct DialogParts {
+    /// The dialog root: backdrop and card hang off it.
     pub root: Entity,
+    /// The full-screen scrim; clicking it dismisses the dialog.
     pub backdrop: Entity,
+    /// The card that holds the title bar and your content.
     pub card: Entity,
     /// `Some` only when [`DialogConfig::closable`] is true.
     pub close_button: Option<Entity>,

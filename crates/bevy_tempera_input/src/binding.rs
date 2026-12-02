@@ -40,6 +40,7 @@ impl Binding {
         }
     }
 
+    /// Whether the user changed this command's binding, or removed it.
     pub fn is_customized(&self) -> bool {
         matches!(self, Binding::Custom(_) | Binding::Unbound)
     }
@@ -99,7 +100,7 @@ pub(crate) fn apply_saved_bindings(
 
 /// Remove `Keybind` from commands the user explicitly unbound.
 ///
-/// Separate from [`apply_saved_bindings`] because removing a component needs
+/// Separate from `apply_saved_bindings` because removing a component needs
 /// deferred `Commands` while rewriting one needs `&mut` access.
 pub(crate) fn strip_unbound_keybinds(
     saved: Res<SavedKeybinds>,
@@ -181,6 +182,7 @@ pub fn reset_binding(
     Ok(())
 }
 
+/// Why [`rebind`] refused.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RebindError {
     /// No command is registered under that id.

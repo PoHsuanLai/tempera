@@ -54,6 +54,7 @@ pub use spawn::{
     DialogParts, DialogStyle, TITLE_BAR_HEIGHT, TITLE_BAR_PADDING_X, spawn_dialog,
 };
 
+/// Adds the dialog styling systems.
 pub struct DialogStylePlugin;
 
 impl Plugin for DialogStylePlugin {

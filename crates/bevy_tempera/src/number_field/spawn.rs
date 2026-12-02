@@ -12,10 +12,14 @@ use bevy_tempera_widgets::number_field::{
     NumberFieldValue,
 };
 
+/// The theme slices [`spawn_number_field`] reads.
 #[derive(SystemParam)]
 pub struct NumberFieldStyle<'w> {
+    /// Style of the value input.
     pub text_input: TextInputStyle<'w>,
+    /// Style of the stepper buttons.
     pub button: ButtonStyle<'w>,
+    /// The spacing scale.
     pub spacing: Res<'w, Spacing>,
 }
 

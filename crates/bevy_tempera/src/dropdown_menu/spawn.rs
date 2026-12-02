@@ -5,8 +5,10 @@ use bevy_tempera_widgets::dropdown::{Dropdown, DropdownButton, DropdownItems};
 use crate::button::{ButtonContent, ButtonStyle, ButtonVariant, spawn_button};
 use crate::context_menu::MenuItemSpec;
 
+/// The theme slices [`spawn_dropdown`] reads.
 #[derive(SystemParam)]
 pub struct DropdownStyle<'w> {
+    /// Style of the trigger button.
     pub button: ButtonStyle<'w>,
 }
 

@@ -44,6 +44,7 @@ pub use bevy_tempera_widgets::dropdown::{
 };
 pub use spawn::{DropdownStyle, spawn_dropdown};
 
+/// Adds the dropdown menu styling systems.
 pub struct DropdownMenuStylePlugin;
 
 impl Plugin for DropdownMenuStylePlugin {

@@ -65,7 +65,9 @@ pub use components::{
 #[derive(Resource, Reflect, Clone, Debug)]
 #[reflect(Resource, Default)]
 pub struct ToastConfig {
+    /// Which corner or edge the stack anchors to.
     pub position: ToastPosition,
+    /// Toast width in logical pixels.
     pub width: f32,
 }
 
@@ -78,6 +80,7 @@ impl Default for ToastConfig {
     }
 }
 
+/// Adds the toast styling systems.
 pub struct ToastStylePlugin;
 
 impl Plugin for ToastStylePlugin {

@@ -35,11 +35,16 @@ pub(crate) const HEIGHT: f32 = 32.0;
 /// would be false precision — see [`Metrics::measure`].
 pub(crate) const DEFAULT_WIDTH: f32 = 240.0;
 
+/// The theme slices [`spawn_text_input`] reads.
 #[derive(SystemParam)]
 pub struct TextInputStyle<'w> {
+    /// The colour palette.
     pub palette: Res<'w, ColorPalette>,
+    /// The spacing scale.
     pub spacing: Res<'w, Spacing>,
+    /// The type ramp.
     pub typography: Res<'w, Typography>,
+    /// The font handles.
     pub font: Res<'w, FontHandle>,
     /// The geometry half — see [`Metrics`].
     pub metrics: Metrics<'w>,

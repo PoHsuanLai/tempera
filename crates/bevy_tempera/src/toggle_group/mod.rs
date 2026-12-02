@@ -32,6 +32,7 @@ pub use bevy::ui_widgets::{RadioButton, RadioGroup, ValueChange};
 pub use components::{ToggleGroup, ToggleGroupKind, ToggleItem};
 pub use spawn::{ToggleGroupItem, ToggleGroupStyle, spawn_toggle_group};
 
+/// Adds the toggle group styling systems.
 pub struct ToggleGroupStylePlugin;
 
 impl Plugin for ToggleGroupStylePlugin {

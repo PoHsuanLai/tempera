@@ -17,17 +17,22 @@ pub struct Switch;
 #[reflect(Component)]
 pub struct SwitchThumb;
 
+/// Size preset for a switch: track and thumb dimensions.
 #[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq, Reflect)]
 #[reflect(Component)]
 #[component(immutable)]
 pub enum SwitchSize {
+    /// Compact.
     Sm,
+    /// The default.
     #[default]
     Md,
+    /// Large.
     Lg,
 }
 
 impl SwitchSize {
+    /// Track width in logical pixels.
     #[inline]
     #[must_use]
     pub const fn track_width(self) -> f32 {
@@ -38,6 +43,7 @@ impl SwitchSize {
         }
     }
 
+    /// Track height in logical pixels.
     #[inline]
     #[must_use]
     pub const fn track_height(self) -> f32 {
@@ -48,6 +54,7 @@ impl SwitchSize {
         }
     }
 
+    /// Thumb diameter in logical pixels.
     #[inline]
     #[must_use]
     pub const fn thumb_diameter(self) -> f32 {

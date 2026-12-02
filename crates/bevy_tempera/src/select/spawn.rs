@@ -8,10 +8,14 @@ use bevy_tempera_widgets::select::{
     Select, SelectButton, SelectOption, SelectOptions, SelectValue,
 };
 
+/// The theme slices [`spawn_select`] reads.
 #[derive(SystemParam)]
 pub struct SelectStyle<'w> {
+    /// The colour palette.
     pub palette: Res<'w, ColorPalette>,
+    /// The font handles.
     pub fonts: Res<'w, FontHandle>,
+    /// The type ramp.
     pub typography: Res<'w, Typography>,
 }
 
