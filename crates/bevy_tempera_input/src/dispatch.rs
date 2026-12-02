@@ -43,6 +43,30 @@ use crate::chord::Chord;
 use crate::command::{CommandId, HeldPayload, Keybind, OnPress, OnRelease};
 use crate::condition::{Priority, passes};
 
+/// The keys that, with Ctrl or Cmd held, edit the focused text field.
+///
+/// Bevy's `text_input` handles A, C, X and V (select all, copy, cut, paste),
+/// word movement and deletion on Left, Right, Backspace and Delete, and
+/// line/document movement on Home, End, Up and Down. Z and Y are reserved for
+/// the field's undo and redo: Bevy does not implement them yet, but an app
+/// undo firing from inside a field is the surprising behaviour either way.
+const FIELD_EDITING_KEYS: &[KeyCode] = &[
+    KeyCode::KeyZ,
+    KeyCode::KeyY,
+    KeyCode::KeyX,
+    KeyCode::KeyC,
+    KeyCode::KeyV,
+    KeyCode::KeyA,
+    KeyCode::ArrowLeft,
+    KeyCode::ArrowRight,
+    KeyCode::ArrowUp,
+    KeyCode::ArrowDown,
+    KeyCode::Home,
+    KeyCode::End,
+    KeyCode::Backspace,
+    KeyCode::Delete,
+];
+
 /// The keys of a chord, normalized for use as a claim key.
 ///
 /// Sorted so that a chord's identity does not depend on the order its keys
@@ -62,19 +86,28 @@ impl ChordKeys {
         !self.0.is_empty() && self.0.iter().all(|k| keys.pressed(*k))
     }
 
-    /// Ctrl, Cmd (Super) or Alt is part of the chord, so it cannot be text.
-    fn has_command_modifier(&self) -> bool {
-        self.0.iter().any(|k| {
-            matches!(
-                k,
-                KeyCode::ControlLeft
-                    | KeyCode::ControlRight
-                    | KeyCode::SuperLeft
-                    | KeyCode::SuperRight
-                    | KeyCode::AltLeft
-                    | KeyCode::AltRight
-            )
-        })
+    /// Whether, with a text field focused, this chord is the field's own
+    /// input rather than an app shortcut. See [`dispatch_commands`] for the
+    /// rule.
+    fn is_text_input(&self, option_types_characters: bool) -> bool {
+        let held = |keys: &[KeyCode]| self.0.iter().any(|k| keys.contains(k));
+        let command = held(&[
+            KeyCode::ControlLeft,
+            KeyCode::ControlRight,
+            KeyCode::SuperLeft,
+            KeyCode::SuperRight,
+        ]);
+        let alt = held(&[KeyCode::AltLeft, KeyCode::AltRight]);
+
+        if alt && option_types_characters {
+            return true;
+        }
+        if command {
+            return held(FIELD_EDITING_KEYS);
+        }
+        // Alt alone off macOS is a shortcut; no modifier (or Shift only) is
+        // a typed character.
+        !alt
     }
 
     /// The chord just became fully held — every key down, and the last one
@@ -122,13 +155,30 @@ impl HeldClaims {
     }
 }
 
-/// While a text field has keyboard focus, dispatch bare-key and Shift-only
-/// chords anyway when this is `true`.
+/// The policy for shortcuts while a text field has keyboard focus.
 ///
-/// Default `false`. See [`dispatch_commands`].
-#[derive(Resource, Default, Clone, Copy, Debug, PartialEq, Eq, Reflect)]
+/// By default dispatch suppresses the chords that are the field's own input;
+/// see [`dispatch_commands`]. Set `all` to dispatch everything anyway.
+#[derive(Resource, Clone, Copy, Debug, PartialEq, Eq, Reflect)]
 #[reflect(Resource, Default)]
-pub struct DispatchWhileTyping(pub bool);
+pub struct DispatchWhileTyping {
+    /// Dispatch every chord while typing, suppressing nothing. Default `false`.
+    pub all: bool,
+    /// Alt/Option plus a key types a character on this platform, so Alt chords
+    /// are suppressed while typing. Defaults to `cfg!(target_os = "macos")`;
+    /// a field rather than a `cfg!` at the use site so it can be tested, and
+    /// set, on any platform.
+    pub option_types_characters: bool,
+}
+
+impl Default for DispatchWhileTyping {
+    fn default() -> Self {
+        Self {
+            all: false,
+            option_types_characters: cfg!(target_os = "macos"),
+        }
+    }
+}
 
 /// Opt one command in to firing while a text field has focus.
 #[derive(Component, Default, Clone, Copy, Debug, Reflect)]
@@ -151,12 +201,21 @@ struct Candidate {
 /// # Typing
 ///
 /// While [`InputFocus`] points at a text-editing entity (one with Bevy's
-/// [`EditableText`], which `TextInput` requires), a bare-key or Shift-only
-/// chord is *typing*, not a shortcut, and does not dispatch. Chords with
-/// Ctrl, Cmd (Super) or Alt still dispatch, as in an editor app. Override it
-/// globally with the [`DispatchWhileTyping`] resource, or per command with
-/// [`FiresWhileTyping`] (for example `Escape`). Releases are never suppressed:
-/// a claimed press always gets its release.
+/// [`EditableText`], which `TextInput` requires), these chords are the field's
+/// own input, not shortcuts, and do not dispatch:
+///
+/// - bare-key and Shift-only chords (they type characters);
+/// - Ctrl/Cmd (with or without Shift) plus Z, Y, X, C, V, A, Left, Right, Up,
+///   Down, Home, End, Backspace or Delete: the field's editing, word and line
+///   movement, and word deletion;
+/// - Alt/Option chords where Option types characters (macOS; see
+///   [`DispatchWhileTyping::option_types_characters`]).
+///
+/// Every other Ctrl/Cmd chord (Ctrl+S, Cmd+K) and Alt chord elsewhere still
+/// dispatch, as in an editor app. Override it globally with the
+/// [`DispatchWhileTyping`] resource, or per command with [`FiresWhileTyping`]
+/// (for example `Escape`). Releases are never suppressed: a claimed press
+/// always gets its release.
 pub fn dispatch_commands(world: &mut World) {
     settle_releases(world);
     run_presses(world);
@@ -232,19 +291,21 @@ fn run_presses(world: &mut World) {
     }
 }
 
-/// Whether a text field has focus and the policy does not allow shortcuts
-/// through.
-fn typing_blocks_shortcuts(world: &World) -> bool {
-    if world
+/// The typing policy in force, when a text field has focus and the policy
+/// does not allow shortcuts through.
+fn typing_policy(world: &World) -> Option<DispatchWhileTyping> {
+    let policy = world
         .get_resource::<DispatchWhileTyping>()
-        .is_some_and(|d| d.0)
-    {
-        return false;
+        .copied()
+        .unwrap_or_default();
+    if policy.all {
+        return None;
     }
     world
         .get_resource::<InputFocus>()
         .and_then(InputFocus::get)
         .is_some_and(|e| world.get::<EditableText>(e).is_some())
+        .then_some(policy)
 }
 
 fn collect_candidates(world: &mut World) -> Vec<Candidate> {
@@ -254,7 +315,7 @@ fn collect_candidates(world: &mut World) -> Vec<Candidate> {
     // Cloned so the world is free for condition evaluation below.
     let keys = keys.clone();
 
-    let typing = typing_blocks_shortcuts(world);
+    let typing = typing_policy(world);
 
     let mut q = world.query::<(
         Entity,
@@ -266,7 +327,10 @@ fn collect_candidates(world: &mut World) -> Vec<Candidate> {
     q.iter(world)
         .filter_map(|(entity, bind, priority, release, opted_in)| {
             let chord = ChordKeys::of(&bind.0);
-            if typing && !opted_in && !chord.has_command_modifier() {
+            if let Some(policy) = typing
+                && !opted_in
+                && chord.is_text_input(policy.option_types_characters)
+            {
                 return None;
             }
             chord.just_completed(&keys).then(|| Candidate {
@@ -774,7 +838,10 @@ mod tests {
         let mut app = test_app();
         app.spawn_command(cmd_bundle::<Split>("split", key(KeyCode::KeyS)));
         focus_text_input(&mut app);
-        app.insert_resource(DispatchWhileTyping(true));
+        app.insert_resource(DispatchWhileTyping {
+            all: true,
+            ..default()
+        });
 
         press(&mut app, KeyCode::KeyS);
         frame(&mut app);
@@ -798,6 +865,122 @@ mod tests {
         frame(&mut app);
 
         assert_eq!(app.world().resource::<Log>().0, vec!["close"]);
+    }
+
+    /// Press every key of `chord`, run a frame.
+    fn press_chord(app: &mut App, chord: &Chord) {
+        for k in chord.keys() {
+            press(app, k);
+        }
+        frame(app);
+    }
+
+    #[test]
+    fn the_fields_own_editing_chords_do_not_fire_while_typing() {
+        // Every one of these is something the focused field does itself.
+        let chords = [
+            cmd(KeyCode::KeyZ),
+            Chord::CmdShift(KeyCode::KeyZ),
+            cmd(KeyCode::KeyY),
+            cmd(KeyCode::KeyX),
+            cmd(KeyCode::KeyC),
+            cmd(KeyCode::KeyV),
+            cmd(KeyCode::KeyA),
+            cmd(KeyCode::ArrowLeft),
+            cmd(KeyCode::ArrowRight),
+            cmd(KeyCode::Backspace),
+            cmd(KeyCode::Delete),
+        ];
+        for chord in chords {
+            let mut app = test_app();
+            app.spawn_command(cmd_bundle::<Split>("bound", chord.clone()));
+            focus_text_input(&mut app);
+            press_chord(&mut app, &chord);
+            assert!(
+                app.world().resource::<Log>().0.is_empty(),
+                "{chord:?} fired while typing"
+            );
+        }
+    }
+
+    #[test]
+    fn cmd_z_fires_when_not_typing() {
+        let mut app = test_app();
+        app.spawn_command(cmd_bundle::<Split>("undo", cmd(KeyCode::KeyZ)));
+        press_chord(&mut app, &cmd(KeyCode::KeyZ));
+        assert_eq!(app.world().resource::<Log>().0, vec!["undo"]);
+    }
+
+    #[test]
+    fn ctrl_s_still_fires_while_typing() {
+        // Not an editing chord of the field: Save stays available.
+        let mut app = test_app();
+        app.spawn_command(cmd_bundle::<Split>("save", cmd(KeyCode::KeyS)));
+        focus_text_input(&mut app);
+        press_chord(&mut app, &cmd(KeyCode::KeyS));
+        assert_eq!(app.world().resource::<Log>().0, vec!["save"]);
+    }
+
+    #[test]
+    fn a_command_can_opt_in_to_an_editing_chord_while_typing() {
+        let mut app = test_app();
+        app.spawn_command(crate::command::cmd::<Split>((
+            CommandLabel::new("undo"),
+            Keybind(cmd(KeyCode::KeyZ)),
+            FiresWhileTyping,
+            on_press(|w: &mut World| log(w, "undo")),
+        )));
+        focus_text_input(&mut app);
+        press_chord(&mut app, &cmd(KeyCode::KeyZ));
+        assert_eq!(app.world().resource::<Log>().0, vec!["undo"]);
+    }
+
+    #[test]
+    fn dispatch_while_typing_lets_editing_chords_through() {
+        let mut app = test_app();
+        app.spawn_command(cmd_bundle::<Split>("undo", cmd(KeyCode::KeyZ)));
+        focus_text_input(&mut app);
+        app.insert_resource(DispatchWhileTyping {
+            all: true,
+            ..default()
+        });
+        press_chord(&mut app, &cmd(KeyCode::KeyZ));
+        assert_eq!(app.world().resource::<Log>().0, vec!["undo"]);
+    }
+
+    #[test]
+    fn an_alt_chord_is_suppressed_while_typing_where_option_types_characters() {
+        // macOS: Option+S types a character.
+        let mut app = test_app();
+        app.spawn_command(cmd_bundle::<Split>("alt-s", Chord::Alt(KeyCode::KeyS)));
+        focus_text_input(&mut app);
+        app.insert_resource(DispatchWhileTyping {
+            option_types_characters: true,
+            ..default()
+        });
+        press_chord(&mut app, &Chord::Alt(KeyCode::KeyS));
+        assert!(app.world().resource::<Log>().0.is_empty());
+    }
+
+    #[test]
+    fn an_alt_chord_fires_while_typing_elsewhere() {
+        let mut app = test_app();
+        app.spawn_command(cmd_bundle::<Split>("alt-s", Chord::Alt(KeyCode::KeyS)));
+        focus_text_input(&mut app);
+        app.insert_resource(DispatchWhileTyping {
+            option_types_characters: false,
+            ..default()
+        });
+        press_chord(&mut app, &Chord::Alt(KeyCode::KeyS));
+        assert_eq!(app.world().resource::<Log>().0, vec!["alt-s"]);
+    }
+
+    #[test]
+    fn the_platform_default_follows_the_target_os() {
+        assert_eq!(
+            DispatchWhileTyping::default().option_types_characters,
+            cfg!(target_os = "macos")
+        );
     }
 
     #[test]

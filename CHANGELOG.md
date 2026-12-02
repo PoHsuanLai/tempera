@@ -117,6 +117,11 @@ unchanged; only crate and package names moved.
 
 - Dock: a divider drag is written back into `DockLayout`, so `capture` saves the
   real sizes and later `DockCommands` edits no longer undo the drag.
-- Input: bare-key and Shift-only chords no longer fire while a text field has focus
-  (override with `DispatchWhileTyping(true)` or the `FiresWhileTyping` marker).
+- Input: shortcuts no longer fire while a text field has focus when they are the
+  field's own input: bare-key and Shift-only chords, Ctrl/Cmd plus Z, Y, X, C, V, A,
+  the arrow keys, Home, End, Backspace or Delete (editing, word movement and
+  deletion), and Alt/Option chords on macOS. Other Ctrl/Cmd chords (Ctrl+S) still
+  fire. Override with `DispatchWhileTyping { all: true, .. }` or the
+  `FiresWhileTyping` marker; `DispatchWhileTyping::option_types_characters` sets the
+  Alt rule per platform.
 - Rustdoc builds without warnings under `-D warnings`.
