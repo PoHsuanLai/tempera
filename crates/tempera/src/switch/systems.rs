@@ -4,28 +4,23 @@ use bevy::prelude::*;
 use bevy::ui::{Checked, InteractionDisabled, Pressed};
 
 use super::components::{Switch, SwitchSize, SwitchThumb};
-use crate::anim::Spring;
+use crate::anim::Transition;
 use crate::theme::{ColorPalette, HOVER};
 
-/// Thumb-slide feel: firm, no visible overshoot. Lives beside the system
-/// that steps the spring rather than on the component, because it
-/// describes the motion this widget asks for, not the value being moved.
-const SPRING_K: f32 = 800.0;
-const SPRING_DAMPING: f32 = 30.0;
-
-/// Set the spring target whenever `Checked` flips. The actual thumb
-/// position is interpolated each frame by [`drive_switch`].
+/// Set the transition target whenever `Checked` flips. The thumb position is
+/// read from it by [`drive_switch`].
 ///
-/// We can't filter on `Changed<Checked>` alone because `Checked` is a
-/// marker that gets *removed* on toggle-off, and Bevy's change
-/// detection fires `Changed<T>` on insert/mutate but not on removal.
-/// Running the target update on every switch each frame is cheap (a
-/// scalar comparison) and avoids that edge case entirely.
-pub(crate) fn retarget_switch(mut switches: Query<(Has<Checked>, &mut Spring<f32>), With<Switch>>) {
-    for (checked, mut spring) in &mut switches {
+/// Gated by the plugin on `Changed<Checked>` or a removal: `Checked` is a
+/// marker removed on toggle-off, which `Changed<T>` cannot see. The target is
+/// compared before it is written, so an unchanged switch is never marked
+/// changed.
+pub(crate) fn retarget_switch(
+    mut switches: Query<(Has<Checked>, &mut Transition<f32>), With<Switch>>,
+) {
+    for (checked, mut transition) in &mut switches {
         let target = if checked { 1.0 } else { 0.0 };
-        if (spring.target - target).abs() > f32::EPSILON {
-            spring.target = target;
+        if transition.target() != target {
+            transition.set_target(target);
         }
     }
 }
@@ -88,32 +83,27 @@ pub(crate) fn repaint_switch_track(
 
 /// What [`drive_switch`] reads off each switch.
 #[derive(QueryData)]
-#[query_data(mutable)]
 pub(crate) struct SwitchDriveQuery {
-    spring: &'static mut Spring<f32>,
+    transition: &'static Transition<f32>,
     size: Option<&'static SwitchSize>,
     children: &'static Children,
 }
 
-/// Drive the spring forward each frame and write the thumb position.
-/// Runs every frame on any switch whose spring hasn't settled.
+/// Write the thumb position from the transition's value. Runs only for
+/// switches whose transition changed (the plugin gates it the same way).
 pub(crate) fn drive_switch(
-    time: Res<Time>,
-    mut switches: Query<SwitchDriveQuery, With<Switch>>,
+    switches: Query<SwitchDriveQuery, (With<Switch>, Changed<Transition<f32>>)>,
     mut thumbs: Query<&mut Node, With<SwitchThumb>>,
 ) {
-    let dt = time.delta_secs();
-    for mut sw in &mut switches {
-        if sw.spring.settled() {
-            continue;
-        }
-        sw.spring.step(dt, SPRING_K, SPRING_DAMPING);
+    for sw in &switches {
         let size = sw.size.copied().unwrap_or_default();
-        let t = sw.spring.value.clamp(0.0, 1.0);
-        let thumb_left = SwitchSize::INSET + t * size.thumb_travel();
+        let t = sw.transition.value().clamp(0.0, 1.0);
+        let thumb_left = Val::Px(SwitchSize::INSET + t * size.thumb_travel());
         for child in sw.children.iter() {
-            if let Ok(mut node) = thumbs.get_mut(child) {
-                node.left = Val::Px(thumb_left);
+            if let Ok(mut node) = thumbs.get_mut(child)
+                && node.left != thumb_left
+            {
+                node.left = thumb_left;
             }
         }
     }

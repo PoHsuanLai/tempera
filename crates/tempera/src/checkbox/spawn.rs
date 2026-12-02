@@ -4,7 +4,7 @@ use bevy::prelude::*;
 use bevy::ui_widgets::Checkbox;
 
 use super::components::{CheckGlyph, TemperaCheckbox};
-use crate::anim::Spring;
+use crate::anim::Transition;
 use crate::theme::{ColorPalette, FontHandle, Metrics, Step, StyledNode, Typography};
 
 /// The box's edge, in logical pixels.
@@ -32,11 +32,9 @@ pub fn spawn_checkbox(commands: &mut Commands, style: &CheckboxStyle, checked: b
         // computed, so a checkbox already on screen follows a base change.
         StyledNode::new().square(Step::new(4)).radius(Step::BASE),
         TemperaCheckbox,
-        // Spring drives the check glyph's scale (0 = hidden, 1 = full
-        // size). Its feel (`SPRING_K` / `SPRING_DAMPING`, firmer than the
-        // switch's so the checkmark pops rather than eases) is applied by
-        // `drive_checkbox`, which is the only thing that steps it.
-        Spring::new(initial_t),
+        // Drives the check glyph's scale (0 = hidden, 1 = full size);
+        // `drive_checkbox` reads it.
+        Transition::themed(initial_t, &style.metrics.tokens.motion),
         Node {
             border: UiRect::all(Val::Px(BORDER)),
             align_items: AlignItems::Center,

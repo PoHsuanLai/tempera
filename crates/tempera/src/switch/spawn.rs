@@ -4,12 +4,13 @@ use bevy::prelude::*;
 use bevy::ui_widgets::Checkbox;
 
 use super::components::{Switch, SwitchSize, SwitchThumb};
-use crate::anim::Spring;
-use crate::theme::ColorPalette;
+use crate::anim::Transition;
+use crate::theme::{ColorPalette, Tokens};
 
 #[derive(SystemParam)]
 pub struct SwitchStyle<'w> {
     pub palette: Res<'w, ColorPalette>,
+    pub tokens: Res<'w, Tokens>,
 }
 
 /// Spawn a styled switch at the default size. Returns the root entity.
@@ -43,11 +44,9 @@ pub fn spawn_switch_sized(
         Switch,
         Checkbox,
         size,
-        // Spring drives the thumb position. Seeded at the initial state
-        // so the switch doesn't animate in from 0 on spawn. Its feel
-        // (`SPRING_K` / `SPRING_DAMPING`) is applied by `drive_switch`,
-        // which is the only thing that steps it.
-        Spring::new(initial_t),
+        // Drives the thumb position. Seeded at the initial state so the
+        // switch doesn't animate in from 0 on spawn; `drive_switch` reads it.
+        Transition::themed(initial_t, &style.tokens.motion),
         Node {
             width: Val::Px(size.track_width()),
             height: Val::Px(size.track_height()),

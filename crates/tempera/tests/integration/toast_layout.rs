@@ -20,7 +20,7 @@ fn toast_app() -> App {
         .add_plugins(bevy::input::InputPlugin)
         .add_plugins(tempera::theme::ThemePlugin)
         .add_plugins(ToastPlugin)
-        // A fixed frame time, so the slide spring settles in a known number of
+        // A fixed frame time, so the slide transition settles in a known number of
         // frames.
         .insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(
             std::time::Duration::from_millis(16),

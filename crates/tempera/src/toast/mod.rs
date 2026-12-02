@@ -85,6 +85,7 @@ impl Plugin for ToastPlugin {
         if !app.is_plugin_added::<tempera_widgets::TemperaWidgetsPlugin>() {
             app.add_plugins(tempera_widgets::TemperaWidgetsPlugin);
         }
+        crate::anim::add_transitions::<f32>(app);
         app.init_resource::<ToastConfig>()
             .register_type::<ToastConfig>()
             .register_type::<ToastPosition>()
@@ -95,9 +96,13 @@ impl Plugin for ToastPlugin {
             .register_type::<ToastProgressFill>()
             .add_systems(
                 Update,
-                (systems::reconcile_toast_ui, systems::tick_toasts)
+                (
+                    systems::reconcile_toast_ui,
+                    systems::tick_toasts.run_if(any_with_component::<ToastStyled>),
+                )
                     .chain()
                     .after(ToastSystems::Order)
+                    .after(crate::anim::TransitionSystems)
                     .in_set(crate::TemperaSystems::Sync),
             );
     }

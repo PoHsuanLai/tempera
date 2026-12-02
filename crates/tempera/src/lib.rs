@@ -94,7 +94,9 @@ pub use theme::{
 };
 
 pub mod prelude {
-    pub use crate::anim::{EaseTween, Lerpable, SMOOTH_DURATION_SECS, Spring};
+    pub use crate::anim::{
+        Animatable, Easing, ReducedMotion, Transition, TransitionPlugin, TransitionSystems,
+    };
     pub use crate::button::{
         Activate, Button, ButtonContent, ButtonSize, ButtonStyle, ButtonStylePlugin, ButtonVariant,
         IconTint, Selected, TemperaButton, spawn_button, spawn_button_sized,

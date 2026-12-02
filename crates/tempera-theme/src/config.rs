@@ -172,6 +172,38 @@ pub struct Sizing {
     pub control_lg: ControlHeight,
 }
 
+/// Motion tokens: how long a state change takes and how it eases, as a CSS
+/// `transition` would say it.
+///
+/// Plain data so this crate stays free of animation code; `tempera`'s
+/// `Transition` reads it.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Motion {
+    /// Duration in seconds.
+    pub duration_secs: f32,
+    /// `cubic-bezier(x1, y1, x2, y2)` control points.
+    pub bezier: [f32; 4],
+}
+
+impl Motion {
+    /// `150ms cubic-bezier(0.4, 0, 0.2, 1)`: the default.
+    pub const STANDARD: Self = Self {
+        duration_secs: 0.150,
+        bezier: [0.4, 0.0, 0.2, 1.0],
+    };
+    /// `150ms ease`, i.e. `cubic-bezier(0.25, 0.1, 0.25, 1)`.
+    pub const EASE: Self = Self {
+        duration_secs: 0.150,
+        bezier: [0.25, 0.1, 0.25, 1.0],
+    };
+}
+
+impl Default for Motion {
+    fn default() -> Self {
+        Self::STANDARD
+    }
+}
+
 /// The full token set derived from a [`ThemeConfig`].
 ///
 /// Held as a resource so widgets can react to it; the individual token
@@ -184,6 +216,8 @@ pub struct Tokens {
     pub scale: Scale,
     /// The declared control heights.
     pub sizing: Sizing,
+    /// How state changes animate.
+    pub motion: Motion,
     /// The config these were built from.
     pub config: ThemeConfig,
 }
@@ -222,6 +256,7 @@ impl ThemeConfig {
                 control_md: ControlHeight::px(h_md),
                 control_lg: ControlHeight::px(h_lg),
             },
+            motion: Motion::STANDARD,
             config: *self,
         })
     }
