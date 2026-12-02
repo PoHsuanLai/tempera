@@ -78,13 +78,14 @@ impl Chord {
     /// would load as a literal Super+S and never fire. `"Mod"` reads back as
     /// "this platform's command modifier" wherever it is loaded.
     ///
-    /// Keys with no stable name are dropped, which is why a round-trip is
-    /// lossy for exotic keys — see [`keycode_to_name`].
-    pub fn serialize(&self) -> SerializedChord {
+    /// Returns `None` if any key has no stable name (see [`keycode_to_name`]).
+    /// Dropping it instead would save `Ctrl+<unnamed>` as bare `Ctrl`, which
+    /// reloads as a binding that fires on a different input.
+    pub fn serialize(&self) -> Option<SerializedChord> {
         let modifier = cmd_key();
         self.keys()
             .into_iter()
-            .filter_map(|k| {
+            .map(|k| {
                 if k == modifier {
                     Some(MOD_NAME.to_owned())
                 } else {
@@ -96,9 +97,9 @@ impl Chord {
 
     /// Rebuild a chord from the on-disk name list.
     ///
-    /// Returns `None` if the list is empty or every name is unrecognized.
-    /// Unknown names are skipped rather than failing the whole chord, so a
-    /// config written by a newer build degrades instead of being discarded.
+    /// Returns `None` if the list is empty or any name is unrecognized. A
+    /// partly understood chord is refused rather than trimmed: `Ctrl+<unknown>`
+    /// read as bare `Ctrl` would fire on the wrong input.
     ///
     /// The result is always [`Chord::Multi`]-shaped in spirit — we cannot know
     /// whether the user meant `Cmd(S)` or `Multi([Super, S])`, and it does not
@@ -109,14 +110,14 @@ impl Chord {
     pub fn deserialize(names: &[String]) -> Option<Chord> {
         let keys: Vec<KeyCode> = names
             .iter()
-            .filter_map(|n| {
+            .map(|n| {
                 if n == MOD_NAME {
                     Some(cmd_key())
                 } else {
                     name_to_keycode(n)
                 }
             })
-            .collect();
+            .collect::<Option<_>>()?;
         match keys.len() {
             0 => None,
             1 => Some(Chord::Key(keys[0])),
@@ -308,7 +309,7 @@ mod tests {
             Chord::CmdShift(KeyCode::KeyZ),
             Chord::Alt(KeyCode::KeyF),
         ] {
-            let names = chord.serialize();
+            let names = chord.serialize().expect("every key is named");
             let back = Chord::deserialize(&names).expect("round trip");
             // The *variant* need not survive — `Cmd(S)` and `Multi([Cmd, S])`
             // are the same binding. The key list must.
@@ -317,21 +318,32 @@ mod tests {
     }
 
     #[test]
-    fn deserialize_skips_unknown_names_instead_of_failing() {
+    fn deserialize_refuses_a_chord_with_an_unknown_name() {
+        // Skipping `NoSuchKey` would load this as `Mod+S`; it must not load.
         let names = vec![
             MOD_NAME.to_string(),
             "NoSuchKey".to_string(),
             "S".to_string(),
         ];
-        let chord = Chord::deserialize(&names).expect("degrades, not fails");
-        assert_eq!(chord.keys(), vec![cmd_key(), KeyCode::KeyS]);
+        assert!(Chord::deserialize(&names).is_none());
+        // Including when it is the only key left after the modifier.
+        assert!(Chord::deserialize(&[MOD_NAME.to_string(), "NoSuchKey".to_string()]).is_none());
+    }
+
+    #[test]
+    fn serialize_refuses_a_chord_with_an_unnamed_key() {
+        // `Ctrl+<unnamed>` must not save as bare `Ctrl`.
+        assert_eq!(keycode_to_name(KeyCode::IntlBackslash), None);
+        let chord = Chord::Custom(vec![KeyCode::ControlLeft, KeyCode::IntlBackslash]);
+        assert!(chord.serialize().is_none());
+        assert!(Chord::Key(KeyCode::IntlBackslash).serialize().is_none());
     }
 
     #[test]
     fn the_command_modifier_serializes_platform_independently() {
         // The whole point: a config written on one OS must load correctly on
         // another. `Cmd` must NOT serialize as the key it resolves to here.
-        let names = Chord::Cmd(KeyCode::KeyS).serialize();
+        let names = Chord::Cmd(KeyCode::KeyS).serialize().unwrap();
         assert_eq!(names, vec![MOD_NAME, "S"]);
 
         // And it must come back as *this* platform's modifier.
@@ -343,7 +355,9 @@ mod tests {
     fn an_explicit_control_binding_stays_control() {
         // `Mod` means "the command key"; `Ctrl` means Control specifically.
         // Conflating them would silently rewrite deliberate bindings.
-        let names = Chord::Multi(&[KeyCode::ControlLeft, KeyCode::KeyS]).serialize();
+        let names = Chord::Multi(&[KeyCode::ControlLeft, KeyCode::KeyS])
+            .serialize()
+            .unwrap();
         if cfg!(target_os = "macos") {
             assert_eq!(names, vec!["Ctrl", "S"]);
             assert_eq!(
