@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased: focus fixes
+
+- **Closing a context menu restores the focus it found.** `MenuAnchor` is now
+  spawned with `MenuFocusReturn(Option<Entity>)`, the entity focused when the menu
+  opened. However the menu closes (Escape, item pick, press outside, a new menu
+  replacing it) the focus goes back to it, or is cleared if it is gone; a focus
+  that already moved elsewhere is left alone. Before, `InputFocus` stayed on the
+  despawned popup, so the next Escape went to the window and never reached a dialog
+  underneath. Submenus do not touch it.
+- **Escape on a dropdown row returns focus to the trigger.** Bevy sends
+  `FocusRoot` after `CloseAll` for Escape, with the popup as its source; the popup
+  was already despawned so the event never reached the dropdown root and focus
+  stayed on the despawned row. The shared `CloseAll` handling (dropdown and select)
+  now refocuses the trigger itself before despawning the popup, whatever the event
+  order.
+
 ## Unreleased: ECS idioms (E1)
 
 ### Breaking changes

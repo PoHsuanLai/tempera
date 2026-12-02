@@ -6,6 +6,9 @@ authors.workspace = true
 license.workspace = true
 repository.workspace = true
 description = "Theme-aware UI widgets for bevy_ui — retained-mode, ECS-native"
+# `assets/` (Inter and the chevron icons) exists only so the examples render
+# from a checkout. The library ships no assets, so keep them out of the package.
+exclude = ["assets/"]
 
 # The package and the library are both `tempera`: the styled layer, the
 # counterpart of `bevy_feathers`. The unstyled behaviour layer is the separate

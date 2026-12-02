@@ -24,6 +24,9 @@ struct Entry {
     description: &'static str,
 }
 
+/// The last entry is the multibyte case: truncation must count `char`s, not
+/// bytes. It is Latin with accents rather than CJK on purpose: Bevy has no
+/// font fallback, so a glyph the bundled Inter lacks renders as an empty box.
 const ENTRIES: &[Entry] = &[
     Entry {
         id: "com.acme.reverb",
@@ -40,11 +43,11 @@ const ENTRIES: &[Entry] = &[
         description: "Sampled upright with the felt down",
     },
     Entry {
-        id: "org.example.日本語",
-        name: "日本語アダプタ",
+        id: "org.example.unicode",
+        name: "Ünïcödé Adaptér",
         version: "2.0.0",
         kind: "Language",
-        description: "多バイト文字の説明文です。バイト単位で切ると壊れます",
+        description: "Ünïcödé Adaptér — naïve café résumé, façade, jalapeño, Zoë and Åsa: multibyte text that breaks if truncated by byte",
     },
 ];
 
@@ -84,7 +87,7 @@ struct RowList;
 
 fn setup(mut commands: Commands, asset_server: Res<AssetServer>, mut font: ResMut<FontHandle>) {
     commands.spawn(Camera2d);
-    font.regular = Some(asset_server.load("fonts/Inter-Regular.otf"));
+    font.regular = Some(asset_server.load("fonts/Inter-Regular.ttf"));
 
     commands.spawn((
         RowList,

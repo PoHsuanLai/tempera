@@ -67,6 +67,7 @@ pub(crate) fn close_or_refocus<Popup: Component, Trigger: Component>(
     children: &Query<&Children>,
     popups: &Query<(), With<Popup>>,
     triggers: &Query<(), With<Trigger>>,
+    parents: &Query<&ChildOf>,
     focus: &mut InputFocus,
     commands: &mut Commands,
 ) -> bool {
@@ -78,6 +79,22 @@ pub(crate) fn close_or_refocus<Popup: Component, Trigger: Component>(
                 .ok()
                 .and_then(|c| c.iter().find(|c| popups.contains(*c)));
             if let Some(popup) = popup {
+                // Bevy sends `FocusRoot` after `CloseAll` for Escape, with the
+                // popup as its source: by then the popup is gone and the
+                // event cannot bubble to the root. So refocus the trigger
+                // here, before despawning, whatever order the events come in.
+                if let Some(focused) = focus.get()
+                    && (focused == popup || parents.iter_ancestors(focused).any(|a| a == popup))
+                {
+                    let trigger = children
+                        .get(root)
+                        .ok()
+                        .and_then(|c| c.iter().find(|c| triggers.contains(*c)));
+                    match trigger {
+                        Some(t) => focus.set(t, FocusCause::Navigated),
+                        None => focus.clear(),
+                    }
+                }
                 commands.entity(popup).try_despawn();
             }
             true
