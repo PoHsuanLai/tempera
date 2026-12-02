@@ -38,6 +38,8 @@ unchanged; only crate and package names moved.
   prerequisite panics at startup and names it.
 - **Features** `dock` and `input` on `bevy_tempera`: dock chrome (divider hover tint,
   page-strip chips, section cards) and command-backed shortcuts and menu registries.
+- **Theme API.** `ThemeConfig` (`Base`, `Density`, `TextScale`) generates `Tokens`,
+  `Spacing` and `Typography`; `Metrics` and `StyledNode` read them.
 - **Theme tokens as components.** `ThemeToken`, `ThemeBg`, `ThemeFg`,
   `ThemeBorder`: a node declares which palette slot paints it and `ThemePlugin`
   repaints when `ColorPalette` changes. `contrast_ratio(a, b)` (WCAG 2.x).
@@ -64,7 +66,8 @@ unchanged; only crate and package names moved.
   Do not register Bevy's `slider_self_update` next to a number field.
 - **Events are `EntityEvent`s.** `DialogDismissed`, `MenuItemActivated`,
   `MenuClosed` and `SubmitText` are observed with `On<..>`, not read with
-  `MessageReader`. `MenuItemActivated::entity` is now `origin`; `MenuClosed` carries
+  `MessageReader`. `MenuItemActivated` targets the activated row (`item`) and carries
+  the menu `id` plus `origin`, an echo of `MenuItemSpec::origin`; `MenuClosed` carries
   the closed `root`.
 - **Tabs** are Bevy's `TabList`/`Tab`/`SelectedTab` with `ValueChange<Option<Entity>>`.
   `TabsActive`, `TabTrigger`, `TabsChangeRequested`, `TabsChanged` and
@@ -94,6 +97,7 @@ unchanged; only crate and package names moved.
   `SettingsSelfUpdate(false)` to receive proposals instead.
 - `spawn_separator` no longer takes a style argument (the rule is painted from the
   `Border` theme token), and `SeparatorStyle` is removed.
+- `button::Selected` is now a re-export of `bevy::ui::Selected`, not a type of its own.
 - Id and spec components (`PaneId`, `CommandId`, `TreeId`, `ButtonVariant`, ...) are
   `#[component(immutable)]`: replace by inserting a new value.
 - Closing a context menu restores the focus it found; Escape on a dropdown row
@@ -116,8 +120,7 @@ unchanged; only crate and package names moved.
 
 ### Removed
 
-- `TemperaPlugin` (use `TemperaPlugins`), `bevy_tempera::button::Selected` (use
-  `bevy::ui::Selected`), `Spring`, `EaseTween`, `RebuildRequested`, `ToastNodes`,
+- `TemperaPlugin` (use `TemperaPlugins`), `Spring`, `EaseTween`, `RebuildRequested`, `ToastNodes`,
   `ActiveTab`, `repaint_chips` and `repaint_sidebar_hover`.
 - `KeybindsPath`, `SavedKeybinds::load` / `save` / `storage_path`,
   `TemperaInputPlugin::new` / `at`, `WindowChromeInset` (the library no longer touches
