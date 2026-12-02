@@ -1,0 +1,33 @@
+name: Feature request
+description: Suggest a widget, option or API change
+labels: ["C-feature"]
+body:
+  - type: input
+    id: bevy-version
+    attributes:
+      label: Bevy version
+      placeholder: "0.20.1"
+    validations:
+      required: true
+  - type: input
+    id: bevy-tempera-version
+    attributes:
+      label: bevy_tempera version
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system (if platform-specific)
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution or sketch of the API
+      description: A small code sample of how you would like to use it is the most useful part.

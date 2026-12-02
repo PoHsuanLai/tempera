@@ -1745,6 +1745,73 @@ dependencies = [
 ]
 
 [[package]]
+name = "bevy_tempera"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "bevy_resvg",
+ "bevy_tempera_dock",
+ "bevy_tempera_input",
+ "bevy_tempera_theme",
+ "bevy_tempera_widgets",
+]
+
+[[package]]
+name = "bevy_tempera_dock"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "bevy_resvg",
+ "bevy_tempera_input",
+ "ron",
+ "serde",
+]
+
+[[package]]
+name = "bevy_tempera_input"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "serde",
+ "serde_json",
+ "tracing",
+]
+
+[[package]]
+name = "bevy_tempera_settings"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "bevy_resvg",
+ "bevy_tempera",
+]
+
+[[package]]
+name = "bevy_tempera_theme"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+]
+
+[[package]]
+name = "bevy_tempera_tree"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "ron",
+ "serde",
+]
+
+[[package]]
+name = "bevy_tempera_widgets"
+version = "0.1.0"
+dependencies = [
+ "accesskit",
+ "bevy",
+ "serde_json",
+]
+
+[[package]]
 name = "bevy_text"
 version = "0.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4516,9 +4583,9 @@ dependencies = [
 
 [[package]]
 name = "pin-project-lite"
-version = "0.2.18"
+version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c938015719552d665fd0553b90d96cd7ff58e83e4c061ca99e6bb78865a72752"
+checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 
 [[package]]
 name = "piper"
@@ -5288,77 +5355,6 @@ name = "tap"
 version = "1.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "55937e1799185b12863d447f42597ed69d9928686b8d88a1df17376a097d8369"
-
-[[package]]
-name = "tempera"
-version = "0.2.0"
-dependencies = [
- "bevy",
- "bevy_resvg",
- "tempera-dock",
- "tempera-input",
- "tempera-theme",
- "tempera-widgets",
-]
-
-[[package]]
-name = "tempera-dock"
-version = "0.2.0"
-dependencies = [
- "bevy",
- "bevy_resvg",
- "ron",
- "serde",
- "tempera-input",
- "tracing",
-]
-
-[[package]]
-name = "tempera-input"
-version = "0.2.0"
-dependencies = [
- "bevy",
- "serde",
- "serde_json",
- "tracing",
-]
-
-[[package]]
-name = "tempera-settings"
-version = "0.2.0"
-dependencies = [
- "bevy",
- "bevy_resvg",
- "serde",
- "tempera",
- "tracing",
-]
-
-[[package]]
-name = "tempera-theme"
-version = "0.2.0"
-dependencies = [
- "bevy",
-]
-
-[[package]]
-name = "tempera-tree"
-version = "0.2.0"
-dependencies = [
- "bevy",
- "ron",
- "serde",
- "tracing",
-]
-
-[[package]]
-name = "tempera-widgets"
-version = "0.2.0"
-dependencies = [
- "accesskit",
- "bevy",
- "serde_json",
-]
 
 [[package]]
 name = "thiserror"
