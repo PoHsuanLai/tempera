@@ -1749,6 +1749,7 @@ name = "bevy_tempera"
 version = "0.1.0"
 dependencies = [
  "bevy",
+ "bevy_feathers",
  "bevy_resvg",
  "bevy_tempera_dock",
  "bevy_tempera_input",
@@ -1791,6 +1792,7 @@ name = "bevy_tempera_theme"
 version = "0.1.0"
 dependencies = [
  "bevy",
+ "bevy_feathers",
 ]
 
 [[package]]
