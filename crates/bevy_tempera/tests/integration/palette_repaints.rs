@@ -218,18 +218,16 @@ fn a_keycap_follows_the_theme() {
 
 #[test]
 fn a_separator_follows_the_theme() {
-    use bevy_tempera::separator::{
-        Separator, SeparatorAxis, SeparatorPlugin, SeparatorStyle, spawn_separator,
-    };
+    use bevy_tempera::separator::{Separator, SeparatorAxis, SeparatorPlugin, spawn_separator};
 
     let mut app = app();
     app.add_plugins(SeparatorPlugin);
 
     let world = app.world_mut();
-    let mut state: SystemState<(Commands, SeparatorStyle)> = SystemState::new(world);
+    let mut state: SystemState<Commands> = SystemState::new(world);
     {
-        let (mut commands, style) = state.get(world).expect("theme resources present");
-        spawn_separator(&mut commands, &style, SeparatorAxis::Horizontal, None);
+        let mut commands = state.get(world).expect("commands available");
+        spawn_separator(&mut commands, SeparatorAxis::Horizontal, None);
     }
     state.apply(world);
 

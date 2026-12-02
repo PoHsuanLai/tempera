@@ -34,7 +34,6 @@ fn setup(mut commands: Commands, asset_server: Res<AssetServer>, mut font: ResMu
 
 fn spawn_grid(
     mut commands: Commands,
-    sep_style: SeparatorStyle,
     prog_style: ProgressStyle,
     kbd_style: KbdStyle,
     font: Res<FontHandle>,
@@ -63,12 +62,7 @@ fn spawn_grid(
         TextColor(palette.muted_foreground),
         ChildOf(root),
     ));
-    let sep = spawn_separator(
-        &mut commands,
-        &sep_style,
-        SeparatorAxis::Horizontal,
-        Some(320.0),
-    );
+    let sep = spawn_separator(&mut commands, SeparatorAxis::Horizontal, Some(320.0));
     commands.entity(sep).insert(ChildOf(root));
 
     commands.spawn((

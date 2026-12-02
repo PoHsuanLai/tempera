@@ -92,6 +92,8 @@ unchanged; only crate and package names moved.
 - **Settings.** Selection is `SelectedTab` on the sidebar, read and set through the
   `SettingsTabs` `SystemParam`. The dialog works out of the box; insert
   `SettingsSelfUpdate(false)` to receive proposals instead.
+- `spawn_separator` no longer takes a style argument (the rule is painted from the
+  `Border` theme token), and `SeparatorStyle` is removed.
 - Id and spec components (`PaneId`, `CommandId`, `TreeId`, `ButtonVariant`, ...) are
   `#[component(immutable)]`: replace by inserting a new value.
 - Closing a context menu restores the focus it found; Escape on a dropdown row
