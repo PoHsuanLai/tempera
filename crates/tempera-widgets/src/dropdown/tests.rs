@@ -6,6 +6,7 @@ use std::time::Duration;
 use bevy::camera::NormalizedRenderTarget;
 use bevy::input::ButtonState;
 use bevy::input::keyboard::{Key, KeyCode, KeyboardInput};
+use bevy::input_focus::tab_navigation::NavAction;
 use bevy::input_focus::{FocusedInput, InputFocusPlugin};
 use bevy::picking::backend::HitData;
 use bevy::picking::events::{Pointer, PointerPress};
@@ -140,6 +141,30 @@ fn the_button_opens_a_menu_popup_under_the_root() {
     );
     row(&mut app, "new");
     row(&mut app, "open");
+}
+
+fn open_from_keyboard(app: &mut App, button: Entity, nav: NavAction) {
+    app.world_mut().trigger(MenuEvent {
+        action: MenuAction::Open(nav),
+        source: button,
+    });
+    step(app, 4);
+}
+
+#[test]
+fn opening_from_the_keyboard_focuses_the_first_or_last_row() {
+    for (nav, id) in [(NavAction::First, "new"), (NavAction::Last, "open")] {
+        let mut app = app();
+        let (_, button) = spawn_dropdown(&mut app);
+        open_from_keyboard(&mut app, button, nav);
+        assert!(is_open(&mut app));
+        let want = row(&mut app, id);
+        assert_eq!(
+            app.world().resource::<InputFocus>().get(),
+            Some(want),
+            "{nav:?} left the focus off the `{id}` row"
+        );
+    }
 }
 
 #[test]

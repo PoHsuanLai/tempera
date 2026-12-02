@@ -550,4 +550,69 @@ mod tests {
         assert_eq!(fired.len(), 1, "Escape did not dismiss the dialog");
         assert_eq!(fired[0].dialog, parts.root);
     }
+
+    /// One close-button click is one `DialogDismissed`. `RequestClose`
+    /// propagates and the bridge is a global observer, so without stopping
+    /// propagation it wrote one message per ancestor hop.
+    #[test]
+    fn close_button_click_dismisses_exactly_once() {
+        use super::super::{DialogDismissed, DialogPlugin};
+        use bevy::picking::backend::HitData;
+        use bevy::picking::pointer::{Location, PointerId};
+        use bevy::window::WindowRef;
+
+        let mut app = crate::test_support::host_app();
+        app.add_plugins(crate::theme::ThemePlugin)
+            .add_plugins(DialogPlugin)
+            .insert_resource(ColorPalette::dark());
+
+        let world = app.world_mut();
+        let mut state: SystemState<(Commands, DialogStyle)> = SystemState::new(world);
+        let parts = {
+            let (mut commands, style) = state.get(world).expect("theme resources present");
+            spawn_dialog(
+                &mut commands,
+                &style,
+                DialogConfig {
+                    title: Some("t".into()),
+                    closable: true,
+                    close_icon: Some(Handle::default()),
+                    start_visible: true,
+                    ..default()
+                },
+            )
+        };
+        state.apply(world);
+        app.update();
+        app.update();
+
+        let window = app
+            .world_mut()
+            .query_filtered::<Entity, With<bevy::window::PrimaryWindow>>()
+            .single(app.world())
+            .expect("one primary window");
+        let location = Location {
+            target: bevy::camera::NormalizedRenderTarget::Window(
+                WindowRef::Entity(window).normalize(Some(window)).unwrap(),
+            ),
+            position: Vec2::ZERO,
+        };
+        app.world_mut().trigger(PointerClick {
+            entity: parts.close_button.expect("closable"),
+            pointer: Pointer::new(PointerId::Mouse, location),
+            button: PointerButton::Primary,
+            hit: HitData::new(window, 0.0, None, None),
+            duration: std::time::Duration::from_millis(10),
+            count: 1,
+        });
+        app.update();
+
+        let fired: Vec<_> = app
+            .world_mut()
+            .resource_mut::<Messages<DialogDismissed>>()
+            .drain()
+            .collect();
+        assert_eq!(fired.len(), 1, "one click wrote {} messages", fired.len());
+        assert_eq!(fired[0].dialog, parts.root);
+    }
 }

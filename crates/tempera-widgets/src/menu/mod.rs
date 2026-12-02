@@ -510,7 +510,8 @@ fn drive_submenus(
         let timing = timings_for(item, &parents, &timings);
         // An open-now request (click, keyboard) is a pending open that is
         // already due; it does not need the pointer to be over the row.
-        let open_due = pending_open.is_some_and(|p| now >= p.deadline);
+        // A disabled row never opens, whoever asked.
+        let open_due = !disabled && pending_open.is_some_and(|p| now >= p.deadline);
 
         match popup {
             None if hovered || open_due => {
@@ -629,7 +630,7 @@ fn sync_expanded_on_close(
 /// open already.
 fn open_on_click(
     on: On<PointerClick>,
-    rows: Query<Has<OpenSubMenu>, With<HasSubMenu>>,
+    rows: Query<Has<OpenSubMenu>, (With<HasSubMenu>, Without<InteractionDisabled>)>,
     time: Res<Time>,
     mut commands: Commands,
 ) {

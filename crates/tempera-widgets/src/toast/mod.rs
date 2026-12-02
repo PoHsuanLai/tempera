@@ -197,6 +197,14 @@ pub struct ToastEnded;
 /// The toast's close button: a descendant of its [`Toast`], found through the
 /// hierarchy. A Bevy `Button`: activating it proposes [`ToastDismissed`] for
 /// the toast when that toast is [`ToastDismissible`].
+///
+/// A toast whose end has already been announced ([`ToastEnded`]: it expired and
+/// the app has kept it on screen, or it was dismissed or evicted) ignores the
+/// button. Each toast announces its end once, and the app that received
+/// [`ToastExpired`] is the one deciding what happens to it, so a second event
+/// from the button would contradict that. An app that keeps expired toasts
+/// visible and wants them closable removes them itself in its `ToastExpired`
+/// handler or from its own close handling.
 #[derive(Component, Reflect, Default, Debug)]
 #[reflect(Component, Default)]
 #[require(Button, TabIndex(0), AccessibilityNode(close_node()))]
@@ -393,15 +401,17 @@ fn order_and_evict(
         .collect();
     entries.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
 
-    let excess = entries.len().saturating_sub(stack.max);
-    for (entity, _, ended) in entries.iter().take(excess) {
-        if !ended {
-            commands.entity(*entity).insert(ToastEnded);
-            commands.trigger(ToastDismissed {
-                entity: *entity,
-                reason: ToastDismissReason::Evicted,
-            });
-        }
+    // Only live toasts count toward `max` and only they can be evicted: an
+    // ended toast is just lingering for its exit animation, and counting it
+    // would push a live, older toast out for no visible reason.
+    let live = entries.iter().filter(|e| !e.2).count();
+    let excess = live.saturating_sub(stack.max);
+    for (entity, _, _) in entries.iter().filter(|e| !e.2).take(excess) {
+        commands.entity(*entity).insert(ToastEnded);
+        commands.trigger(ToastDismissed {
+            entity: *entity,
+            reason: ToastDismissReason::Evicted,
+        });
     }
 
     let order: Vec<Entity> = entries.into_iter().map(|(e, _, _)| e).collect();
@@ -461,6 +471,7 @@ fn on_close_activate(
     else {
         return;
     };
+    // The end was announced already (see `ToastClose`): stay inert.
     if ended {
         return;
     }

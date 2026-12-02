@@ -52,7 +52,7 @@
 //! | single toggle group (radio) | [`radio_self_update`] | `Checked` on the group's buttons |
 //! | number field | [`number_field_self_update`] | `NumberFieldValue` |
 //! | select | [`select_self_update`] | `SelectValue` |
-//! | tabs | [`tablist_self_update`] | `SelectedTab` |
+//! | tabs | [`tablist_self_update`] (skips a `TabList` with [`SelfUpdateOptOut`]) | `SelectedTab` |
 //! | card header (a `Checkbox`) | [`checkbox_self_update`] | `Checked` on the header |
 //! | toast | [`toast_self_update`], [`toast_dismiss_self_update`] | despawns the toast on `ToastExpired` / `ToastDismissed` |
 //!
@@ -63,12 +63,34 @@
 //! ```
 
 use bevy::prelude::*;
+use bevy::ui_widgets::{SelectedTab, TabList, ValueChange};
 
 pub use crate::number_field::number_field_self_update;
 pub use crate::select::select_self_update;
 pub use crate::slider::slider_self_update;
 pub use crate::toast::{toast_dismiss_self_update, toast_self_update};
-pub use bevy::ui_widgets::{checkbox_self_update, radio_self_update, tablist_self_update};
+pub use bevy::ui_widgets::{checkbox_self_update, radio_self_update};
+pub use tempera_widgets::SelfUpdateOptOut;
+
+/// Apply a tab selection proposed by a [`TabList`], unless that list carries
+/// [`SelfUpdateOptOut`].
+///
+/// Bevy's `tablist_self_update` stamps `SelectedTab` on *every* `TabList` that
+/// proposes, so a widget that owns its own list (the settings sidebar, with
+/// `SettingsSelfUpdate(false)`) could not opt out once the global observer was
+/// registered. This is the same observer with that one check added, and what
+/// [`TemperaSelfUpdatePlugin`] registers in its place.
+pub fn tablist_self_update(
+    change: On<ValueChange<Option<Entity>>>,
+    tablists: Query<(), (With<TabList>, Without<SelfUpdateOptOut>)>,
+    mut commands: Commands,
+) {
+    if tablists.contains(change.source) {
+        commands
+            .entity(change.source)
+            .insert(SelectedTab(change.value));
+    }
+}
 
 /// Registers every self-update observer: the checkbox/switch/card, slider,
 /// radio group, number field, select, tabs and toast ones.

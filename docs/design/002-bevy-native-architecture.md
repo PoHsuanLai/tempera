@@ -27,6 +27,11 @@ toasts, number field).
    `ValueChange<T>` / its own entity event and never applies the change
    itself. Applying is an opt-in `*_self_update` observer the app adds — never
    registered globally by tempera.
+   *Exception, app-shell compositions:* `tempera-settings` attaches Bevy's
+   `tablist_self_update` to **its own sidebar entity only**, so the settings
+   dialog works out of the box. It is scoped (never global) and can be opted out
+   with `SettingsSelfUpdate(false)`, which also holds against a host-wide
+   `TemperaSelfUpdatePlugin` through the `SelfUpdateOptOut` marker.
 3. **No app policy in widgets.** Matching, sorting, persistence, file I/O and
    window chrome belong to the app. (Example: the command palette emits the
    query and the app filters; the palette ships no matcher.)

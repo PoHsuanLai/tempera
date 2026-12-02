@@ -25,6 +25,7 @@
 
 use accesskit::{HasPopup, Node as AccessNode, Role};
 use bevy::a11y::AccessibilityNode;
+use bevy::input_focus::tab_navigation::{NavAction, TabNavigation};
 use bevy::input_focus::{AutoFocus, FocusCause, InputFocus};
 use bevy::picking::events::PointerPress;
 use bevy::prelude::*;
@@ -105,7 +106,35 @@ impl Plugin for DropdownBehaviorPlugin {
         app.add_observer(on_menu_event)
             .add_observer(dismiss_on_outside_press)
             .add_observer(sync_expanded_on_open)
-            .add_observer(sync_expanded_on_close);
+            .add_observer(sync_expanded_on_close)
+            .add_systems(Update, focus_requested_rows);
+    }
+}
+
+/// On a popup opened from the keyboard: take the focus to its first or last
+/// row once the rows are focusable (visibility propagates the frame after they
+/// spawn), retrying a few frames. Holds the row to go to and the attempts left.
+#[derive(Component, Debug, Clone, Copy)]
+struct RowFocusRequest(NavAction, u8);
+
+const FOCUS_ATTEMPTS: u8 = 4;
+
+fn focus_requested_rows(
+    mut popups: Query<(Entity, &mut RowFocusRequest)>,
+    tab_navigation: TabNavigation,
+    focus: Option<ResMut<InputFocus>>,
+    mut commands: Commands,
+) {
+    let Some(mut focus) = focus else { return };
+    for (popup, mut request) in &mut popups {
+        if let Ok(row) = tab_navigation.initialize(popup, request.0) {
+            focus.set(row, FocusCause::Navigated);
+            commands.entity(popup).remove::<RowFocusRequest>();
+        } else if request.1 == 0 {
+            commands.entity(popup).remove::<RowFocusRequest>();
+        } else {
+            request.1 -= 1;
+        }
     }
 }
 
@@ -132,17 +161,22 @@ fn on_menu_event(
         .ok()
         .and_then(|c| c.iter().find(|c| popups.contains(*c)));
     match on.action {
-        MenuAction::Open(_) => {
+        MenuAction::Open(nav) => {
             on.propagate(false);
             if popup.is_none() {
-                open_popup(&mut commands, root, items);
+                let popup = open_popup(&mut commands, root, items);
+                commands
+                    .entity(popup)
+                    .insert(RowFocusRequest(nav, FOCUS_ATTEMPTS));
             }
         }
         MenuAction::Toggle => {
             on.propagate(false);
             match popup {
                 Some(popup) => commands.entity(popup).try_despawn(),
-                None => open_popup(&mut commands, root, items),
+                None => {
+                    open_popup(&mut commands, root, items);
+                }
             }
         }
         MenuAction::CloseAll => {
@@ -164,7 +198,7 @@ fn on_menu_event(
     }
 }
 
-fn open_popup(commands: &mut Commands, root: Entity, items: &DropdownItems) {
+fn open_popup(commands: &mut Commands, root: Entity, items: &DropdownItems) -> Entity {
     // `Open` with the focus on the popup itself from the first frame: Bevy's
     // focus-loss dismissal is live at once, and the popup's arrow keys move
     // focus to the first or last row.
@@ -194,6 +228,7 @@ fn open_popup(commands: &mut Commands, root: Entity, items: &DropdownItems) {
         dropdown: root,
         items: items.0.clone(),
     });
+    popup
 }
 
 /// Close the popup when a pointer press of any button lands outside it. Bevy

@@ -69,7 +69,11 @@ Settings:
   to its *own* sidebar entity so the dialog works out of the box. It is scoped (the
   global observer would stamp every `TabList`). Insert `SettingsSelfUpdate(false)`
   before the dialog builds to receive proposals (`ValueChange<Option<Entity>>`
-  from the sidebar) and decide yourself.
+  from the sidebar) and decide yourself. The opt-out holds when the host also
+  adds `TemperaSelfUpdatePlugin`: that plugin now registers tempera's own
+  `tablist_self_update` (same behaviour as Bevy's), which skips a `TabList`
+  carrying `SelfUpdateOptOut` (`tempera_widgets`, re-exported from
+  `tempera::self_update`), and the settings sidebar carries it.
 - Sidebar entries are repainted from `SelectedTab`/`Hovered` by one system
   (`repaint_sidebar_hover` is gone).
 
@@ -112,7 +116,7 @@ Directional navigation:
   `When::initialize` and `When::eval` are removed: evaluate with
   `tempera_input::condition::passes(world, entity)`. Conditions using `Changed<T>`
   now see the window between their own runs.
-- **Commands register through `CommandId`'s add/remove hooks**, so
+- **Commands register through `CommandId`'s insert/discard hooks**, so
   `Commands::spawn` and `World::spawn` register like `App::spawn_command`
   (duplicates are still refused). `CommandId` is immutable. The
   `unregister_despawned_commands` observer is gone.
@@ -124,7 +128,7 @@ Directional navigation:
   measures zero). `Boundaries::set` and `remove` are gone: an overlay spawns
   `(PaneId, PaneBoundary)` instead.
 - **`RebuildRequested` is deleted**; `DockLayout` change detection is the trigger.
-  `PaneRegistry` is maintained by `On<Add/Remove<PaneId>>` observers.
+  `PaneRegistry` is maintained by `On<Insert/Discard<PaneId>>` observers (so replacing an id re-registers it).
 - **`PageStrip(Entity)` is a relationship** (target `PageStrips` on the pane).
   `PageChip` no longer has a `pane` field: the pane is the parent strip's
   `PageStrip` target. `reconcile_chips` also reacts to `PageLabel`, `PageIcon`
@@ -333,7 +337,7 @@ colours or sizes): the request model (`MenuRequest`, `MenuItemSpec`,
 accessibility nodes. `tempera::context_menu` re-exports all of them, so
 existing paths keep working, and keeps the appearance: surface, rows, labels,
 shortcut chips, highlight, `MenuTokens`. `TemperaPlugins` adds
-`TemperaWidgetsPlugin` first; `ContextMenuPlugin` adds it if you used it alone.
+`TemperaWidgetsPlugin` right after `TemperaCorePlugin`; `ContextMenuPlugin` adds it if you used it alone.
 
 - **Placement is Bevy's `Popover`.** A menu opens at a point: a zero-size
   absolutely positioned `MenuAnchor` is spawned as a UI root of the request's
@@ -403,7 +407,7 @@ live in `tempera_widgets::tooltip` (no theme dependency, no colours or sizes).
 `TooltipPosition` and `TooltipSystems`, so those paths keep working. Appearance
 (popup surface, text, keycap shortcut, arrow) stays in `tempera::tooltip` and
 reacts to the new `TooltipOpened` entity event. `TemperaPlugins` adds
-`TemperaWidgetsPlugin` first; `TooltipPlugin` adds it if you used it alone.
+`TemperaWidgetsPlugin` right after `TemperaCorePlugin`; `TooltipPlugin` adds it if you used it alone.
 
 The popup is now a **child of the anchor** with Bevy's `Popover`
 (`Top, Bottom, Right, Left` for `Auto`, then start/end alignments), `OverrideClip`
@@ -482,6 +486,12 @@ commands.entity(strip).observe(
   for select-on-arrow-key.
 
 ## Unreleased: widgets propose, the app decides (B1)
+
+> **Superseded by B2 for tabs.** `TabsChangeRequested`, `TabsChanged`,
+> `TabsActive`, `TabTrigger` and `tabs_self_update` named below were replaced by
+> Bevy's `TabList` / `Tab` / `SelectedTab`, `ValueChange<Option<Entity>>` and
+> `tablist_self_update` (see "tabs on Bevy's `TabList` / `Tab` (B2)" above). The
+> rest of this section stands.
 
 ### Migration notes
 

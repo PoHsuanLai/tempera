@@ -31,7 +31,8 @@ mod components;
 mod spawn;
 mod systems;
 
-pub use bevy::ui_widgets::{SelectedTab, Tab, TabActivation, TabList, tablist_self_update};
+pub use crate::self_update::tablist_self_update;
+pub use bevy::ui_widgets::{SelectedTab, Tab, TabActivation, TabList};
 pub use components::{TabIndicator, Tabs};
 pub use spawn::{TabsStyle, spawn_tabs};
 

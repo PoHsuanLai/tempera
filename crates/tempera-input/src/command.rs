@@ -81,14 +81,16 @@ pub trait Command: 'static {
 ///
 /// Adding a `CommandId` to an entity **registers the command** in
 /// [`CommandRegistry`] (duplicate ids are refused and the newcomer despawned),
-/// and removing it or despawning the entity frees the id. Any way of spawning
+/// and removing it, replacing it or despawning the entity frees the id. Any way of spawning
 /// a command works: `App::spawn_command`, `Commands::spawn`, `World::spawn`.
 ///
 /// Immutable: the registry is keyed by it, so changing the id in place would
-/// strand the entry. Re-insert a new `CommandId` instead (the hooks re-run).
+/// strand the entry. Re-insert a new `CommandId` instead: replacing a component
+/// fires `on_discard` (freeing the old id) then `on_insert` (registering the
+/// new one), which is why the hooks are those two and not `on_add`/`on_remove`.
 #[derive(Component, Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Reflect)]
 #[reflect(Component)]
-#[component(immutable, on_add = register_command, on_remove = unregister_command)]
+#[component(immutable, on_insert = register_command, on_discard = unregister_command)]
 pub struct CommandId(pub String);
 
 impl CommandId {
@@ -282,7 +284,7 @@ impl CommandRegistry {
     }
 }
 
-/// `on_add` hook: index the command, refusing a duplicate id.
+/// `on_insert` hook (also fires on add): index the command, refusing a duplicate id.
 ///
 /// Queued as a command so it has `&mut World`: it initializes the registry if
 /// the plugin was not added, names the entity, and despawns a refused
@@ -307,7 +309,8 @@ fn register_command(mut world: DeferredWorld, ctx: HookContext) {
     });
 }
 
-/// `on_remove` hook: free the id, immediately.
+/// `on_discard` hook (fires on removal, replacement and despawn): free the id,
+/// immediately.
 ///
 /// Immediate rather than queued so a remove-then-re-add in one frame does not
 /// trip the duplicate guard.
@@ -501,6 +504,28 @@ mod tests {
 
         fire::<Undo>(app.world_mut());
         assert_eq!(app.world().resource::<Log>().0, vec!["first"]);
+    }
+
+    #[test]
+    fn replacing_the_id_moves_the_registration() {
+        let mut app = app();
+        app.spawn_command(cmd::<Undo>((CommandLabel::new("Undo"), on_press(|_| {}))));
+        let entity = app
+            .world()
+            .resource::<CommandRegistry>()
+            .get("edit.undo")
+            .unwrap();
+
+        app.world_mut()
+            .entity_mut(entity)
+            .insert(CommandId("edit.redo".to_owned()));
+
+        let registry = app.world().resource::<CommandRegistry>();
+        assert_eq!(registry.get("edit.redo"), Some(entity));
+        assert!(
+            registry.get("edit.undo").is_none(),
+            "the old id stayed registered after the id was replaced"
+        );
     }
 
     #[test]

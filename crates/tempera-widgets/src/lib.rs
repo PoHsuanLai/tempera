@@ -37,6 +37,20 @@ pub mod toast;
 pub mod tooltip;
 
 use bevy::app::{App, Plugin};
+use bevy::ecs::component::Component;
+use bevy::ecs::reflect::ReflectComponent;
+use bevy::reflect::{Reflect, std_traits::ReflectDefault};
+
+/// Opt one widget out of a *global* self-update observer.
+///
+/// Put it on a widget whose owner applies its changes itself, so that a host
+/// which registers the global `*_self_update` observers (the `tempera` crate's
+/// `TemperaSelfUpdatePlugin`) leaves it alone. Observers that honour it check
+/// for it on the event's source; the ones that do today are `tempera`'s
+/// `tablist_self_update`.
+#[derive(Component, Reflect, Clone, Copy, Debug, Default)]
+#[reflect(Component, Default)]
+pub struct SelfUpdateOptOut;
 
 /// Registers the behaviour of every widget in this crate.
 ///
@@ -48,6 +62,7 @@ pub struct TemperaWidgetsPlugin;
 
 impl Plugin for TemperaWidgetsPlugin {
     fn build(&self, app: &mut App) {
+        app.register_type::<SelfUpdateOptOut>();
         app.add_plugins((
             card::CardBehaviorPlugin,
             command::CommandBehaviorPlugin,

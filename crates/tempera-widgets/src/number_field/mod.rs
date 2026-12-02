@@ -119,6 +119,17 @@ pub struct NumberFieldInput;
 #[reflect(Component, Default)]
 pub struct NumberFieldRollback;
 
+/// On a [`NumberFieldInput`] the user has typed into since its last commit.
+///
+/// Comparing the buffer with the committed value's text is not enough to tell
+/// "edited" from "not": with self-update on, typing `7` makes the committed
+/// value `7`, so the buffer matches it and Enter would have nothing to say
+/// although the edit was never reported as final. Set when the buffer first
+/// differs from the committed text, cleared by the commit.
+#[derive(Component, Reflect, Clone, Copy, Debug, Default)]
+#[reflect(Component, Default)]
+pub struct NumberFieldEdited;
+
 /// Registers the number field behaviour.
 #[derive(Default)]
 pub struct NumberFieldBehaviorPlugin;
@@ -133,6 +144,7 @@ impl Plugin for NumberFieldBehaviorPlugin {
             .register_type::<NumberFieldKind>()
             .register_type::<NumberFieldInput>()
             .register_type::<NumberFieldRollback>()
+            .register_type::<NumberFieldEdited>()
             .add_observer(filter_input)
             .add_observer(stepper_on_activate)
             .add_observer(commit_on_enter)
@@ -369,6 +381,7 @@ fn propose_from_buffer(
         if text == format_value(value.0, precision) {
             continue;
         }
+        commands.entity(input).insert(NumberFieldEdited);
         let Ok(parsed) = text.parse::<f32>() else {
             continue;
         };
@@ -390,14 +403,23 @@ fn propose_from_buffer(
 /// have) puts the committed value's text back, whether the buffer was
 /// unparseable, or the app declined (or never applied) the proposal: the field
 /// ends up showing what [`NumberFieldValue`] actually holds.
+///
+/// An input that was never edited commits nothing: focusing and blurring, or
+/// Enter followed by the blur it causes, must not each report a "final" value.
 fn commit(
     input: Entity,
     editable: &EditableText,
+    edited: bool,
     field: Entity,
-    range: NumberFieldRange,
+    (value, range, precision): (f32, NumberFieldRange, Option<&NumberFieldPrecision>),
     commands: &mut Commands,
 ) {
-    if let Ok(parsed) = editable.value().to_string().trim().parse::<f32>() {
+    let text = editable.value().to_string();
+    if !edited && text.trim() == format_value(value, precision) {
+        return;
+    }
+    commands.entity(input).remove::<NumberFieldEdited>();
+    if let Ok(parsed) = text.trim().parse::<f32>() {
         commands.trigger(ValueChange {
             source: field,
             value: parsed.clamp(range.min, range.max),
@@ -410,10 +432,17 @@ fn commit(
 /// Enter in a number field's text commits the edit (see [`commit`]).
 fn commit_on_enter(
     on: On<FocusedInput<KeyboardInput>>,
-    inputs: Query<&EditableText, With<NumberFieldInput>>,
+    inputs: Query<(&EditableText, Has<NumberFieldEdited>), With<NumberFieldInput>>,
     marker: Query<(), With<NumberField>>,
     parents: Query<&ChildOf>,
-    ranges: Query<&NumberFieldRange, With<NumberField>>,
+    fields: Query<
+        (
+            &NumberFieldValue,
+            &NumberFieldRange,
+            Option<&NumberFieldPrecision>,
+        ),
+        With<NumberField>,
+    >,
     mut commands: Commands,
 ) {
     let key = &on.input;
@@ -424,7 +453,7 @@ fn commit_on_enter(
         return;
     }
     let input = on.focused_entity;
-    let Ok(editable) = inputs.get(input) else {
+    let Ok((editable, edited)) = inputs.get(input) else {
         return;
     };
     if editable.allow_newlines || editable.is_composing() {
@@ -433,18 +462,34 @@ fn commit_on_enter(
     let Some(field) = field_of(input, &parents, &marker) else {
         return;
     };
-    let range = ranges.get(field).copied().unwrap_or_default();
-    commit(input, editable, field, range, &mut commands);
+    let Ok((value, range, precision)) = fields.get(field) else {
+        return;
+    };
+    commit(
+        input,
+        editable,
+        edited,
+        field,
+        (value.0, *range, precision),
+        &mut commands,
+    );
 }
 
 /// Focus leaving a number field's text commits the edit (see [`commit`]).
 fn commit_on_blur(
     focus: Option<Res<InputFocus>>,
     mut previous: Local<Option<Entity>>,
-    inputs: Query<&EditableText, With<NumberFieldInput>>,
+    inputs: Query<(&EditableText, Has<NumberFieldEdited>), With<NumberFieldInput>>,
     marker: Query<(), With<NumberField>>,
     parents: Query<&ChildOf>,
-    ranges: Query<&NumberFieldRange, With<NumberField>>,
+    fields: Query<
+        (
+            &NumberFieldValue,
+            &NumberFieldRange,
+            Option<&NumberFieldPrecision>,
+        ),
+        With<NumberField>,
+    >,
     mut commands: Commands,
 ) {
     let Some(focus) = focus else { return };
@@ -455,11 +500,18 @@ fn commit_on_blur(
     *previous = focus.get();
     if let Some(input) = left
         && Some(input) != focus.get()
-        && let Ok(editable) = inputs.get(input)
+        && let Ok((editable, edited)) = inputs.get(input)
         && let Some(field) = field_of(input, &parents, &marker)
+        && let Ok((value, range, precision)) = fields.get(field)
     {
-        let range = ranges.get(field).copied().unwrap_or_default();
-        commit(input, editable, field, range, &mut commands);
+        commit(
+            input,
+            editable,
+            edited,
+            field,
+            (value.0, *range, precision),
+            &mut commands,
+        );
     }
 }
 
