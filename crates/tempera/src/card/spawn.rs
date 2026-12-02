@@ -6,7 +6,10 @@ use bevy::ui::Checked;
 use bevy_resvg::prelude::SvgAsset;
 
 use super::components::{CardChevron, CardTitle};
-use crate::theme::{ColorPalette, ControlSize, FontHandle, Step, StyledNode, Typography};
+use crate::theme::{
+    ColorPalette, ControlSize, FontHandle, Step, StyledNode, ThemeBg, ThemeFg, ThemeToken,
+    Typography,
+};
 use tempera_widgets::card::{Card, CardBody, CardHeader};
 
 /// Sizing and art for [`Card`]s.
@@ -82,7 +85,7 @@ pub fn spawn_card(
             // `card` rather than `background`: a card sits *on* the surface
             // behind it, and reading the same token as that surface would
             // make its edges invisible.
-            BackgroundColor(style.palette.card),
+            ThemeBg(ThemeToken::Card),
             ChildOf(parent),
             Name::new("tempera::card"),
         ))
@@ -108,7 +111,7 @@ pub fn spawn_card(
         CardTitle,
         Text::new(title.into()),
         style.font.text_font_bold(style.typography.sm),
-        TextColor(style.palette.foreground),
+        ThemeFg(ThemeToken::Foreground),
         bevy::picking::Pickable::IGNORE,
         ChildOf(header),
     ));

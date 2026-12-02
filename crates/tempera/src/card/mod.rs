@@ -37,7 +37,7 @@ pub use components::{CardChevron, CardTitle};
 pub use spawn::{CardParts, CardStyle, CardTokens, spawn_card};
 pub use tempera_widgets::card::{Card, CardBehaviorPlugin, CardBody, CardHeader};
 
-/// Chevron art for [`Card`]s, and their repaint. The collapse itself is
+/// Chevron art for [`Card`]s. Their surface and title are `ThemeBg`/`ThemeFg` tokens. The collapse itself is
 /// `tempera_widgets::card`.
 pub struct CardPlugin;
 
@@ -52,12 +52,7 @@ impl Plugin for CardPlugin {
             .register_type::<CardChevron>()
             .add_systems(
                 Update,
-                (
-                    systems::apply_card_chevron.in_set(crate::TemperaSystems::Sync),
-                    systems::repaint_cards
-                        .run_if(crate::theme::palette_changed)
-                        .in_set(crate::TemperaSystems::Repaint),
-                ),
+                systems::apply_card_chevron.in_set(crate::TemperaSystems::Sync),
             );
     }
 }
