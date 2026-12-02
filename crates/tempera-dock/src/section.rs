@@ -301,7 +301,8 @@ pub fn add_row(commands: &mut Commands, body: Entity, row: Row) -> Entity {
 /// stack with any gated section has to be re-evaluated every frame: there is
 /// no change flag to subscribe to. Everything else is structural, and a stack
 /// whose sections are all ungated only needs reconciling when its children,
-/// or a section's id, order or label, changed.
+/// or a section's id, order, label or gate, changed (a gate *removed* is not
+/// visible to a query, hence `RemovedComponents`).
 pub(crate) fn sections_need_reconcile(
     stacks: Query<(), With<SectionStack>>,
     gated: Query<(), (With<Section>, With<tempera_input::When>)>,
@@ -315,12 +316,19 @@ pub(crate) fn sections_need_reconcile(
                 Changed<SectionId>,
                 Changed<SectionOrder>,
                 Changed<SectionLabel>,
+                Changed<tempera_input::When>,
             )>,
         ),
     >,
+    mut removed_gates: RemovedComponents<tempera_input::When>,
 ) -> bool {
+    // Drain unconditionally: a short-circuit would leave events for next frame.
+    let gate_removed = removed_gates.read().count() > 0;
     !stacks.is_empty()
-        && (!gated.is_empty() || !changed_stacks.is_empty() || !changed_sections.is_empty())
+        && (gate_removed
+            || !gated.is_empty()
+            || !changed_stacks.is_empty()
+            || !changed_sections.is_empty())
 }
 
 /// Build a card frame per declared section, drop frames whose section is gone,
@@ -546,6 +554,34 @@ mod tests {
         assert!(frame_ids(&mut app, stack).is_empty());
 
         app.world_mut().resource_mut::<Symbolic>().0 = true;
+        app.update();
+
+        assert_eq!(frame_ids(&mut app, stack), ["note"]);
+    }
+
+    #[test]
+    fn removing_a_gate_brings_its_section_back_under_the_run_condition() {
+        // With no gated section left, the "something is gated" arm of the run
+        // condition is false, so the removal itself has to be noticed.
+        let mut app = App::new();
+        app.init_resource::<Symbolic>()
+            .add_systems(Update, reconcile_sections.run_if(sections_need_reconcile));
+        let stack = app.world_mut().spawn(SectionStack).id();
+        let note = app
+            .world_mut()
+            .spawn((
+                Section,
+                SectionId::from("note"),
+                SectionOrder(10),
+                When::new(is_symbolic),
+                ChildOf(stack),
+            ))
+            .id();
+        app.update();
+        app.update();
+        assert!(frame_ids(&mut app, stack).is_empty());
+
+        app.world_mut().entity_mut(note).remove::<When>();
         app.update();
 
         assert_eq!(frame_ids(&mut app, stack), ["note"]);
