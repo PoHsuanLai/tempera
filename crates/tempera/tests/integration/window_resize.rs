@@ -55,6 +55,7 @@ fn logical_rect(app: &App, e: Entity) -> (Vec2, Vec2) {
     ((centre - half) * k, (centre + half) * k)
 }
 
+#[cfg(feature = "dock")]
 fn logical_size(app: &App, e: Entity) -> Vec2 {
     let node = app.world().get::<ComputedNode>(e).expect("laid out");
     node.size() * node.inverse_scale_factor
