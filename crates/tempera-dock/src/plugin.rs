@@ -39,6 +39,7 @@ impl Plugin for TemperaDockPlugin {
             .register_type::<crate::node::PaneId>()
             .register_type::<crate::node::PaneSize>()
             .register_type::<crate::node::PaneMinSize>()
+            .register_type::<crate::min_size::DockMinSize>()
             .register_type::<crate::node::PaneVisibility>()
             .register_type::<crate::node::Divider>()
             .register_type::<crate::node::Axis>()
@@ -98,6 +99,13 @@ impl Plugin for TemperaDockPlugin {
             .add_systems(
                 Update,
                 (apply_visibility, apply_active_page).after(DockBuildSet),
+            )
+            // After visibility, which decides which dividers still take space.
+            .add_systems(
+                Update,
+                crate::min_size::apply_min_sizes
+                    .run_if(crate::min_size::min_sizes_stale)
+                    .after(apply_visibility),
             )
             // After the build, so a rebuild this frame is not overwritten by
             // the stale live tree; see `sync`.

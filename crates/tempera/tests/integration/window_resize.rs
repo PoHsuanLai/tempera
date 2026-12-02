@@ -94,7 +94,7 @@ fn assert_sane_everywhere(app: &mut App, what: &str) {
 mod dock {
     use super::*;
     use tempera_dock::{
-        Axis, DividerThickness, DockLayout, DockRoot, DockTree, PaneRegistry, Split,
+        Axis, DividerThickness, DockLayout, DockMinSize, DockRoot, DockTree, PaneRegistry, Split,
         TemperaDockPlugin,
     };
 
@@ -178,26 +178,34 @@ mod dock {
         );
         assert!(row_size.y > 0.0, "{at}: the row split collapsed");
 
-        // Row: panes and dividers fill the width exactly.
+        // Row: panes and dividers fill the width exactly while the minimums
+        // fit; past that they overflow the split (and the root clips them).
+        let dividers = 2.0 * app.world().resource::<DividerThickness>().0;
+        let fits = w >= LEFT_MIN + MAIN_MIN + RIGHT_MIN + dividers;
         let total: f32 = kids.iter().map(|k| logical_size(app, *k).x).sum();
-        assert!(
-            (total - row_size.x).abs() < 1.0,
-            "{at}: row children sum to {total}, the split is {}",
-            row_size.x
-        );
+        if fits {
+            assert!(
+                (total - row_size.x).abs() < 1.0,
+                "{at}: row children sum to {total}, the split is {}",
+                row_size.x
+            );
+        } else {
+            assert!(
+                total > row_size.x + 1.0,
+                "{at}: row children sum to {total}, expected overflow of {}",
+                row_size.x
+            );
+        }
         assert!(
             (row_size.x - w).abs() < 1.0,
             "{at}: split is {}",
             row_size.x
         );
 
-        // Minimums hold whenever the window can afford them.
-        let dividers = 2.0 * app.world().resource::<DividerThickness>().0;
-        if w >= LEFT_MIN + MAIN_MIN + RIGHT_MIN + dividers {
-            for (id, min) in [("left", LEFT_MIN), ("main", MAIN_MIN), ("right", RIGHT_MIN)] {
-                let got = logical_size(app, pane(app, id)).x;
-                assert!(got + 0.5 >= min, "{at}: `{id}` is {got}, minimum {min}");
-            }
+        // Minimums are a layout constraint: they hold at every size.
+        for (id, min) in [("left", LEFT_MIN), ("main", MAIN_MIN), ("right", RIGHT_MIN)] {
+            let got = logical_size(app, pane(app, id)).x;
+            assert!(got + 0.5 >= min, "{at}: `{id}` is {got}, minimum {min}");
         }
     }
 
@@ -243,21 +251,50 @@ mod dock {
     }
 
     #[test]
-    #[ignore = "UI-BUG dock-min-floor: PaneMinSize is only a drag floor; a window shrink collapses panes below it (left 96 < 150 at 400px)"]
     fn a_pane_keeps_its_minimum_when_the_window_shrinks_below_the_sum() {
-        // Below 600px the three minimums cannot all fit. What a user expects is
-        // that a pane which declared a floor keeps it (and the row overflows or
-        // clips) rather than collapsing under it.
+        // Below 616px the three minimums and two dividers cannot all fit. The
+        // panes stay at their minimums and the root clips the overflow.
         let mut app = dock_host(1280.0, 800.0, 1.0);
         resize_window(&mut app, 400.0, 300.0, 1.0);
         resize_window(&mut app, 400.0, 300.0, 1.0);
+        let mut sum = 0.0;
         for (id, min) in [("left", LEFT_MIN), ("main", MAIN_MIN), ("right", RIGHT_MIN)] {
             let got = logical_size(&app, pane(&app, id)).x;
             assert!(
                 got + 0.5 >= min,
                 "`{id}` is {got} wide, its minimum is {min}"
             );
+            sum += got;
         }
+        // Panes alone (without dividers) already exceed the 400px container...
+        assert!(sum > 400.0, "panes sum to {sum}, expected overflow of 400");
+
+        // ...and the root clips what sticks out.
+        let root = app
+            .world_mut()
+            .query_filtered::<Entity, With<DockRoot>>()
+            .single(app.world())
+            .unwrap();
+        let node = app.world().get::<Node>(root).unwrap();
+        assert_eq!(node.overflow, Overflow::clip());
+        assert!((logical_size(&app, root).x - 400.0).abs() < 1.0);
+    }
+
+    #[test]
+    fn dock_min_size_is_the_total_the_window_needs() {
+        // Column[bar 32, divider, Row[left 150, div, main 300, div, right 150]]:
+        // wide enough for the row, tall enough for the bar and a divider.
+        let div = DividerThickness::default().0;
+        let mut app = dock_host(1280.0, 800.0, 1.0);
+        let root = *app
+            .world_mut()
+            .query_filtered::<&DockMinSize, With<DockRoot>>()
+            .single(app.world())
+            .expect("DockMinSize on the root");
+        assert_eq!(
+            root.0,
+            Vec2::new(LEFT_MIN + MAIN_MIN + RIGHT_MIN + 2.0 * div, BAR + div)
+        );
     }
 }
 

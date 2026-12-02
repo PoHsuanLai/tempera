@@ -37,7 +37,7 @@ pub struct DockChipSet;
 /// two sites that need it because they must agree — the root's `Node` has to
 /// *lay out* along the axis that `spawn_node` *sizes* against, and nothing
 /// else in the crate would notice if they diverged.
-const ROOT_AXIS: Axis = Axis::Column;
+pub(crate) const ROOT_AXIS: Axis = Axis::Column;
 
 /// Build or reconcile the tree whenever the layout changes.
 pub(crate) fn build_dock(
@@ -84,6 +84,16 @@ pub(crate) fn build_dock(
             Node {
                 width: Val::Percent(100.0),
                 height: Val::Percent(100.0),
+                // Minimums are enforced in layout, so a window smaller than
+                // their sum leaves the panes at their minimums and overflowing
+                // the root; clipping here is what makes that overflow invisible
+                // rather than spilling over whatever sits outside the dock.
+                overflow: Overflow::clip(),
+                // `Clip` (unlike `Hidden`/`Scroll`) leaves taffy's automatic
+                // minimum size on, which would stretch the root to its
+                // content's width instead of clipping it.
+                min_width: Val::Px(0.0),
+                min_height: Val::Px(0.0),
                 // Must match the axis passed to `spawn_node` below, which is
                 // why both read the same constant. `sized_node` gives a flex
                 // child `height: 0` + `flex_grow` when its parent is a column
