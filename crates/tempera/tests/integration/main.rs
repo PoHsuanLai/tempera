@@ -4,6 +4,7 @@
 //! instead of one per file. Add new test files as modules below.
 
 mod button_alignment;
+mod context_menu_placement;
 mod layout_containment;
 mod menu_repaint;
 mod palette_repaints;

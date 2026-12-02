@@ -1,5 +1,76 @@
 # Changelog
 
+## Unreleased: context menu on `Popover`, submenus in `tempera-widgets` (B4)
+
+### What moved
+
+Menu behaviour now lives in `tempera_widgets::menu` (no theme dependency, no
+colours or sizes): the request model (`MenuRequest`, `MenuItemSpec`,
+`OpenContextMenu`), `MenuItemActivated` / `MenuClosed`, `TemperaMenuItem`,
+`HasSubMenu`, `SubMenuOf`, `MenuRootMarker`, the hover timers and the
+accessibility nodes. `tempera::context_menu` re-exports all of them, so
+existing paths keep working, and keeps the appearance: surface, rows, labels,
+shortcut chips, highlight, `MenuTokens`. `TemperaPlugins` adds
+`TemperaWidgetsPlugin` first; `ContextMenuPlugin` adds it if you used it alone.
+
+- **Placement is Bevy's `Popover`.** A menu opens at a point: a zero-size
+  absolutely positioned `MenuAnchor` is spawned as a UI root of the request's
+  render target and the `MenuPopup` is its child, with placements below-start,
+  below-end, above-start, above-end and a 4px window margin. It flips left and
+  up at the edges. `place_anchor`, `estimate_height`, `WINDOW_PADDING`, every
+  `PrimaryWindow` query and the `FrameCount` trick are gone; the menu is
+  `OverrideClip` and `GlobalZIndex`, as the tooltip is.
+- **Dismissal.** Bevy's focus-loss dismissal and Escape are live (the root is
+  `MenuFocusState::Open`; before it was `Closed`, so Bevy's check never ran).
+  `dismiss_on_outside_right_click`, which read `ButtonInput<MouseButton>` and
+  the window, is a picking observer: a `PointerPress` of any button outside the
+  menu tree sends `MenuAction::CloseAll`. Closing despawns the anchor and with
+  it every submenu.
+- **Submenus.** A row with children opens a `Popover` child of the row after
+  `SubmenuTimings::open` (100ms) of hover, right of the row and falling back to
+  the left, and closes `SubmenuTimings::close` (150ms) after the pointer leaves
+  the row and the submenu. Moving to a sibling row closes it at once. Click,
+  Arrow Right, Enter and Space open it now; Arrow Left returns to the row.
+  The timings are a component on the root popup (`MenuRequest::timings`), not
+  theme tokens. `SubMenuOf` is now a relationship with target `OpenSubMenu`.
+- **Accessibility.** Submenus are `MenuPopup`s (`Role::MenuListPopup`). A row
+  with children is `Role::MenuItem` with `has_popup = Menu`, and `expanded`
+  follows whether the submenu is open.
+
+### Where Bevy's menu and submenus disagree, and the fix
+
+Bevy's `menu_on_lose_focus` sends `CloseAll` from any `Open` popup that does
+not contain the focus (it carries a TODO for submenus). Two choices keep that
+from closing the tree: a submenu popup is a child of its row, so focus inside it
+is still inside the root's subtree; and a submenu keeps `MenuFocusState::Closed`
+so Bevy never manages its focus (moving focus back to the parent row would
+otherwise close everything). Keyboard focus into and out of a submenu is done in
+`tempera_widgets::menu`. Closing a submenu that holds the focus first moves the
+focus to its row. Bevy's popup-focus system also needs `InheritedVisibility`, so
+the focus request retries for a few frames after the rows spawn.
+
+### Migration notes
+
+- `MenuRequest` has two new fields, `camera: Option<Entity>` (the render
+  target to open on; `None` is the default UI camera) and `timings`. Build it
+  with `MenuRequest::new(anchor, items)` (`.on_camera(entity)`); struct
+  literals need the new fields. `select` and the dropdown pass the trigger's
+  `ComputedUiTargetCamera`. `anchor` is in the target's UI space.
+- `MenuItemSpec.shortcut` is `Option<Vec<String>>` (display segments), as
+  `Tooltip.shortcut` is. The `.shortcut(chord)` builder is
+  `MenuItemShortcutExt::shortcut` (in the prelude, and `tempera::context_menu`);
+  `.shortcut_chips(["⌘", "S"])` is inherent. Read a chord as `KbdChord(chips)`.
+- `MenuRootMarker` has no `opened_at_frame` field. `SubMenuChild` is gone:
+  `Hovered` on a row already covers its submenu.
+- The popup is a descendant of the anchor, not a root node. Rows no longer
+  carry Bevy's `Button` (a row is a `MenuItem`; both together could activate
+  twice).
+- New: `MenuLevelOpened` (entity event on each popup, carries the items; the
+  styled layer reacts to it), `MenuAnchor`, `SubmenuTimings`, `OpenSubMenu`,
+  `insert_item_behavior`, `root_placements` / `submenu_placements`.
+- The host must have Bevy's `MenuPlugin` and `PopoverPlugin` (both are in
+  `UiWidgetsPlugins`, which `DefaultPlugins` adds).
+
 ## Unreleased: tooltip behaviour in `tempera-widgets`, placement by `Popover` (B3)
 
 ### What moved

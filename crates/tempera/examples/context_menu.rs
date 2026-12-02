@@ -1,9 +1,9 @@
 //! Right-click anywhere in the window to open a tempera context menu.
 //! Click an item, click outside, or press Escape to close.
 
-use bevy::input::ButtonInput;
+use bevy::picking::events::PointerPress;
+use bevy::picking::pointer::PointerButton;
 use bevy::prelude::*;
-use bevy::window::PrimaryWindow;
 use tempera::context_menu::MenuItemActivated;
 use tempera::prelude::*;
 
@@ -18,7 +18,8 @@ fn main() {
         ))
         .add_plugins(TemperaPlugins)
         .add_systems(Startup, setup)
-        .add_systems(Update, (open_on_right_click, log_activation))
+        .add_observer(open_on_right_click)
+        .add_systems(Update, log_activation)
         .run();
 }
 
@@ -47,28 +48,24 @@ fn setup(mut commands: Commands, asset_server: Res<AssetServer>, mut font: ResMu
     ));
 }
 
-fn open_on_right_click(
-    mouse: Res<ButtonInput<MouseButton>>,
-    windows: Query<&Window, With<PrimaryWindow>>,
-    mut writer: MessageWriter<OpenContextMenu>,
-) {
-    if !mouse.just_pressed(MouseButton::Right) {
+/// A secondary press anywhere opens the menu at the pointer. The press
+/// bubbles up to the window, so only act on the first hop.
+fn open_on_right_click(on: On<PointerPress>, mut writer: MessageWriter<OpenContextMenu>) {
+    if on.button != PointerButton::Secondary || on.event_target() != on.original_event_target() {
         return;
     }
-    let Ok(window) = windows.single() else {
-        return;
-    };
-    let Some(pos) = window.cursor_position() else {
-        return;
-    };
-    writer.write(OpenContextMenu(MenuRequest {
-        anchor: pos,
-        items: vec![
+    writer.write(OpenContextMenu(MenuRequest::new(
+        on.pointer.position,
+        vec![
             MenuItemSpec::new("rename").label("Rename"),
             MenuItemSpec::new("duplicate")
                 .label("Duplicate")
                 .shortcut("⌘D"),
             MenuItemSpec::new("export").label("Export…").shortcut("⌘E"),
+            MenuItemSpec::new("more").label("More").children(vec![
+                MenuItemSpec::new("copy_path").label("Copy path"),
+                MenuItemSpec::new("reveal").label("Reveal in folder"),
+            ]),
             MenuItemSpec::new("locked").label("Locked Item").disabled(),
             MenuItemSpec::new("delete")
                 .label("Delete")
@@ -76,7 +73,7 @@ fn open_on_right_click(
                 .destructive()
                 .separator_before(),
         ],
-    }));
+    )));
 }
 
 fn log_activation(mut reader: MessageReader<MenuItemActivated>) {

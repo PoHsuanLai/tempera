@@ -1,21 +1,22 @@
 //! Right-click context menu — bevy_ui-based.
 //!
-//! Built on top of [`bevy::ui_widgets::menu`] (headless behavior:
-//! focus, keyboard nav, click activation, focus-loss dismissal) and
-//! [`bevy::ui_widgets::popover`] (declarative positioning for
-//! submenus). Tempera adds:
+//! Built on [`bevy::ui_widgets::menu`] (focus, keyboard navigation, click
+//! activation, focus-loss dismissal) and [`bevy::ui_widgets::popover`]
+//! (placement). The behaviour Bevy lacks — open at a point, dismissal by an
+//! outside press, submenus, accessibility — is `tempera_widgets::menu`,
+//! re-exported here so existing paths keep working. This module is the
+//! appearance: it reacts to [`MenuLevelOpened`] by dressing the empty popup
+//! (surface, rows, labels, shortcut chips) and keeps it painted on theme and
+//! hover changes.
 //!
-//! 1. **Open-at-screen-position** — Bevy's `MenuPopup` is normally
-//!    opened by a `MenuButton` and anchored to it. For right-click
-//!    menus we instead spawn the popup with absolute positioning
-//!    computed from the cursor.
-//! 2. **String-id activation** — Bevy fires an [`Activate { entity }`]
-//!    trigger; we translate that into a [`MenuItemActivated { id }`]
-//!    message keyed by the string the caller supplied via
-//!    [`MenuItemSpec::new`].
-//! 3. **Styled spawn helpers** — a `MenuRequest` of `MenuItemSpec`
-//!    becomes a styled entity tree using the [`crate::theme::Theme`]
-//!    resource.
+//! # Placement
+//!
+//! A menu opens at a cursor position. `tempera-widgets` spawns a zero-size
+//! anchor there, as a UI root of the request's render target, with the popup
+//! as its child and a `Popover` list of below-start, below-end, above-start,
+//! above-end. It opens right and down, and flips left and up at the window
+//! edges. There is no window query and no height estimate. Submenus are
+//! `Popover` children of their row, right of it and falling back to the left.
 //!
 //! # Opening a menu
 //!
@@ -23,13 +24,13 @@
 //! use tempera::context_menu::{MenuItemSpec, OpenContextMenu, MenuRequest};
 //!
 //! fn on_right_click(mut writer: MessageWriter<OpenContextMenu>) {
-//!     writer.write(OpenContextMenu(MenuRequest {
-//!         anchor: Vec2::new(120.0, 80.0),
-//!         items: vec![
+//!     writer.write(OpenContextMenu(MenuRequest::new(
+//!         Vec2::new(120.0, 80.0),
+//!         vec![
 //!             MenuItemSpec::new("rename").label("Rename"),
 //!             MenuItemSpec::new("delete").label("Delete").destructive(),
 //!         ],
-//!     }));
+//!     )));
 //! }
 //! ```
 //!
@@ -47,11 +48,8 @@
 //! }
 //! ```
 //!
-//! # Building a menu
-//!
-//! Build a `Vec<MenuItemSpec>` and send [`OpenContextMenu`] with a
-//! screen-space anchor. For command-backed or condition-gated menu
-//! registries, see `tempera-input` (feature `widgets`).
+//! For command-backed or condition-gated menu registries, see `tempera-input`
+//! (feature `widgets`).
 
 use bevy::prelude::*;
 
@@ -60,42 +58,26 @@ mod request;
 mod systems;
 
 pub use components::{
-    DestructiveRow, HasSubMenu, MenuItemLabel, MenuItemMutedText, MenuPopoverSurface,
-    MenuRootMarker, MenuSeparator, SubMenuChild, SubMenuOf, TemperaMenuItem,
+    DestructiveRow, MenuItemLabel, MenuItemMutedText, MenuPopoverSurface, MenuSeparator,
 };
-pub use request::{MenuItemSpec, MenuRequest};
+pub use request::MenuItemShortcutExt;
+pub use tempera_widgets::menu::{
+    HasSubMenu, MENU_WINDOW_MARGIN, MENU_Z_INDEX, MenuAnchor, MenuBehaviorPlugin, MenuClosed,
+    MenuItemActivated, MenuItemSpec, MenuLevelOpened, MenuRequest, MenuRootMarker, MenuSystems,
+    OpenContextMenu, OpenSubMenu, SubMenuOf, SubmenuTimings, TemperaMenuItem, root_placements,
+    submenu_placements,
+};
 
-/// Message: open a context menu at a window-space position. Any
-/// existing tempera menu is despawned first.
-#[derive(Message, Debug, Clone)]
-pub struct OpenContextMenu(pub MenuRequest);
-
-/// Message: the user clicked or keyboard-activated an item.
-///
-/// Carries both the string `id` supplied via [`MenuItemSpec::new`]
-/// and the caller-side definition `entity` from
-/// [`MenuItemSpec::origin`] (when set). Routers can match on
-/// whichever is more convenient; `entity` is preferred when the
-/// caller wants to attach activation behavior as components.
-#[derive(Message, Debug, Clone)]
-pub struct MenuItemActivated {
-    pub id: String,
-    pub entity: Option<Entity>,
-}
-
-/// Message: a context menu closed, for any reason.
-///
-/// Dismissal happens through several paths — Escape, activation, a click
-/// outside, focus loss — and a host that stashed state for the menu
-/// needs one place to clear it.
-#[derive(Message, Debug, Clone, Copy)]
-pub struct MenuClosed;
-
+/// The context menu's appearance. Needs `tempera_widgets::TemperaWidgetsPlugin`
+/// (which [`TemperaPlugins`](crate::TemperaPlugins) adds first) for the
+/// behaviour, and Bevy's `UiWidgetsPlugins` from the host.
 pub struct ContextMenuPlugin;
 
 impl Plugin for ContextMenuPlugin {
     fn build(&self, app: &mut App) {
-        systems::observe_submenu_hover(app);
+        if !app.is_plugin_added::<tempera_widgets::TemperaWidgetsPlugin>() {
+            app.add_plugins(tempera_widgets::TemperaWidgetsPlugin);
+        }
 
         // `paint_item_highlight` and `MenuStyle` read `MenuTokens`. It has a
         // `Default`, but nothing was calling it — so every system below was
@@ -109,23 +91,10 @@ impl Plugin for ContextMenuPlugin {
                 Update,
                 crate::menu_tokens::sync_menu_tokens.in_set(crate::TemperaSystems::Tokens),
             )
-            .add_message::<OpenContextMenu>()
-            .add_message::<MenuItemActivated>()
-            .add_message::<MenuClosed>()
-            .add_observer(systems::on_activate)
-            .add_observer(systems::on_close_all)
-            .add_observer(systems::report_menu_closed)
+            .add_observer(systems::dress_level)
             .add_systems(
                 Update,
-                (
-                    systems::open_requested_menus,
-                    systems::tick_submenu_close_timers,
-                    systems::manage_submenus,
-                    systems::paint_item_highlight,
-                    systems::dismiss_on_outside_right_click,
-                )
-                    .chain()
-                    .in_set(crate::TemperaSystems::ContextMenu),
+                systems::paint_item_highlight.in_set(crate::TemperaSystems::ContextMenu),
             )
             // Outside the chain above: that sequence is the open/hover
             // lifecycle and runs every frame, while this is idle until a
@@ -146,31 +115,5 @@ impl Plugin for ContextMenuPlugin {
                     .run_if(crate::theme::palette_changed)
                     .in_set(crate::TemperaSystems::Repaint),
             );
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn closing_a_menu_is_reported_however_it_closed() {
-        let mut app = App::new();
-        app.add_message::<MenuClosed>()
-            .add_observer(systems::report_menu_closed);
-
-        let root = app
-            .world_mut()
-            .spawn(MenuRootMarker { opened_at_frame: 0 })
-            .id();
-        app.update();
-        assert_eq!(app.world().resource::<Messages<MenuClosed>>().len(), 0);
-
-        app.world_mut().entity_mut(root).despawn();
-        assert_eq!(
-            app.world().resource::<Messages<MenuClosed>>().len(),
-            1,
-            "despawning the root reports a close"
-        );
     }
 }

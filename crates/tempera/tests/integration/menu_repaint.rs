@@ -22,8 +22,8 @@ use bevy::prelude::*;
 use tempera::context_menu::*;
 use tempera::theme::{ColorPalette, ThemePlugin};
 
-/// A headless app with a primary window — `open_requested_menus` returns
-/// early without one, so a harness that omits it tests nothing.
+/// A headless app. No window: a menu opens on a UI camera's render target, and
+/// nothing here reads `PrimaryWindow`.
 fn app() -> App {
     let mut app = App::new();
     app.add_plugins(MinimalPlugins)
@@ -37,17 +37,16 @@ fn app() -> App {
         .add_plugins(ThemePlugin)
         .add_plugins(ContextMenuPlugin)
         .insert_resource(ColorPalette::dark());
-    app.world_mut()
-        .spawn((Window::default(), bevy::window::PrimaryWindow));
     app.update();
     app
 }
 
 fn open(app: &mut App, items: Vec<MenuItemSpec>) {
-    app.world_mut().write_message(OpenContextMenu(MenuRequest {
-        items,
-        anchor: Vec2::new(10.0, 10.0),
-    }));
+    app.world_mut()
+        .write_message(OpenContextMenu(MenuRequest::new(
+            Vec2::new(10.0, 10.0),
+            items,
+        )));
     app.update();
     app.update();
 }

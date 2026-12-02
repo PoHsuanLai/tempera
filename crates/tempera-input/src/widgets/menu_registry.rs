@@ -56,7 +56,7 @@
 use std::borrow::Cow;
 
 use bevy::prelude::*;
-use tempera::context_menu::{MenuItemSpec, MenuRequest, OpenContextMenu};
+use tempera::context_menu::{MenuItemShortcutExt as _, MenuItemSpec, MenuRequest, OpenContextMenu};
 use tempera::kbd::KbdChord;
 
 // ── identity ─────────────────────────────────────────────────────────────
@@ -223,7 +223,7 @@ pub fn open_surface(world: &mut World, surface: &str, anchor: Vec2) {
     if items.is_empty() {
         return;
     }
-    world.write_message(OpenContextMenu(MenuRequest { anchor, items }));
+    world.write_message(OpenContextMenu(MenuRequest::new(anchor, items)));
 }
 
 /// Collect and lower one surface's visible items. Exposed for tests and
@@ -634,7 +634,7 @@ mod tests {
     }
 
     fn shortcut_glyphs(spec: &MenuItemSpec) -> Option<Vec<String>> {
-        spec.shortcut.as_ref().map(|chord| chord.chips().to_vec())
+        spec.shortcut.clone()
     }
 
     #[test]

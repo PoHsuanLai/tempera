@@ -26,20 +26,21 @@
 //! [`TemperaWidgetsPlugin`] is the single entry point. Like
 //! `UiWidgetsPlugins`, it never adds a Bevy plugin on the host's behalf.
 
+pub mod menu;
 pub mod tooltip;
 
 use bevy::app::{App, Plugin};
 
 /// Registers the behaviour of every widget in this crate.
 ///
-/// Currently the tooltip; widgets are added as their behaviour moves out of
+/// Currently the tooltip and the context menu; widgets are added as their behaviour moves out of
 /// `tempera`.
 #[derive(Default)]
 pub struct TemperaWidgetsPlugin;
 
 impl Plugin for TemperaWidgetsPlugin {
     fn build(&self, app: &mut App) {
-        app.add_plugins(tooltip::TooltipBehaviorPlugin);
+        app.add_plugins((menu::MenuBehaviorPlugin, tooltip::TooltipBehaviorPlugin));
     }
 }
 

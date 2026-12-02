@@ -104,7 +104,9 @@ pub mod prelude {
         CommandInputRow, CommandItem, CommandItemSpec, CommandList, CommandPlugin, CommandSection,
         CommandSelection, CommandStyle, spawn_command, spawn_command_with_icon,
     };
-    pub use crate::context_menu::{ContextMenuPlugin, MenuItemSpec, MenuRequest, OpenContextMenu};
+    pub use crate::context_menu::{
+        ContextMenuPlugin, MenuItemShortcutExt, MenuItemSpec, MenuRequest, OpenContextMenu,
+    };
     pub use crate::cursor::{
         CursorIconPlugin, DefaultCursor, EntityCursor, OverrideCursor, SystemCursorIcon,
     };
@@ -334,7 +336,7 @@ pub enum TemperaSystems {
     Sync,
     /// The command palette's filtering and focus systems.
     Command,
-    /// The context menu's open, hover and dismissal lifecycle.
+    /// The context menu's row highlight.
     ContextMenu,
 }
 
