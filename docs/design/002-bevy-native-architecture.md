@@ -135,3 +135,21 @@ Stacked, each buildable and tested on its own.
 
 **Phase C — BSN** (re-evaluate first): token theme layer (`ThemeBg(Token)`),
 then styled widgets as `bsn!` scenes, leaf widgets first.
+
+- *C0, token theme layer — done.* `tempera-theme` has `ThemeToken` (one variant
+  per `ColorPalette` field), `ThemeBg`/`ThemeFg`/`ThemeBorder`, an `On<Insert>`
+  paint and one palette-gated repaint system, mirroring Feathers' `ThemeBackgroundColor`
+  family. Migrated: `separator`, `progress`, `card`, `setting_row`, `dialog`.
+  Deliberately not migrated: `kbd` (caps carry caller-owned colours via
+  `KbdColors`/`KbdCustomColors`, and the tooltip uses an inverted scheme the
+  palette has no slot for), context-menu surfaces (row label colour depends on
+  disabled/destructive state and the separator reads `MenuTokens`), and every
+  hover/press/checked colour (button, checkbox, switch, slider, tabs, list/tree
+  rows, toggle group, text input, dock strip/dividers), which stay on their
+  `Transition` paths.
+- *Next.* (1) Resting colour as a token where state colour is a *transition
+  between two tokens* (button, switch): needs a state-aware token or a
+  `ThemeBg` plus a hover overlay, to be designed. (2) Give `kbd` a
+  `ThemeBg`-based standard variant and keep `KbdCustomColors` for callers.
+  (3) A `ThemeContext`-style surface level if panels need local palettes.
+  (4) Only then re-evaluate BSN and port leaf widgets to `bsn!` scenes.

@@ -297,9 +297,7 @@ mod tests {
             let bg = e.get_change_ticks::<BackgroundColor>().unwrap();
             let fg = e.get_change_ticks::<TextColor>().unwrap();
             let bd = e.get_change_ticks::<BorderColor>().unwrap();
-            [bg, fg, bd]
-                .iter()
-                .any(|t| t.is_changed(last, now))
+            [bg, fg, bd].iter().any(|t| t.is_changed(last, now))
         };
         app.update();
         app.update();

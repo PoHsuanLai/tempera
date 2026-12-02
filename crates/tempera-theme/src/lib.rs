@@ -68,8 +68,8 @@ pub use contrast::{MAX_STEP, contrast_ratio};
 pub use metrics::{ControlSize, Metrics};
 pub use scale::{ControlHeight, FontSize as TextSize, Gap, Radius, Scale};
 pub use styled::{StyledNode, apply_styled_nodes};
-pub use token::{ThemeBg, ThemeBorder, ThemeFg, ThemeToken, repaint_theme_tokens};
 pub use surface::{Emphasis, HOVER, PRESS, Reactivity, SELECT, Surface, SurfaceVisuals, visuals};
+pub use token::{ThemeBg, ThemeBorder, ThemeFg, ThemeToken, repaint_theme_tokens};
 
 // ---------------------------------------------------------------------------
 // Plugin
@@ -120,10 +120,7 @@ impl Plugin for ThemePlugin {
             .add_observer(token::paint_bg_on_insert)
             .add_observer(token::paint_fg_on_insert)
             .add_observer(token::paint_border_on_insert)
-            .add_systems(
-                Update,
-                token::repaint_theme_tokens.run_if(palette_changed),
-            );
+            .add_systems(Update, token::repaint_theme_tokens.run_if(palette_changed));
     }
 }
 

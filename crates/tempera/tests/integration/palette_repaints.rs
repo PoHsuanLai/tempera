@@ -407,3 +407,53 @@ fn the_menu_tokens_follow_the_palette() {
         "the separator is not reading the palette's border"
     );
 }
+
+#[test]
+fn a_dialog_follows_the_theme_and_one_opened_later_starts_in_it() {
+    use tempera::dialog::{DialogConfig, DialogPlugin, DialogStyle, spawn_dialog};
+
+    let mut app = app();
+    app.init_resource::<bevy::input_focus::InputFocus>()
+        .add_plugins(DialogPlugin);
+
+    let spawn = |app: &mut App| {
+        let world = app.world_mut();
+        let mut state: SystemState<(Commands, DialogStyle)> = SystemState::new(world);
+        let parts = {
+            let (mut commands, style) = state.get(world).expect("theme resources present");
+            spawn_dialog(
+                &mut commands,
+                &style,
+                DialogConfig {
+                    title: Some("Settings".into()),
+                    ..default()
+                },
+            )
+        };
+        state.apply(world);
+        parts
+    };
+
+    let early = spawn(&mut app);
+    go_light(&mut app);
+    // Opened after the switch: no further update, so only the insert
+    // observer can have painted it.
+    let late = spawn(&mut app);
+
+    let light = ColorPalette::light();
+    for parts in [early, late] {
+        let world = app.world();
+        assert_eq!(
+            world.get::<BackgroundColor>(parts.backdrop).unwrap().0,
+            light.scrim
+        );
+        assert_eq!(
+            world.get::<BackgroundColor>(parts.card).unwrap().0,
+            light.card
+        );
+        assert_eq!(
+            *world.get::<BorderColor>(parts.card).unwrap(),
+            BorderColor::all(light.border)
+        );
+    }
+}
