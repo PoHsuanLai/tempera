@@ -139,8 +139,10 @@ pub fn resize_window(app: &mut App, width: f32, height: f32, scale: f32) {
         let mut window = windows
             .single_mut(app.world_mut())
             .expect("one primary window");
-        window.resolution.set(width, height);
+        // Override first: changing the override keeps the *physical* size and
+        // moves the logical one, so `set` after it is what pins the logical size.
         window.resolution.set_scale_factor_override(Some(scale));
+        window.resolution.set(width, height);
         (
             window.resolution.physical_size(),
             window.resolution.scale_factor(),

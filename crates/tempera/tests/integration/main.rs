@@ -23,3 +23,4 @@ mod support;
 mod toast_layout;
 mod tooltip_placement;
 mod tree_row_dimmed;
+mod window_resize;
