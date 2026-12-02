@@ -95,7 +95,7 @@ pub struct PageChip {
 }
 
 /// Per-strip geometry. Colours are not here: a strip paints from palette
-/// tokens in `tempera`'s `dock` feature (`tempera::dock::PageStripLayout`).
+/// tokens in `tempera`'s `dock` feature (`tempera::dock::PageStripStyle`).
 #[derive(Component, Debug, Clone, Copy, PartialEq, Reflect)]
 #[reflect(Component, Default)]
 pub struct PageStripLayout {
@@ -160,7 +160,14 @@ pub(crate) fn reconcile_chips(
     added: Query<(), Added<Page>>,
     moved: Query<(), (With<Page>, Or<(Changed<PageOrder>, Changed<ChildOf>)>)>,
     restyled: Query<&PageId, (With<Page>, Or<(Changed<PageLabel>, Changed<PageIcon>)>)>,
-    new_strips: Query<(), Or<(Added<PageStrip>, Changed<PageStripLayout>)>>,
+    new_strips: Query<
+        (),
+        Or<(
+            Added<PageStrip>,
+            Changed<PageStrip>,
+            Changed<PageStripLayout>,
+        )>,
+    >,
     mut removed: RemovedComponents<Page>,
     mut unparented: RemovedComponents<ChildOf>,
 ) {
@@ -963,6 +970,22 @@ mod tests {
             vec![strip],
             "the relationship target is kept by Bevy"
         );
+    }
+
+    #[test]
+    fn repointing_a_strip_at_another_pane_rebuilds_its_chips() {
+        let (mut app, _, strip) = app_with(&[("a", 10)]);
+        let other = app.world_mut().spawn(ActivePage::none()).id();
+        app.world_mut()
+            .spawn((Page, PageId::from("x"), PageOrder(10), ChildOf(other)));
+        app.world_mut()
+            .spawn((Page, PageId::from("y"), PageOrder(20), ChildOf(other)));
+        app.update();
+
+        app.world_mut().entity_mut(strip).insert(PageStrip(other));
+        app.update();
+
+        assert_eq!(chip_ids(&mut app, strip), ["x", "y"]);
     }
 
     #[test]
