@@ -178,8 +178,8 @@ pub(crate) fn paint_border_on_insert(
 /// Repaint every token-painted node when the palette resource changes.
 ///
 /// Gated on [`palette_changed`](crate::palette_changed), so an idle frame
-/// never even iterates; and each write compares first, so a palette that
-/// changed in an unrelated slot dirties nothing.
+/// never even iterates; and each write compares first, so only nodes whose
+/// own slot changed colour are marked changed.
 pub fn repaint_theme_tokens(
     palette: Res<ColorPalette>,
     mut bgs: Query<(&ThemeBg, &mut BackgroundColor)>,

@@ -43,7 +43,7 @@
 //! A form row edits a **known field**; a list row displays a **discovered
 //! record**. Different jobs, and neither is a mode of the other.
 //!
-//! # No systems, no state
+//! # No systems of its own, no state
 //!
 //! [`SettingRowPlugin`] registers [`SettingRowTokens`] and nothing else.
 //! Its text is `ThemeFg` tokens, so the one repaint system lives in the theme; the row has no
