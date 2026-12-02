@@ -34,6 +34,7 @@ pub mod visible;
 
 pub use filter::{FilterNode, matches, surviving};
 pub use item::{DefaultOpen, GroupId, ParentGroup, TreeId, TreeItem, TreeName};
+pub use persist::ApplyError;
 pub use query::TreeQuery;
 pub use state::{FORMAT_VERSION, TreeState};
 pub use visible::{

@@ -106,6 +106,9 @@ unchanged; only crate and package names moved.
   drop the key, so `Ctrl+<unnamed>` reloaded as bare `Ctrl`). A bad saved entry is
   skipped with a warning and the default stays; `rebind` returns
   `RebindError::UnnamedKey` and changes nothing.
+- **Layout `apply` returns `Result`.** `DockLayout::apply` and `TreeState::apply` return
+  `Result<(), ApplyError>` (one enum per crate) instead of logging; the dock now also
+  refuses a future-`version` file, as the tree did.
 - Relative luminance uses `bevy_color`.
 - The unused `tracing` dependencies of the dock, settings and tree crates and the
   unused `serde` dependency of settings are dropped. The styled crate now packages

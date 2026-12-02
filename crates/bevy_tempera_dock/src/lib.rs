@@ -70,6 +70,7 @@ pub use node::{
     Axis, Divider, DockNode, DockRoot, Pane, PaneId, PaneMinSize, PaneSize, PaneVisibility, Split,
 };
 pub use page::{ActivePage, Page, PageIcon, PageId, PageLabel, PageOrder, page_is_active};
+pub use persist::ApplyError;
 pub use page_strip::{PageChip, PageStrip, PageStripLayout, PageStrips};
 pub use plugin::TemperaDockPlugin;
 pub use registry::{PaneRegistry, pane_exists};

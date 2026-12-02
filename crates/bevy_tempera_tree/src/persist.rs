@@ -23,14 +23,42 @@
 //!
 //! # Version
 //!
-//! A file whose `version` this build does not understand is refused, and the
-//! live state is left alone — losing which folders were open is a smaller harm
+//! A file whose `version` this build does not understand is refused with
+//! [`ApplyError::FutureVersion`], and the live state is left alone — losing which folders were open is a smaller harm
 //! than adopting a shape this build will misread.
 
 use bevy::prelude::*;
 
 use crate::item::TreeId;
 use crate::state::{FORMAT_VERSION, TreeState};
+
+/// Why [`TreeState::apply`] left the live state alone.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ApplyError {
+    /// The file was written by a newer build than this one understands.
+    FutureVersion {
+        /// The `version` in the saved state.
+        found: u32,
+        /// The highest version this build reads.
+        supported: u32,
+    },
+    /// No tree view carries this id (yet).
+    NoSuchView(TreeId),
+}
+
+impl std::fmt::Display for ApplyError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::FutureVersion { found, supported } => write!(
+                f,
+                "saved state is format {found} but this build understands at most {supported}"
+            ),
+            Self::NoSuchView(id) => write!(f, "no tree view carries the id {:?}", id.as_str()),
+        }
+    }
+}
+
+impl std::error::Error for ApplyError {}
 
 impl TreeState {
     /// Read the live state for the tree `id` out of the world.
@@ -48,18 +76,17 @@ impl TreeState {
 
     /// Adopt a saved state onto the view entity carrying `id`.
     ///
-    /// Refuses a file from a future format and keeps the live state. Missing
-    /// views are a no-op with a warning — the tree may simply not be built yet.
-    pub fn apply(&self, world: &mut World, id: &TreeId) {
+    /// # Errors
+    ///
+    /// Refuses a file from a future format and keeps the live state. A missing
+    /// view is also an error: the tree may simply not be built yet, so the
+    /// caller can retry later.
+    pub fn apply(&self, world: &mut World, id: &TreeId) -> Result<(), ApplyError> {
         if self.version > FORMAT_VERSION {
-            error!(
-                "[bevy_tempera_tree] saved state for {:?} is format {} but this build understands \
-                 at most {}; keeping the current expansion",
-                id.as_str(),
-                self.version,
-                FORMAT_VERSION,
-            );
-            return;
+            return Err(ApplyError::FutureVersion {
+                found: self.version,
+                supported: FORMAT_VERSION,
+            });
         }
 
         let mut views = world.query::<(Entity, &TreeId)>();
@@ -70,17 +97,13 @@ impl TreeState {
             .collect();
 
         if targets.is_empty() {
-            warn!(
-                "[bevy_tempera_tree] no tree view carries the id {:?}; the saved expansion was not \
-                 applied",
-                id.as_str(),
-            );
-            return;
+            return Err(ApplyError::NoSuchView(id.clone()));
         }
 
         for entity in targets {
             world.entity_mut(entity).insert(self.clone());
         }
+        Ok(())
     }
 }
 
@@ -127,7 +150,7 @@ mod tests {
 
         let mut saved = TreeState::new();
         saved.set_open(&g("src"), true, false);
-        saved.apply(&mut world, &TreeId("browser".into()));
+        saved.apply(&mut world, &TreeId("browser".into())).unwrap();
 
         assert!(
             world
@@ -146,7 +169,7 @@ mod tests {
 
         let mut saved = TreeState::new();
         saved.set_open(&g("not-scanned-yet"), true, false);
-        saved.apply(&mut world, &TreeId("browser".into()));
+        saved.apply(&mut world, &TreeId("browser".into())).unwrap();
 
         let live = world.get::<TreeState>(view).unwrap();
         assert!(live.is_open(&g("not-scanned-yet"), false));
@@ -164,7 +187,13 @@ mod tests {
         let mut saved = TreeState::new();
         saved.version = FORMAT_VERSION + 1;
         saved.set_open(&g("theirs"), true, false);
-        saved.apply(&mut world, &TreeId("browser".into()));
+        assert_eq!(
+            saved.apply(&mut world, &TreeId("browser".into())),
+            Err(ApplyError::FutureVersion {
+                found: FORMAT_VERSION + 1,
+                supported: FORMAT_VERSION,
+            })
+        );
 
         let live = world.get::<TreeState>(view).unwrap();
         assert!(live.is_open(&g("mine"), false), "live expansion untouched");
@@ -172,9 +201,13 @@ mod tests {
     }
 
     #[test]
-    fn applying_to_a_missing_view_is_not_fatal() {
+    fn applying_to_a_missing_view_is_an_error_not_a_panic() {
         let mut world = World::new();
-        TreeState::new().apply(&mut world, &TreeId("browser".into()));
+        let id = TreeId("browser".into());
+        assert_eq!(
+            TreeState::new().apply(&mut world, &id),
+            Err(ApplyError::NoSuchView(id))
+        );
     }
 
     #[test]
