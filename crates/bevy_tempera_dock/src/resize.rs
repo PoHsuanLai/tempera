@@ -136,12 +136,6 @@ pub(crate) fn on_divider_drag(
     let Some((prev, next)) = read_sides(&nodes, split.axis, prev, next) else {
         return;
     };
-    if prev.fixed && next.fixed {
-        // Two fixed neighbours have no weight to trade; moving the seam would
-        // have to resize the whole split, which is the parent's business.
-        return;
-    }
-
     let delta = clamp_delta(
         split.axis.delta_along(drag.delta),
         prev.size_px,
@@ -154,6 +148,9 @@ pub(crate) fn on_divider_drag(
     }
 
     match (prev.fixed, next.fixed) {
+        // Two fixed neighbours have no weight to trade; moving the seam would
+        // have to resize the whole split, which is the parent's business.
+        (true, true) => {}
         (false, false) => {
             let (prev_grow, next_grow) =
                 redistribute_flex(prev.grow, prev.size_px, next.grow, next.size_px, delta);
@@ -165,7 +162,6 @@ pub(crate) fn on_divider_drag(
         // double-count the movement.
         (true, false) => write_fixed(&mut nodes, split.axis, prev.entity, prev.size_px + delta),
         (false, true) => write_fixed(&mut nodes, split.axis, next.entity, next.size_px - delta),
-        (true, true) => unreachable!("both-fixed returns above"),
     }
 }
 
