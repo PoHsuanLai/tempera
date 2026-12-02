@@ -23,9 +23,7 @@
 //!     for t in &q { info!("value -> {}", t.value()); }
 //! });
 //! // Or react to Enter:
-//! commands.add_systems(Update, |mut r: MessageReader<SubmitText>| {
-//!     for e in r.read() { info!("submitted -> {}", e.text); }
-//! });
+//! app.add_observer(|e: On<SubmitText>| info!("submitted -> {}", e.text));
 //! ```
 
 use bevy::prelude::*;

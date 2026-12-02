@@ -29,9 +29,7 @@
 //! Receive activations through the same channel as context menus:
 //!
 //! ```ignore
-//! fn on_activate(mut reader: MessageReader<MenuItemActivated>) {
-//!     for ev in reader.read() { ... }
-//! }
+//! app.add_observer(|ev: On<MenuItemActivated>| { /* match ev.id */ });
 //! ```
 
 use bevy::prelude::*;

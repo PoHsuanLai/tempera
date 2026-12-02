@@ -25,16 +25,16 @@
 //!     });
 //! }
 //!
+//! // `DialogDismissed` is an entity event targeting the dialog root.
 //! fn react(
-//!     mut events: MessageReader<DialogDismissed>,
+//!     ev: On<DialogDismissed>,
 //!     mut q: Query<&mut Visibility, With<tempera::dialog::Dialog>>,
 //! ) {
-//!     for ev in events.read() {
-//!         if let Ok(mut v) = q.get_mut(ev.dialog) {
-//!             *v = Visibility::Hidden;
-//!         }
+//!     if let Ok(mut v) = q.get_mut(ev.dialog) {
+//!         *v = Visibility::Hidden;
 //!     }
 //! }
+//! // app.add_observer(react);
 //! ```
 
 use bevy::prelude::*;

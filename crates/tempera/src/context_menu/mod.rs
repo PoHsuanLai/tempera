@@ -37,15 +37,16 @@
 //! # Receiving a click
 //!
 //! ```ignore
-//! fn on_activate(mut reader: MessageReader<MenuItemActivated>) {
-//!     for ev in reader.read() {
-//!         match ev.id.as_str() {
-//!             "rename" => { /* ... */ }
-//!             "delete" => { /* ... */ }
-//!             _ => {}
-//!         }
+//! // `MenuItemActivated` is an entity event on the activated row; observe it
+//! // globally (as here) or on the row.
+//! fn on_activate(ev: On<MenuItemActivated>) {
+//!     match ev.id.as_str() {
+//!         "rename" => { /* ... */ }
+//!         "delete" => { /* ... */ }
+//!         _ => {}
 //!     }
 //! }
+//! // app.add_observer(on_activate);
 //! ```
 //!
 //! For command-backed or condition-gated menu registries, see `tempera-input`
