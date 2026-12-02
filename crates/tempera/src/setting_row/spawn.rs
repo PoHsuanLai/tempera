@@ -5,7 +5,9 @@ use super::components::{
     SettingRow, SettingRowControl, SettingRowDescription, SettingRowLabel, SettingSection,
     SettingSectionLabel,
 };
-use crate::theme::{Base, ColorPalette, FontHandle, Scale, Spacing, Step, Typography};
+use crate::theme::{
+    Base, ColorPalette, FontHandle, Scale, Spacing, Step, ThemeFg, ThemeToken, Typography,
+};
 
 /// Row metrics.
 ///
@@ -129,7 +131,6 @@ pub fn spawn_setting_row(
     spec: SettingRowSpec,
 ) -> Entity {
     let tokens = &style.tokens;
-    let palette = &style.palette;
 
     let row = commands
         .spawn((
@@ -164,7 +165,7 @@ pub fn spawn_setting_row(
         SettingRowLabel,
         Text::new(spec.label),
         style.font.text_font(style.typography.sm),
-        TextColor(palette.foreground),
+        ThemeFg(ThemeToken::Foreground),
         ChildOf(label_col),
     ));
 
@@ -173,7 +174,7 @@ pub fn spawn_setting_row(
             SettingRowDescription,
             Text::new(description),
             style.font.text_font(style.typography.xs),
-            TextColor(palette.muted_foreground),
+            ThemeFg(ThemeToken::MutedForeground),
             ChildOf(label_col),
         ));
     }
@@ -222,7 +223,7 @@ pub fn spawn_section_header(
         SettingSectionLabel,
         Text::new(text.to_string()),
         style.font.text_font(style.typography.xs),
-        TextColor(style.palette.muted_foreground),
+        ThemeFg(ThemeToken::MutedForeground),
         ChildOf(header),
     ));
 

@@ -46,14 +46,13 @@
 //! # No systems, no state
 //!
 //! [`SettingRowPlugin`] registers [`SettingRowTokens`] and nothing else.
-//! The row paints once at spawn and never repaints, because it has no
+//! Its text is `ThemeFg` tokens, so the one repaint system lives in the theme; the row has no
 //! interactive state of its own — the control it holds owns all of that.
 
 use bevy::prelude::*;
 
 mod components;
 mod spawn;
-mod systems;
 
 pub use components::{
     SettingRow, SettingRowControl, SettingRowDescription, SettingRowLabel, SettingSection,
@@ -63,7 +62,7 @@ pub use spawn::{
     SettingRowSpec, SettingRowStyle, SettingRowTokens, spawn_section_header, spawn_setting_row,
 };
 
-/// Registers [`SettingRowTokens`] and one repaint system.
+/// Registers [`SettingRowTokens`].
 pub struct SettingRowPlugin;
 
 impl Plugin for SettingRowPlugin {
@@ -75,14 +74,7 @@ impl Plugin for SettingRowPlugin {
         app.register_type::<components::SettingSectionLabel>();
         app.register_type::<components::SettingSection>();
         app.register_type::<spawn::SettingRowTokens>();
-        app.init_resource::<SettingRowTokens>().add_systems(
-            Update,
-            // Only on the frames the theme moved: a row has no per-entity
-            // trigger of its own, so staleness lives in the run condition.
-            systems::repaint_text
-                .run_if(crate::theme::palette_changed)
-                .in_set(crate::TemperaSystems::Repaint),
-        );
+        app.init_resource::<SettingRowTokens>();
     }
 }
 
@@ -93,7 +85,9 @@ mod tests {
 
     fn test_app() -> App {
         let mut app = App::new();
-        app.init_resource::<ColorPalette>()
+        // The text is `ThemeFg` tokens, painted by the theme's observer.
+        app.add_plugins(crate::theme::ThemePlugin)
+            .init_resource::<ColorPalette>()
             .init_resource::<Typography>()
             .init_resource::<Spacing>()
             .init_resource::<FontHandle>()
