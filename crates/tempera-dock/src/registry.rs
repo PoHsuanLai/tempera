@@ -67,25 +67,26 @@ impl PaneRegistry {
     }
 }
 
-/// `On<Add<PaneId>>`: index the pane.
+/// `On<Insert<PaneId>>`: index the pane. Fires on add and on replacement.
 pub(crate) fn register_pane(
-    add: On<Add<PaneId>>,
+    insert: On<Insert<PaneId>>,
     ids: Query<&PaneId>,
     mut registry: ResMut<PaneRegistry>,
 ) {
-    if let Ok(id) = ids.get(add.entity) {
-        registry.insert(id, add.entity);
+    if let Ok(id) = ids.get(insert.entity) {
+        registry.insert(id, insert.entity);
     }
 }
 
-/// `On<Remove<PaneId>>`: drop the pane.
+/// `On<Discard<PaneId>>`: drop the pane. Fires on removal, replacement and
+/// despawn, so a replaced id does not stay registered.
 pub(crate) fn unregister_pane(
-    remove: On<Remove<PaneId>>,
+    discard: On<Discard<PaneId>>,
     ids: Query<&PaneId>,
     mut registry: ResMut<PaneRegistry>,
 ) {
-    if let Ok(id) = ids.get(remove.entity) {
-        registry.remove_if_owner(id, remove.entity);
+    if let Ok(id) = ids.get(discard.entity) {
+        registry.remove_if_owner(id, discard.entity);
     }
 }
 
@@ -179,6 +180,21 @@ mod tests {
 
         world.entity_mut(pane).despawn();
         assert!(world.resource::<PaneRegistry>().is_empty());
+    }
+
+    #[test]
+    fn replacing_a_pane_id_moves_the_entry() {
+        let mut world = World::new();
+        world.init_resource::<PaneRegistry>();
+        world.add_observer(register_pane);
+        world.add_observer(unregister_pane);
+
+        let pane = world.spawn((Pane, PaneId::from("a"))).id();
+        world.entity_mut(pane).insert(PaneId::from("b"));
+
+        let registry = world.resource::<PaneRegistry>();
+        assert_eq!(registry.get("b"), Some(pane));
+        assert_eq!(registry.get("a"), None, "the old id stayed registered");
     }
 
     #[test]
