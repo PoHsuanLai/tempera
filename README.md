@@ -1,31 +1,50 @@
-# tempera
+# bevy_tempera
 
 Theme-aware widgets for `bevy_ui`, and the application shell built out of them.
 
-Layers, one workspace (see [the design](docs/design/002-bevy-native-architecture.md)):
+## Install
+
+```sh
+cargo add bevy_tempera
+# optional integrations: the dock's chrome and the keybind/command widgets
+cargo add bevy_tempera --features dock,input
+```
+
+Compatibility:
+
+| bevy | bevy_tempera |
+| --- | --- |
+| 0.20 | 0.1 |
+
+The crates were renamed from `tempera*` to `bevy_tempera*` before their first
+publication; see the [changelog](https://github.com/PoHsuanLai/tempera/blob/main/CHANGELOG.md).
+
+## Crates
+
+Layers, one workspace (see [the design](https://github.com/PoHsuanLai/tempera/blob/main/docs/design/002-bevy-native-architecture.md)):
 
 | crate | what it owns |
 | --- | --- |
-| `tempera-theme` | design tokens: spacing scale, palette, type ramp |
-| `tempera-widgets` | the unstyled behaviour layer (like `bevy_ui_widgets`): state, input, events, accessibility — no colours or sizes |
-| `tempera` | the styled widgets (like `bevy_feathers`): buttons, dialogs, menus, selects, sliders, rows — the drawing |
-| `tempera-input` | keybinds, commands, conditions, and dispatch — no UI, no dependency on `tempera` |
-| `tempera-dock` | panes, splits, dividers, resize, and layout persistence — no colours, no dependency on the theme |
-| `tempera-tree` | hierarchy, expansion, filtering, and indent — for any tree view |
-| `tempera-settings` | a tabbed settings dialog — the chrome, not what goes in it |
+| `bevy_tempera_theme` | design tokens: spacing scale, palette, type ramp |
+| `bevy_tempera_widgets` | the unstyled behaviour layer (like `bevy_ui_widgets`): state, input, events, accessibility — no colours or sizes |
+| `bevy_tempera` | the styled widgets (like `bevy_feathers`): buttons, dialogs, menus, selects, sliders, rows — the drawing |
+| `bevy_tempera_input` | keybinds, commands, conditions, and dispatch — no UI, no dependency on `bevy_tempera` |
+| `bevy_tempera_dock` | panes, splits, dividers, resize, and layout persistence — no colours, no dependency on the theme |
+| `bevy_tempera_tree` | hierarchy, expansion, filtering, and indent — for any tree view |
+| `bevy_tempera_settings` | a tabbed settings dialog — the chrome, not what goes in it |
 
-The styled crate's package and library are both `tempera`, so a use site reads
-`tempera::button`. `tempera-widgets` (lib `tempera_widgets`) holds behaviour
-only and depends on neither `tempera-theme` nor `tempera`; a test enforces it,
-and the same test keeps `tempera-input` and `tempera-dock` off both, with every
+The styled crate's package and library are both `bevy_tempera`, so a use site reads
+`bevy_tempera::button`. `bevy_tempera_widgets` (lib `bevy_tempera_widgets`) holds behaviour
+only and depends on neither `bevy_tempera_theme` nor `bevy_tempera`; a test enforces it,
+and the same test keeps `bevy_tempera_input` and `bevy_tempera_dock` off both, with every
 feature on.
 
-### Features of `tempera`
+### Features of `bevy_tempera`
 
 | feature | adds |
 | --- | --- |
-| `input` | `tempera::input`: command-backed tooltip shortcuts (`TooltipShortcutFor`), menu registries (`menu_item`, `VisibleWhen`, `MenuShortcutFor`), `From<Chord> for KbdChord`. Depends on `tempera-input`. Replaces `tempera-input/widgets`. |
-| `dock` | `tempera::dock`: divider hover tint, page-strip chip colours, section-card padding and row sizing. Depends on `tempera-dock`. |
+| `input` | `bevy_tempera::input`: command-backed tooltip shortcuts (`TooltipShortcutFor`), menu registries (`menu_item`, `VisibleWhen`, `MenuShortcutFor`), `From<Chord> for KbdChord`. Depends on `bevy_tempera_input`. Replaces `bevy_tempera_input/widgets`. |
+| `dock` | `bevy_tempera::dock`: divider hover tint, page-strip chip colours, section-card padding and row sizing. Depends on `bevy_tempera_dock`. |
 
 With a feature on, `TemperaPlugins` includes its plugin
 (`input::TemperaInputWidgetsPlugin`, `dock::TemperaDockStylePlugin`); the
@@ -33,7 +52,7 @@ host still adds `TemperaInputPlugin` / `TemperaDockPlugin` itself.
 
 ## Setup
 
-tempera never adds a Bevy plugin on your behalf. Add Bevy's, the three
+bevy_tempera never adds a Bevy plugin on your behalf. Add Bevy's, the three
 host-owned ones, then `TemperaPlugins`:
 
 ```rust
@@ -41,7 +60,7 @@ use bevy::input_focus::tab_navigation::TabNavigationPlugin;
 use bevy::picking::cursor::CursorIconPlugin;
 use bevy::prelude::*;
 use bevy_resvg::plugin::SvgPlugin;
-use tempera::TemperaPlugins;
+use bevy_tempera::TemperaPlugins;
 
 App::new()
     .add_plugins((DefaultPlugins, TabNavigationPlugin, CursorIconPlugin, SvgPlugin))
@@ -59,10 +78,10 @@ startup and names it. `TemperaSettingsPlugin` additionally needs
 
 **Arrow-key focus navigation is opt-in.** Bevy 0.20's directional navigation is a
 framework with no key binding, and `DefaultPlugins` does not add it. To get it
-add `DirectionalNavigationPlugin` and `tempera::directional::ArrowKeyNavigationPlugin`;
+add `DirectionalNavigationPlugin` and `bevy_tempera::directional::ArrowKeyNavigationPlugin`;
 entities carrying `AutoDirectionalNavigation` (the settings sidebar entries and
 the dock's page-strip chips already do) then move focus with the arrow keys. See the
-[changelog](CHANGELOG.md) for migrating.
+[changelog](https://github.com/PoHsuanLai/tempera/blob/main/CHANGELOG.md) for migrating.
 
 ## The line the layers hold
 
@@ -71,31 +90,25 @@ knows what an application *shape* is — that panes divide, that commands have
 conditions, that a tree collapses — and still nothing about any particular
 application.
 
-**Neither may name a specific app.** The shell crates came from the
-[dawai](https://github.com/PoHsuanLai/dawai) repo, where that rule was enforced
-by a cargo workspace `exclude`: a shell crate could not depend on `dawai-*`
-because those packages were not members. Living in a separate repository is the
-stronger form of the same rule — there is no lint to configure and no
+**Neither may name a specific app.** The shell crates were extracted from a host application, where that rule was
+enforced by a cargo workspace `exclude`: a shell crate could not depend on the
+application's packages because they were not members. Living in a separate
+repository is the stronger form of the same rule — there is no lint to configure and no
 convention to remember, because the dependency cannot resolve.
 
 The practical test:
 
 ```sh
-cargo test --workspace --lib --tests
+cargo test --workspace --all-features
 ```
 
 This must pass with no application checked out at all.
-
-> **Note** — four examples (`context_menu`, `singletons`, `tabs_dropdown`,
-> `toast`) do not currently compile, against `ToastId` / `ToastManager` and
-> `KbdChord: From<&str>`. Pre-existing and unrelated to the shell crates; hence
-> `--lib --tests` above.
 
 ## Design notes
 
 A few decisions shape everything here and are worth stating up front.
 
-### tempera-input
+### bevy_tempera_input
 
 **Commands are entities.** The components tempera interprets are `CommandId`,
 `CommandLabel`, `Keybind`, `OnPress`, and the optional `OnRelease` / `When` /
@@ -121,7 +134,7 @@ rather than edges. Bevy's own discussion of this
 ([bevyengine/bevy#15374](https://github.com/bevyengine/bevy/discussions/15374))
 has been open since 2024 with no shipped answer.
 
-### tempera-dock
+### bevy_tempera_dock
 
 **The tree is declared, not spawned.** `DockLayout` is plain serializable data
 with no `Entity` in it, so one type serves three jobs that would otherwise drift
@@ -134,7 +147,7 @@ every resize would work exactly once.
 **Content finds its pane; the dock never pushes.** A panel queries for its pane
 by string id and parents itself in. That inversion is what lets a panel live in a
 crate the dock has never heard of, and it is why an unrecognised id is
-*ignorable* rather than wrong — the same doctrine `tempera-input` applies to a
+*ignorable* rather than wrong — the same doctrine `bevy_tempera_input` applies to a
 saved keybind naming a command that no longer exists.
 
 **No floating panes.** Overlays are real, but they need z-order, viewport
@@ -169,7 +182,7 @@ divider bookkeeping; a pane frame is a distinct entity from its content, so a
 move is one reparent with the content following; and `DockCommands::move_pane`
 is already the tree surgery a drop would call.
 
-### tempera-tree
+### bevy_tempera_tree
 
 **It computes a flat list; it spawns nothing.** `visible_rows` is a pure function
 returning rows in render order — no `World`, no `Commands`, no entity created.
@@ -180,7 +193,7 @@ collapsed folder should cost nothing, not one UI node per file inside it. The
 trade is stated plainly in the module docs — toggling a group re-emits the list,
 so rows respawn where a container model would have flipped a flag.
 
-**Items are discovered, not declared** — the opposite of `tempera-dock`, and for
+**Items are discovered, not declared** — the opposite of `bevy_tempera_dock`, and for
 a concrete reason. A dock layout *is* authored: a human writes ten panes and it
 round-trips to disk. A browser tree is minted by a filesystem walk and extended
 by plugin scans that finish after the window is up. So hierarchy is read off
@@ -198,7 +211,7 @@ match arms per section. Here a section is just a root group.
 
 Keyboard navigation is genuinely missing, not refused.
 
-### tempera-settings
+### bevy_tempera_settings
 
 **Tabs are declared, not enumerated.** The dialog this replaced had a closed
 six-variant enum, and adding a tab meant editing four places that had to stay in
@@ -223,7 +236,7 @@ only receive proposals. `SettingsTabs` reads and sets the selection by `TabId`.
 **It owns the chrome and nothing else.** Not the preference values (a control's
 write-back names a host type, so the binding is the host's), not persistence
 (there is nothing to persist but the selected tab), not the form rows
-(`tempera::setting_row` and `tempera::list_row`), and not opening the dialog —
+(`bevy_tempera::setting_row` and `bevy_tempera::list_row`), and not opening the dialog —
 `SettingsOpen` is mirrored onto `Visibility` and never set here. Closing is
 *reported* rather than swallowed, preserving tempera's deliberately
 source-of-truth-agnostic `DialogDismissed`.

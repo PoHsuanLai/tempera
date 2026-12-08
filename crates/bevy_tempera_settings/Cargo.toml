@@ -1,0 +1,37 @@
+[package]
+name = "bevy_tempera_settings"
+description = "A tabbed settings dialog for Bevy applications, built on bevy_tempera"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+keywords = ["bevy","ui","settings","dialog","gamedev"]
+categories = ["game-development","gui"]
+
+[lints]
+workspace = true
+
+[dependencies]
+# Icon handles are `Handle<SvgAsset>` — see the note in bevy_tempera.
+bevy_resvg = "3.0"
+# `bevy_picking` because a sidebar entry is clicked, and click is a picking
+# event. `bevy_ui` brings `Node`/`ComputedNode`/`ScrollPosition`, which is the
+# substrate. `bevy_ui_widgets` for the sidebar's `TabList`/`Tab`. No `bevy_ui_render` — like the dock, this crate builds a node tree
+# and never draws it, so a headless test exercises every system here.
+bevy = { workspace = true, features = ["bevy_ui", "bevy_picking", "bevy_log", "bevy_ui_widgets", "bevy_input_focus"] }
+# More than design tokens, unlike the dock: this crate composes tempera's
+# `dialog` (the chrome, the backdrop, the Escape handling) and its
+# `setting_row` / `section_header` (the form vocabulary). It draws the sidebar
+# and nothing else.
+bevy_tempera.workspace = true
+
+[dev-dependencies]
+bevy = { workspace = true, features = ["bevy_ui", "bevy_picking", "bevy_log"] }
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
