@@ -34,20 +34,21 @@ is the only dependency you need.
 ## Setup
 
 ```rust
-use bevy::input_focus::tab_navigation::TabNavigationPlugin;
-use bevy::picking::cursor::CursorIconPlugin;
 use bevy::prelude::*;
+use bevy_feathers::FeathersPlugins;
 use bevy_resvg::plugin::SvgPlugin;
 use bevy_tempera::TemperaPlugins;
 
 App::new()
-    .add_plugins((DefaultPlugins, TabNavigationPlugin, CursorIconPlugin, SvgPlugin))
+    .add_plugins((DefaultPlugins, FeathersPlugins, SvgPlugin))
     .add_plugins(TemperaPlugins)
     .run();
 ```
 
 `TemperaPlugins` adds no Bevy plugin for you; missing prerequisites panic at startup
-with the plugin's name. Arrow-key focus navigation is opt-in
+with the plugin's name. `FeathersPlugins` is required: tempera's palette fills
+`bevy_feathers`' `UiTheme`, and Feathers' systems paint from it, so Feathers widgets and
+tempera widgets share colours. Arrow-key focus navigation is opt-in
 (`directional::ArrowKeyNavigationPlugin`).
 
 ## Links

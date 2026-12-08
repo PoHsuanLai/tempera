@@ -34,15 +34,34 @@ unchanged by the crate rename; the renames in Changed are separate.
 - **`TemperaPlugins`** replaces `TemperaPlugin`. It adds no Bevy plugin on your
   behalf. Add `DefaultPlugins` (or `UiWidgetsPlugins` + `InputFocusPlugin` +
   `InputDispatchPlugin`), `bevy_resvg`'s `SvgPlugin` (asserted: icons are blank
-  without it), and optionally `TabNavigationPlugin` and `CursorIconPlugin`. A missing
-  prerequisite panics at startup and names it.
+  without it) and `bevy_feathers`' `FeathersPlugins` (asserted, see Theme tokens).
+  A missing prerequisite panics at startup and names it.
 - **Features** `dock` and `input` on `bevy_tempera`: dock chrome (divider hover tint,
   page-strip chips, section cards) and command-backed shortcuts and menu registries.
 - **Theme API.** `ThemeConfig` (`Base`, `Density`, `TextScale`) generates `Tokens`,
   `Spacing` and `Typography`; `Metrics` and `StyledNode` read them.
-- **Theme tokens as components.** `ThemeToken`, `ThemeBg`, `ThemeFg`,
-  `ThemeBorder`: a node declares which palette slot paints it and `TemperaThemePlugin`
-  repaints when `ColorPalette` changes. `contrast_ratio(a, b)` (WCAG 2.x).
+- **Theme on `bevy_feathers`.** `bevy_feathers` is now a required plugin
+  (`FeathersPlugins`, which also supplies `TabNavigationPlugin` and `CursorIconPlugin`;
+  do not add those yourself). `ColorPalette` stays the typed source of truth and
+  `TemperaThemePlugin` publishes it into Feathers' `UiTheme` (comparing before it
+  writes, and again if you replace `UiTheme`); Feathers' systems repaint. Nodes
+  declare their colour with Feathers' components, and `theme::tokens` holds the keys:
+  `feathers.window.bg`, `feathers.text.main`, `feathers.text.dim` and
+  `feathers.focus.ring` are shared with Feathers' widgets, the rest are `tempera.*`.
+  The palette sets the base colour of those four shared keys; contextual (`ThemeContext`)
+  overrides stay the host's. `ThemeConfig` also syncs once before `Startup`
+  (`ThemeSystems::SyncConfig` for ordering).
+  `ThemeTextColor` paints an existing `TextColor` (put it on the `Text` entity).
+  `contrast_ratio(a, b)` (WCAG 2.x).
+
+  | before | after |
+  | --- | --- |
+  | `ThemeToken` enum | `ThemeToken` string key (`bevy_feathers::theme`), consts in `theme::tokens` |
+  | `ThemeToken::Background` / `Foreground` / `MutedForeground` / `Ring` | `tokens::BACKGROUND` / `FOREGROUND` / `MUTED_FOREGROUND` / `RING` (Feathers keys) |
+  | `ThemeToken::Card`, `Primary`, `Border`, `Scrim`, ... | `tokens::CARD`, `PRIMARY`, `BORDER`, `SCRIM`, ... (`tempera.*`) |
+  | `ThemeBg(t)` / `ThemeBorder(t)` / `ThemeFg(t)` | `ThemeBackgroundColor(t)` / `ThemeBorderColor(t)` / `ThemeTextColor(t)` |
+  | `ThemeToken::resolve(&palette)` | `tokens::entries(&palette)` |
+  | `repaint_theme_tokens` | removed (Feathers' `update_theme`) |
 - **CSS-style transitions.** `Transition<T>` (fixed duration, cubic-bezier easing,
   retargeting), `TransitionPlugin<T>`, a `ReducedMotion` resource, and a `Motion`
   token (150 ms, standard curve).

@@ -46,7 +46,7 @@
 //! # No systems of its own, no state
 //!
 //! [`SettingRowStylePlugin`] registers [`SettingRowTokens`] and nothing else.
-//! Its text is `ThemeFg` tokens, so the one repaint system lives in the theme; the row has no
+//! Its text is `ThemeTextColor` tokens, so Feathers repaints them; the row has no
 //! interactive state of its own — the control it holds owns all of that.
 
 use bevy::prelude::*;
@@ -84,8 +84,9 @@ mod tests {
     use crate::theme::{ColorPalette, FontHandle, Spacing, Typography};
 
     fn test_app() -> App {
-        let mut app = App::new();
-        // The text is `ThemeFg` tokens, painted by the theme's observer.
+        // The text is `ThemeTextColor` tokens, painted by Feathers' observer, so
+        // the host's Feathers plugin has to be there.
+        let mut app = crate::test_support::host_app();
         app.add_plugins(crate::theme::TemperaThemePlugin)
             .init_resource::<ColorPalette>()
             .init_resource::<Typography>()

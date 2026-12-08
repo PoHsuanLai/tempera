@@ -11,7 +11,8 @@ use bevy_resvg::prelude::{SvgAsset, UiSvg};
 
 use super::components::{ButtonSize, ButtonVariant};
 use crate::theme::{
-    ColorPalette, Emphasis, FontHandle, Metrics, Reactivity, Spacing, Surface, Typography, visuals,
+    ColorPalette, Emphasis, FontHandle, Metrics, Reactivity, Spacing, Surface, ThemeTextColor,
+    ThemeToken, Typography, tokens, visuals,
 };
 
 /// The slice of theme tokens read by button systems and the
@@ -163,14 +164,14 @@ pub fn spawn_button_sized(
 
     root.with_children(|parent| match content {
         ButtonContent::Text(text) => {
-            spawn_text(parent, style, &text, size, visuals.fg_resting);
+            spawn_text(parent, style, &text, size, label_token(variant));
         }
         ButtonContent::Icon(image) => {
             spawn_icon(parent, image, size, height);
         }
         ButtonContent::TextAndIcon { text, icon } => {
             spawn_icon(parent, icon, size, height);
-            spawn_text(parent, style, &text, size, visuals.fg_resting);
+            spawn_text(parent, style, &text, size, label_token(variant));
         }
     });
 
@@ -182,12 +183,14 @@ fn spawn_text(
     style: &ButtonStyle,
     text: &str,
     size: ButtonSize,
-    color: Color,
+    token: ThemeToken,
 ) {
     parent.spawn((
         Text::new(text),
         style.text_font(size),
-        TextColor(color),
+        // A token, not a colour: Feathers repaints it on a palette switch, and
+        // `repaint_button_labels` swaps it when the variant changes.
+        ThemeTextColor(token),
         bevy::picking::Pickable::IGNORE,
     ));
 }
@@ -244,7 +247,6 @@ pub(crate) struct VariantVisuals {
     pub bg_selected: Color,
     pub border_resting: Color,
     pub border_width: f32,
-    pub fg_resting: Color,
 }
 
 impl ButtonVariant {
@@ -274,6 +276,18 @@ impl ButtonVariant {
     }
 }
 
+/// The text token a variant's label is painted from. Mirrors
+/// the variant's foreground, as a key rather than a resolved colour.
+pub(crate) fn label_token(variant: ButtonVariant) -> ThemeToken {
+    match variant {
+        ButtonVariant::Default => tokens::PRIMARY_FOREGROUND,
+        ButtonVariant::Secondary => tokens::SECONDARY_FOREGROUND,
+        ButtonVariant::Destructive => tokens::DESTRUCTIVE_FOREGROUND,
+        ButtonVariant::Outline | ButtonVariant::Ghost | ButtonVariant::Bare => tokens::FOREGROUND,
+        ButtonVariant::Link => tokens::PRIMARY,
+    }
+}
+
 pub(crate) fn variant_visuals(variant: ButtonVariant, palette: &ColorPalette) -> VariantVisuals {
     let Some((surface, emphasis, reactivity)) = variant.grid() else {
         // `Link`: text-only, no surface in any state, underlined on hover by
@@ -285,7 +299,6 @@ pub(crate) fn variant_visuals(variant: ButtonVariant, palette: &ColorPalette) ->
             bg_selected: ColorPalette::step(palette.muted, palette.background, 0.04),
             border_resting: Color::NONE,
             border_width: 0.0,
-            fg_resting: palette.primary,
         };
     };
 
@@ -299,7 +312,6 @@ pub(crate) fn variant_visuals(variant: ButtonVariant, palette: &ColorPalette) ->
         bg_selected: v.fill_selected,
         border_resting: v.edge,
         border_width: v.edge_width,
-        fg_resting: v.text,
     }
 }
 
@@ -307,6 +319,42 @@ pub(crate) fn variant_visuals(variant: ButtonVariant, palette: &ColorPalette) ->
 mod recipe_tests {
     use super::*;
     use crate::theme::ColorPalette;
+
+    /// A variant's label token, resolved through `UiTheme`, is the colour the
+    /// variant's recipe gives its text.
+    #[test]
+    fn each_label_token_resolves_to_the_variants_text_colour() {
+        use crate::theme::{ThemeToken, UiTheme};
+        use bevy_feathers::theme::SurfaceLevel;
+        let p = ColorPalette::dark();
+        let mut app = App::new();
+        app.insert_resource(p.clone())
+            .add_plugins(crate::theme::TemperaThemePlugin);
+        let theme = app.world().resource::<UiTheme>();
+        for variant in [
+            ButtonVariant::Default,
+            ButtonVariant::Secondary,
+            ButtonVariant::Destructive,
+            ButtonVariant::Outline,
+            ButtonVariant::Ghost,
+            ButtonVariant::Bare,
+            ButtonVariant::Link,
+        ] {
+            let want = match variant.grid() {
+                Some((surface, emphasis, reactivity)) => {
+                    visuals(surface, emphasis, reactivity, &p, p.background).text
+                }
+                // `Link` draws `primary` as text.
+                None => p.primary,
+            };
+            let token: ThemeToken = label_token(variant);
+            assert_eq!(
+                theme.context_color(&token, SurfaceLevel::Base),
+                want,
+                "{variant:?}"
+            );
+        }
+    }
 
     /// Every variant's resolved colours, before and after the grid refactor.
     ///
@@ -330,7 +378,12 @@ mod recipe_tests {
                 v.bg_pressed,
                 v.border_resting,
                 v.border_width,
-                v.fg_resting,
+                // The label's colour: whatever the palette gives its token.
+                crate::theme::tokens::entries(&p)
+                    .into_iter()
+                    .find(|(t, _)| *t == label_token(variant))
+                    .map(|(_, c)| c)
+                    .expect("every label token is a palette token"),
             )
         };
 

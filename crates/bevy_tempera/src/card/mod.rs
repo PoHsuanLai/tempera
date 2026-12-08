@@ -37,7 +37,7 @@ pub use bevy_tempera_widgets::card::{Card, CardBehaviorPlugin, CardBody, CardHea
 pub use components::{CardChevron, CardTitle};
 pub use spawn::{CardParts, CardStyle, CardTokens, spawn_card};
 
-/// Chevron art for [`Card`]s. Their surface and title are `ThemeBg`/`ThemeFg` tokens. The collapse itself is
+/// Chevron art for [`Card`]s. Their surface and title are `ThemeBackgroundColor`/`ThemeTextColor` tokens. The collapse itself is
 /// `bevy_tempera_widgets::card`.
 pub struct CardStylePlugin;
 

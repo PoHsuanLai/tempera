@@ -22,7 +22,7 @@ pub struct SliderFill;
 pub enum SliderSize {
     /// Thin track, small thumb.
     Sm,
-    /// The default.
+    /// Medium size; the default.
     #[default]
     Md,
     /// Thick track, large thumb.

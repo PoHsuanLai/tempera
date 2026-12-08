@@ -8,8 +8,8 @@ use super::components::{
     Dialog, DialogBackdrop, DialogCard, DialogClose, DialogContent, DialogTitle, DialogTitleBar,
 };
 use crate::theme::{
-    ColorPalette, ControlSize, FontHandle, Metrics, Step, ThemeBg, ThemeBorder, ThemeFg,
-    ThemeToken, Typography,
+    ColorPalette, ControlSize, FontHandle, Metrics, Step, ThemeBackgroundColor, ThemeBorderColor,
+    ThemeTextColor, Typography, tokens,
 };
 
 /// Default `GlobalZIndex` for modal dialogs (above tooltips and menus,
@@ -212,7 +212,7 @@ pub fn spawn_dialog(
                 height: Val::Percent(100.0),
                 ..default()
             },
-            ThemeBg(ThemeToken::Scrim),
+            ThemeBackgroundColor(tokens::SCRIM),
             ChildOf(root),
             Name::new("bevy_tempera::dialog::backdrop"),
         ))
@@ -235,8 +235,8 @@ pub fn spawn_dialog(
                 overflow: Overflow::clip(),
                 ..default()
             },
-            ThemeBg(ThemeToken::Card),
-            ThemeBorder(ThemeToken::Border),
+            ThemeBackgroundColor(tokens::CARD),
+            ThemeBorderColor(tokens::BORDER),
             ChildOf(root),
             Name::new("bevy_tempera::dialog::card"),
         ))
@@ -258,7 +258,7 @@ pub fn spawn_dialog(
                     border: UiRect::bottom(Val::Px(1.0)),
                     ..default()
                 },
-                ThemeBorder(ThemeToken::Border),
+                ThemeBorderColor(tokens::BORDER),
                 ChildOf(card),
             ))
             .id();
@@ -268,7 +268,7 @@ pub fn spawn_dialog(
                 DialogTitle,
                 Text::new(title.clone()),
                 style.font.text_font(style.typography.base),
-                ThemeFg(ThemeToken::Foreground),
+                ThemeTextColor(tokens::FOREGROUND),
                 ChildOf(title_bar),
             ));
         } else {
@@ -363,9 +363,11 @@ mod tests {
     /// match there — light is where a hardcoded colour and the token disagree.
     #[test]
     fn the_backdrop_is_painted_from_the_palette() {
-        let mut app = App::new();
+        let mut app = crate::test_support::host_app();
         app.add_plugins(TemperaThemePlugin)
             .insert_resource(ColorPalette::light());
+        // The palette reaches `UiTheme` in `PreUpdate`.
+        app.update();
 
         let world = app.world_mut();
         let mut state: SystemState<(Commands, DialogStyle)> = SystemState::new(world);

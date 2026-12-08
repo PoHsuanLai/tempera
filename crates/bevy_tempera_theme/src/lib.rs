@@ -12,7 +12,12 @@
 //! ```
 //!
 //! [`TemperaThemePlugin`] installs dark-mode defaults (shadcn zinc); override any
-//! sub-resource to restyle every widget:
+//! sub-resource to restyle every widget. [`ColorPalette`] is the source of
+//! truth for colour and the plugin publishes it into `bevy_feathers`' [`UiTheme`]
+//! under the keys in [`tokens`] (compare-before-write, so an unchanged palette
+//! repaints nothing). Feathers' `FeathersCorePlugin`, which the host adds,
+//! repaints every node that declares a token with `ThemeBackgroundColor`,
+//! `ThemeBorderColor` or `ThemeTextColor`:
 //!
 //! ```ignore
 //! app.add_plugins(TemperaThemePlugin)
@@ -38,7 +43,7 @@ mod metrics;
 mod scale;
 mod styled;
 mod surface;
-mod token;
+pub mod tokens;
 
 pub use base::{Base, Step};
 pub use config::{Density, Incoherent, Motion, Sizing, TextScale, ThemeConfig, Tokens};
@@ -47,11 +52,26 @@ pub use metrics::{ControlSize, Metrics};
 pub use scale::{ControlHeight, FontSize as TextSize, Gap, Radius, Scale};
 pub use styled::{StyledNode, apply_styled_nodes};
 pub use surface::{Emphasis, HOVER, PRESS, Reactivity, SELECT, Surface, SurfaceVisuals, visuals};
-pub use token::{ThemeBg, ThemeBorder, ThemeFg, ThemeToken, repaint_theme_tokens};
+// Feathers' theme layer, re-exported so a widget names one path for the token
+// type and the three components that paint from it.
+pub use bevy_feathers::theme::{
+    ThemeBackgroundColor, ThemeBorderColor, ThemeTextColor, ThemeToken, UiTheme,
+};
 
 // ---------------------------------------------------------------------------
 // Plugin
 // ---------------------------------------------------------------------------
+
+/// Systems this crate adds, public so a host can order against them.
+#[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
+pub enum ThemeSystems {
+    /// Rebuilds [`Tokens`], [`Spacing`] and [`Typography`] from [`ThemeConfig`]
+    /// (`PreUpdate`, when the config changes). The same sync also runs once in
+    /// [`TemperaThemePlugin`]'s `finish`, before `Startup`.
+    SyncConfig,
+    /// Publishes [`ColorPalette`] into [`UiTheme`] (`PreUpdate`).
+    SyncPalette,
+}
 
 /// Installs the token resources and keeps them in step with [`ThemeConfig`].
 ///
@@ -72,10 +92,6 @@ impl Plugin for TemperaThemePlugin {
         app.register_type::<Spacing>();
         app.register_type::<Typography>();
         app.register_type::<styled::StyledNode>();
-        app.register_type::<ThemeToken>()
-            .register_type::<ThemeBg>()
-            .register_type::<ThemeFg>()
-            .register_type::<ThemeBorder>();
         app.register_type::<base::Base>()
             .register_type::<base::Step>()
             .register_type::<scale::Gap>()
@@ -102,19 +118,67 @@ impl Plugin for TemperaThemePlugin {
             // derived from it whenever it changes (insertion included).
             .add_systems(
                 PreUpdate,
-                sync_tokens_from_config.run_if(resource_changed::<ThemeConfig>),
+                sync_tokens_from_config
+                    .run_if(resource_changed::<ThemeConfig>)
+                    .in_set(ThemeSystems::SyncConfig),
             )
-            // Tokens: paint on insert, repaint when the palette moves.
-            .add_observer(token::paint_bg_on_insert)
-            .add_observer(token::paint_fg_on_insert)
-            .add_observer(token::paint_border_on_insert)
-            .add_systems(Update, token::repaint_theme_tokens.run_if(palette_changed));
+            // `ColorPalette` is the source of truth for the colour tokens;
+            // `UiTheme` is derived from it. Feathers' own systems (from
+            // `FeathersCorePlugin`, which the host adds) repaint every
+            // `Theme*Color` node when `UiTheme` changes.
+            .init_resource::<UiTheme>()
+            .add_systems(
+                PreUpdate,
+                sync_ui_theme
+                    .run_if(palette_or_theme_changed)
+                    .in_set(ThemeSystems::SyncPalette),
+            );
+
+        // Fill `UiTheme` now, so a node spawned before the first frame is
+        // painted from the palette by Feathers' insert observers.
+        sync_ui_theme_now(app.world_mut());
+    }
+
+    /// Syncs the tokens from [`ThemeConfig`] once before `Startup`, so systems
+    /// that spawn widgets there see the host's config, not the defaults. A
+    /// config inserted before or after `add_plugins` is covered, as long as it
+    /// is in place before `run`.
+    fn finish(&self, app: &mut App) {
+        if let Err(err) = app.world_mut().run_system_cached(sync_tokens_from_config) {
+            warn!("could not sync ThemeConfig before Startup: {err}");
+        }
+    }
+}
+
+/// Derives [`UiTheme`]'s colour tokens from [`ColorPalette`].
+///
+/// Runs when the palette changes, and when `UiTheme` is replaced (a host
+/// inserting `UiTheme(create_dark_theme())` after us would otherwise wipe the
+/// keys). It compares before it writes, so a no-op leaves `UiTheme`'s change
+/// tick alone and nothing repaints; the write it does make marks `UiTheme`
+/// changed once, and the next run finds nothing stale.
+fn sync_ui_theme(palette: Res<ColorPalette>, mut theme: ResMut<UiTheme>) {
+    if let Some(fresh) = tokens::pending(&theme, &palette) {
+        tokens::apply(&mut theme, fresh);
+    }
+}
+
+fn palette_or_theme_changed(palette: Res<ColorPalette>, theme: Res<UiTheme>) -> bool {
+    palette.is_changed() || theme.is_changed()
+}
+
+fn sync_ui_theme_now(world: &mut World) {
+    let palette = world.resource::<ColorPalette>().clone();
+    let mut theme = world.resource_mut::<UiTheme>();
+    if let Some(fresh) = tokens::pending(&theme, &palette) {
+        tokens::apply(&mut theme, fresh);
     }
 }
 
 /// Rebuilds [`Tokens`], [`Spacing`] and [`Typography`] from [`ThemeConfig`].
 ///
-/// Runs when the config changes, which includes its first frame, so a host
+/// Runs once in [`TemperaThemePlugin::finish`] and again in `PreUpdate`
+/// whenever the config changes (its first frame included), so a host
 /// that inserted a non-default config before or after [`TemperaThemePlugin`] gets
 /// matching tokens. Each resource is compared before it is written, so an
 /// unchanged result leaves its change tick alone. A config that is
@@ -591,6 +655,51 @@ pub fn palette_changed(palette: Res<ColorPalette>) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Records `Spacing::md` as `Startup` saw it.
+    #[derive(Resource, Default)]
+    struct SeenInStartup(Option<(Tokens, f32)>);
+
+    fn record(tokens: Res<Tokens>, spacing: Res<Spacing>, mut seen: ResMut<SeenInStartup>) {
+        seen.0 = Some((*tokens, spacing.md));
+    }
+
+    fn non_default_config() -> ThemeConfig {
+        ThemeConfig {
+            base: Base::EIGHT,
+            ..ThemeConfig::default()
+        }
+    }
+
+    fn startup_sees(config_first: bool) {
+        let mut app = App::new();
+        if config_first {
+            app.insert_resource(non_default_config());
+        }
+        app.add_plugins(TemperaThemePlugin);
+        if !config_first {
+            app.insert_resource(non_default_config());
+        }
+        app.init_resource::<SeenInStartup>()
+            .add_systems(Startup, record);
+        app.finish();
+        app.update();
+        let expected = non_default_config().build().unwrap();
+        let seen = app.world().resource::<SeenInStartup>().0.unwrap();
+        assert_eq!(seen.0, expected);
+        assert_eq!(seen.1, Spacing::from_scale(expected.scale).md);
+        assert_ne!(seen.1, Spacing::default().md);
+    }
+
+    #[test]
+    fn startup_sees_a_config_inserted_before_the_plugin() {
+        startup_sees(true);
+    }
+
+    #[test]
+    fn startup_sees_a_config_inserted_after_the_plugin() {
+        startup_sees(false);
+    }
 
     #[test]
     fn the_generated_spacing_reproduces_the_shipped_values() {

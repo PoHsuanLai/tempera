@@ -24,7 +24,7 @@ pub struct SwitchThumb;
 pub enum SwitchSize {
     /// Compact.
     Sm,
-    /// The default.
+    /// Medium size; the default.
     #[default]
     Md,
     /// Large.

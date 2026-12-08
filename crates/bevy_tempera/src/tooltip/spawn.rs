@@ -3,7 +3,10 @@ use bevy::text::{LineBreak, TextLayout};
 
 use super::components::{TooltipArrow, TooltipStyle};
 use crate::kbd::KbdChord;
-use crate::theme::{ColorPalette, FontHandle, Step, Tokens, Typography};
+use crate::theme::{
+    ColorPalette, FontHandle, Step, ThemeBackgroundColor, ThemeTextColor, Tokens, Typography,
+    tokens,
+};
 use crate::tooltip::{Tooltip, WINDOW_MARGIN, placements};
 use bevy::ui_widgets::popover::Popover;
 
@@ -54,8 +57,6 @@ pub(crate) fn dress_popup(
     metrics: &TooltipMetrics,
 ) {
     // shadcn tooltip is inverted: bg-foreground, text-background.
-    let bg = palette.foreground;
-    let fg = palette.background;
     let text_font = font.text_font(typography.sm);
 
     let gap = if style.show_arrow {
@@ -81,7 +82,7 @@ pub(crate) fn dress_popup(
             positions: placements(tooltip.position, gap),
             window_margin: WINDOW_MARGIN,
         },
-        BackgroundColor(bg),
+        ThemeBackgroundColor(tokens::FOREGROUND),
     ));
 
     commands.spawn((
@@ -93,7 +94,9 @@ pub(crate) fn dress_popup(
         // as a cap (see `TooltipStyle::max_width`).
         TextLayout::default().with_linebreak(LineBreak::NoWrap),
         text_font,
-        TextColor(fg),
+        // Inverted, so both ends are tokens: the surface and its text must
+        // move together or a palette switch leaves one unreadable.
+        ThemeTextColor(tokens::BACKGROUND),
         bevy::picking::Pickable::IGNORE,
         ChildOf(popup),
     ));
@@ -126,7 +129,7 @@ pub(crate) fn dress_popup(
             },
             Visibility::Hidden,
             UiTransform::from_rotation(Rot2::FRAC_PI_4),
-            BackgroundColor(bg),
+            ThemeBackgroundColor(tokens::FOREGROUND),
             bevy::picking::Pickable::IGNORE,
             ChildOf(popup),
         ));

@@ -1,8 +1,8 @@
 //! Single repaint system. Reads each button's variant + size + state
 //! (`Pressed` / `Hovered` / `InteractionDisabled`) and writes its
 //! `BackgroundColor` + `BorderColor`. The text color sits on the child
-//! `Text` node; we only re-tint it when the variant flips, not every
-//! frame, to keep this cheap.
+//! `Text` node and is a Feathers `ThemeTextColor`: a palette switch repaints
+//! it with no help from here, and only a variant flip swaps the token.
 
 use bevy::ecs::query::QueryData;
 use bevy::picking::hover::Hovered;
@@ -11,7 +11,8 @@ use bevy::ui::{InteractionDisabled, Pressed};
 use bevy_resvg::prelude::{SvgColor, UiSvg};
 
 use super::components::{ButtonVariant, IconTint};
-use super::spawn::{ButtonStyle, VariantVisuals, variant_visuals};
+use super::spawn::{ButtonStyle, VariantVisuals, label_token, variant_visuals};
+use crate::theme::ThemeTextColor;
 use bevy::ui::Selected;
 
 /// Read-side projection over a button entity. Naming the projection
@@ -58,6 +59,33 @@ pub fn repaint_buttons(
         // is enough for our uniform borders.
         if visual.border.top != border {
             *visual.border = BorderColor::all(border);
+        }
+    }
+}
+
+/// Keep each button's label token in step with its variant.
+///
+/// The label is painted by Feathers from a `ThemeTextColor`, so a palette
+/// switch needs nothing from here; only a variant change moves the token. The
+/// token is compared before writing so an unchanged one marks nothing.
+pub fn repaint_button_labels(
+    mut commands: Commands,
+    buttons: Query<
+        (&ButtonVariant, &Children),
+        (With<super::TemperaButton>, Changed<ButtonVariant>),
+    >,
+    labels: Query<&ThemeTextColor>,
+) {
+    for (variant, kids) in &buttons {
+        let want = label_token(*variant);
+        for kid in kids.iter() {
+            // `ThemeTextColor` is immutable: swapping it is an insert, which
+            // is also what makes Feathers repaint the label.
+            if let Ok(token) = labels.get(kid)
+                && token.0 != want
+            {
+                commands.entity(kid).insert(ThemeTextColor(want.clone()));
+            }
         }
     }
 }

@@ -47,7 +47,7 @@ toasts, number field).
   already contains `UiWidgetsPlugins`, input focus and dispatch; the host adds
   `TabNavigationPlugin`, `CursorIconPlugin` and `SvgPlugin` (Feathers adds the
   first two unguarded, so tempera adding them can panic).
-- One `TemperaPlugins` `PluginGroup`; `ThemePlugin` is added only there.
+- One `TemperaPlugins` `PluginGroup`; `TemperaThemePlugin` is added only there.
 - Public `TemperaSystems` sets so hosts can order against tempera.
 - Library crates enable only the Bevy features they use; platform features
   (`bevy_winit`, `x11`, `wayland`) are dev-dependencies.
@@ -134,13 +134,14 @@ Stacked, each buildable and tested on its own.
 - S1: CSS-style `Transition` replaces `Spring`/`EaseTween`.
 - S2: `bevy_color` luminance in `bevy_tempera_theme`.
 
-**Phase C — BSN** (re-evaluate first): token theme layer (`ThemeBg(Token)`),
+**Phase C — BSN** (re-evaluate first): token theme layer (`ThemeBackgroundColor(Token)`),
 then styled widgets as `bsn!` scenes, leaf widgets first.
 
-- *C0, token theme layer — done.* `bevy_tempera_theme` has `ThemeToken` (one variant
-  per `ColorPalette` field), `ThemeBg`/`ThemeFg`/`ThemeBorder`, an `On<Insert>`
-  paint and one palette-gated repaint system, mirroring Feathers' `ThemeBackgroundColor`
-  family. Migrated: `separator`, `progress`, `card`, `setting_row`, `dialog`.
+- *C0, token theme layer — done, then moved onto Feathers.* `bevy_tempera_theme`
+  publishes `ColorPalette` (the typed source of truth) into `bevy_feathers`' `UiTheme`
+  under `ThemeToken` string keys (`theme::tokens`; four are Feathers' own keys), and
+  nodes paint with Feathers' `ThemeBackgroundColor`/`ThemeBorderColor`/`ThemeTextColor`,
+  repainted by `FeathersCorePlugin`, which `TemperaPlugins` asserts. Migrated: `separator`, `progress`, `card`, `setting_row`, `dialog`.
   Deliberately not migrated: `kbd` (caps carry caller-owned colours via
   `KbdColors`/`KbdCustomColors`, and the tooltip uses an inverted scheme the
   palette has no slot for), context-menu surfaces (row label colour depends on
@@ -150,7 +151,7 @@ then styled widgets as `bsn!` scenes, leaf widgets first.
   `Transition` paths.
 - *Next.* (1) Resting colour as a token where state colour is a *transition
   between two tokens* (button, switch): needs a state-aware token or a
-  `ThemeBg` plus a hover overlay, to be designed. (2) Give `kbd` a
-  `ThemeBg`-based standard variant and keep `KbdCustomColors` for callers.
-  (3) A `ThemeContext`-style surface level if panels need local palettes.
+  `ThemeBackgroundColor` plus a hover overlay, to be designed. (2) Give `kbd` a
+  `ThemeBackgroundColor`-based standard variant and keep `KbdCustomColors` for callers.
+  (3) `ThemeContext`/`SurfaceLevel` if panels need local palettes (not adopted: `surface.rs`'s `Surface`/`Emphasis` answer "does a control have a fill", a different question from Feathers' four background levels).
   (4) Only then re-evaluate BSN and port leaf widgets to `bsn!` scenes.

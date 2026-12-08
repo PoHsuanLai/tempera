@@ -17,8 +17,9 @@ categories = ["game-development","gui"]
 # That is not an aspiration; it is checked. Nothing in this crate names a
 # widget type, and the one thing it borrows from the UI layer is `Val`, for
 # the `From` impls that let a token be assigned straight into a `Node` field.
-# So the feature list below is `bevy_ui` and colour and text — no picking, no
-# windowing, no renderer, no `bevy_ui_widgets`.
+# Its colour tokens are `bevy_feathers`' `ThemeToken`s in `UiTheme`, so it
+# depends on that crate for the types; the *plugin* that paints from them is
+# the host's to add.
 #
 # The split earns its keep on the consumer side: `bevy_tempera_dock` reads a
 # `ColorPalette` and nothing else, and used to compile twenty widgets and a
@@ -31,6 +32,11 @@ bevy = { version = "0.20", default-features = false, features = [
     "bevy_asset",
     "bevy_log",
 ] }
+
+# The theme layer tempera's palette feeds: `UiTheme`, `ThemeToken` and the
+# `Theme*Color` components. A library dependency only: the plugin that
+# repaints from it (`FeathersCorePlugin`) is the host's to add.
+bevy_feathers.workspace = true
 
 [dev-dependencies]
 bevy = { version = "0.20", features = ["default_font"] }

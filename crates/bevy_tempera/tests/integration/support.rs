@@ -6,7 +6,6 @@
 
 #![allow(dead_code)]
 
-use bevy::input_focus::tab_navigation::TabNavigationPlugin;
 use bevy::input_focus::{InputDispatchPlugin, InputFocusPlugin};
 use bevy::prelude::*;
 use bevy::ui_widgets::UiWidgetsPlugins;
@@ -25,7 +24,10 @@ pub fn headless_app() -> App {
         .add_plugins(bevy::text::TextPlugin)
         .add_plugins(bevy::input::InputPlugin)
         .add_plugins(bevy::picking::PickingPlugin)
-        .add_plugins(bevy::picking::InteractionPlugin);
+        .add_plugins(bevy::picking::InteractionPlugin)
+        // Feathers' shaders load through the asset server; `RenderPlugin` would
+        // register the type, and a headless app has none.
+        .init_asset::<bevy::shader::Shader>();
     app
 }
 
@@ -41,8 +43,9 @@ pub fn bevy_prerequisites(app: &mut App) -> &mut App {
 /// What the host adds on top of `DefaultPlugins`.
 pub fn host_owned(app: &mut App) -> &mut App {
     app.add_plugins((
-        TabNavigationPlugin,
-        bevy::picking::cursor::CursorIconPlugin,
+        // Feathers brings `TabNavigationPlugin` and `CursorIconPlugin`, and
+        // the systems that paint `Theme*Color` from `UiTheme`.
+        bevy_feathers::FeathersPlugins,
         SvgPlugin,
     ))
 }

@@ -33,6 +33,10 @@ bevy_tempera_theme.workspace = true
 # The unstyled behaviour (tooltip hover/open/placement). Re-exported where the
 # old paths lived, e.g. `bevy_tempera::tooltip::Tooltip`.
 bevy_tempera_widgets.workspace = true
+# The theme layer. Required at runtime: `TemperaPlugins` asserts that the host
+# added `FeathersCorePlugin` (or `FeathersPlugins`), which owns the systems that
+# paint `ThemeBackgroundColor` and friends from `UiTheme`.
+bevy_feathers.workspace = true
 # Icons. Tempera's icons are SVG — a widget glyph is monochrome line art
 # that has to scale with `Metrics` and tint from the palette, which is what
 # a vector is for and what a bitmap is not.

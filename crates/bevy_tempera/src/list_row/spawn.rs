@@ -5,7 +5,9 @@ use super::components::{
     ListRow, ListRowBadge, ListRowId, ListRowLead, ListRowMeta, ListRowSubtitle, ListRowTitle,
     ListRowTrail,
 };
-use crate::theme::{Base, ColorPalette, FontHandle, Scale, Spacing, Step, Typography};
+use crate::theme::{
+    Base, ColorPalette, FontHandle, Scale, Spacing, Step, ThemeTextColor, Typography, tokens,
+};
 
 /// Row metrics.
 ///
@@ -158,7 +160,6 @@ pub fn spawn_list_row(
     spec: ListRowSpec,
 ) -> ListRowParts {
     let tokens = &style.tokens;
-    let palette = &style.palette;
 
     let row = commands
         .spawn((
@@ -214,7 +215,7 @@ pub fn spawn_list_row(
         ListRowTitle,
         Text::new(spec.title),
         style.font.text_font(style.typography.sm),
-        TextColor(palette.foreground),
+        ThemeTextColor(tokens::FOREGROUND),
         TextLayout {
             linebreak: LineBreak::NoWrap,
             ..default()
@@ -228,7 +229,7 @@ pub fn spawn_list_row(
             ListRowMeta,
             Text::new(meta),
             style.font.text_font(style.typography.xs),
-            TextColor(palette.muted_foreground),
+            ThemeTextColor(tokens::MUTED_FOREGROUND),
             ChildOf(title_line),
             bevy::picking::Pickable::IGNORE,
         ));
@@ -239,7 +240,7 @@ pub fn spawn_list_row(
             ListRowBadge,
             Text::new(badge),
             style.font.text_font(style.typography.xs),
-            TextColor(palette.primary),
+            ThemeTextColor(tokens::PRIMARY),
             ChildOf(title_line),
             bevy::picking::Pickable::IGNORE,
         ));
@@ -250,7 +251,7 @@ pub fn spawn_list_row(
             ListRowSubtitle,
             Text::new(truncate(&subtitle, tokens.subtitle_max_chars)),
             style.font.text_font(style.typography.xs),
-            TextColor(palette.muted_foreground),
+            ThemeTextColor(tokens::MUTED_FOREGROUND),
             ChildOf(lead),
             bevy::picking::Pickable::IGNORE,
         ));
