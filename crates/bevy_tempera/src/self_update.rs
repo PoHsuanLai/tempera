@@ -7,10 +7,6 @@
 //! [`TemperaPlugins`](crate::TemperaPlugins); applying a change is either your
 //! code or one of these observers.
 //!
-//! This is the same split Bevy makes: `bevy_ui_widgets` ships
-//! `checkbox_self_update`, `slider_self_update` and `radio_self_update` for
-//! apps that want a widget to keep its own state, and registers none of them.
-//!
 //! # Handling a change yourself
 //!
 //! Do this when the value lives in your own model and the widget should show
@@ -40,10 +36,8 @@
 //!     .add_plugins(TemperaSelfUpdatePlugin);
 //! ```
 //!
-//! The observers are global: each applies to every widget of its kind. A host
-//! that wants a widget kind to self-update but a particular widget to be
-//! confirmed first should register the observers it wants one by one
-//! (below) and handle the rest itself.
+//! The observers are global: each applies to every widget of its kind. To
+//! self-update only some kinds, register the observers below one by one.
 //!
 //! | Widget | Observer | Applies to |
 //! |---|---|---|

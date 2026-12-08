@@ -29,12 +29,12 @@
 //!   `ListBox` and each item a `ListBoxOption` with its label, `selected` and
 //!   `disabled`.
 //!
-//! ## What the palette does not do
+//! ## Matching is the app's job
 //!
-//! **Matching is the app's job.** The palette never decides which items match,
-//! never hides one because of the query and never reorders them. The app
-//! observes the query and says what is hidden; this is a complete
-//! case-insensitive substring filter (an empty query matches everything):
+//! The palette ships no matcher and never hides or reorders items itself. The
+//! app observes the query and marks items [`CommandHidden`] (no space, skipped
+//! by Up/Down; a group with no visible item hides too). A case-insensitive
+//! substring filter is one observer:
 //!
 //! ```ignore
 //! commands.entity(palette).observe(
@@ -52,16 +52,9 @@
 //! );
 //! ```
 //!
-//! - [`CommandHidden`] on an item hides it: it takes no space, is skipped by
-//!   Up/Down and does not count as visible. A group with no visible item hides
-//!   with it.
-//! - Reordering is the app's: reorder the children of a [`CommandGroup`] (or
-//!   the groups under the list); navigation follows tree order.
-//! - [`MatchRanges`] on an item records which characters of its label matched;
-//!   the styled layer emphasises them.
-//! - The palette ships **no matcher**, not even a plain one. A case-insensitive
-//!   substring filter is one observer (see above); fuzzy matching, ranking and
-//!   [`MatchRanges`] are the same observer doing more.
+//! Reorder the children of a [`CommandGroup`] to reorder results; navigation
+//! follows tree order. [`MatchRanges`] on an item records matched characters,
+//! which the styled layer emphasises.
 //!
 //! Nothing here has a colour or a size.
 

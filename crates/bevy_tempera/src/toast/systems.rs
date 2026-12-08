@@ -63,7 +63,6 @@ const Z_TOAST: i32 = 3000;
 
 /// Build the body of every toast that lacks one, parenting it to the stack
 /// root (spawned on first need).
-#[allow(clippy::too_many_arguments, clippy::type_complexity)]
 pub(crate) fn reconcile_toast_ui(
     mut commands: Commands,
     palette: Res<ColorPalette>,
@@ -244,7 +243,6 @@ pub(crate) fn reconcile_toast_ui(
 
 /// Drive every styled toast each frame. Every write compares first: a settled
 /// stack dirties no `Node` and so costs no layout.
-#[allow(clippy::type_complexity, clippy::too_many_arguments)]
 pub(crate) fn tick_toasts(
     time: Res<Time>,
     tokens: Res<Tokens>,

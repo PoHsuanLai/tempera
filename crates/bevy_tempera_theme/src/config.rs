@@ -281,12 +281,26 @@ impl Tokens {
 }
 
 impl Default for Tokens {
+    /// The tokens of [`ThemeConfig::default`], declared directly (base 4,
+    /// comfortable, medium: 28 / 32 / 44) so no validation can fail.
+    /// `the_default_tokens_match_what_build_produces` ties this to the
+    /// validating path.
     fn default() -> Self {
-        // The default config is checked coherent by
-        // `the_default_config_is_coherent`, so this cannot panic.
-        ThemeConfig::default()
-            .build()
-            .expect("the default ThemeConfig is coherent")
+        let config = ThemeConfig {
+            base: Base::FOUR,
+            density: Density::Comfortable,
+            text: TextScale::Medium,
+        };
+        Tokens {
+            scale: Scale::new(config.base),
+            sizing: Sizing {
+                control_sm: ControlHeight::px(28.0),
+                control_md: ControlHeight::px(32.0),
+                control_lg: ControlHeight::px(44.0),
+            },
+            motion: Motion::STANDARD,
+            config,
+        }
     }
 }
 
@@ -311,9 +325,14 @@ mod tests {
 
     #[test]
     fn the_default_config_is_coherent() {
-        // `Tokens::default` unwraps this, and several resources derive
-        // `Default` through it.
         assert!(ThemeConfig::default().build().is_ok());
+    }
+
+    #[test]
+    fn the_default_tokens_match_what_build_produces() {
+        // `Tokens::default` is declared by hand so it cannot fail; this keeps
+        // it from drifting away from the validating path.
+        assert_eq!(Tokens::default(), ThemeConfig::default().build().unwrap());
     }
 
     #[test]

@@ -1,46 +1,23 @@
 #![cfg_attr(docsrs, feature(doc_cfg))]
-//! Keybinds and commands for a content-agnostic application shell.
+//! Keybinds and commands for a content-agnostic application shell: declarative
+//! chords, rebindable persistence and a command registry. The app supplies the
+//! meaning. Chords are matched here against `ButtonInput<KeyCode>`, not with
+//! `leafwing-input-manager`.
 //!
-//! This crate knows nothing about what the host application *does*. It
-//! provides the machinery every keyboard-driven app needs — declarative
-//! chords, rebindable persistence, and a command registry — and lets the
-//! app supply the meaning.
+//! # Key types
 //!
-//! # What this provides
-//!
-//! Chord matching is done here, against Bevy's `ButtonInput<KeyCode>`
-//! (this crate does not use `leafwing-input-manager`). It provides:
-//! - [`Chord`] — declarative, platform-aware chord spelling. `Cmd` resolves
-//!   to Super on macOS and Control elsewhere, so bindings are written once.
-//! - **Commands as entities.** A command carries its own id, label, chord,
-//!   handler, and optional condition. One registration feeds the command
-//!   palette, the keybinding, the settings UI, and tooltip hints.
-//! - **Persistence** keyed on command id (not the action enum), so adding or
-//!   removing actions never corrupts a user's saved keybinds.
-//! - **Conditions**, so two commands can share a chord and disambiguate on
-//!   application state rather than on focus.
-//!
-//! # Why conditions rather than focus scopes
-//!
-//! The obvious design — "the focused widget owns a scope, and scopes shadow
-//! each other" — cannot express the cases that matter. In VS Code, `Escape`
-//! means close-the-suggest-popup, then collapse-multi-cursor, then
-//! close-find, then unfocus-terminal: four handlers in the *same* focus
-//! context, discriminated by state. Focus scoping has nothing to say there.
-//!
-//! It also does not fit chord matching. Chords are read from
-//! `ButtonInput<KeyCode>`, a global *state* resource, while Bevy's focus
-//! bubbling (`bevy_input_focus`) dispatches a *stream* of events. By the time
-//! a chord is matched, the routing information that focus would filter on is
-//! gone — and chords inherently need state, not edges. Bevy's own discussion
-//! of this (bevyengine/bevy#15374) has been open since 2024 without a
-//! shipped answer.
-//!
-//! So conditions do the discriminating instead. A condition is an ordinary
-//! Bevy run condition — any read-only system returning `bool` — which means
-//! `.and_then()`, `.or_else()` and `not()` compose for free, and the app writes plain
-//! typed systems rather than a string DSL. Focus becomes one condition among
-//! many rather than a privileged mechanism.
+//! - [`Chord`]: platform-aware chord spelling; `Cmd` is Super on macOS and Control
+//!   elsewhere.
+//! - Commands are entities carrying an id, label, chord, handler and optional
+//!   condition, so one registration feeds the palette, the keybinding, the settings
+//!   UI and tooltip hints.
+//! - Persistence is keyed on command id, so adding or removing actions never
+//!   corrupts saved keybinds.
+//! - Conditions are ordinary Bevy run conditions (`.and()`, `not()` compose), so
+//!   two commands can share a chord and disambiguate on application state rather
+//!   than on focus.
+//! - While a text field has focus, its own input does not dispatch; see
+//!   [`dispatch_commands`], `DispatchWhileTyping` and `FiresWhileTyping`.
 
 #![forbid(unsafe_code)]
 

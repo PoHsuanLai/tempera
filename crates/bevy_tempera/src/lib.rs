@@ -150,7 +150,7 @@ pub mod prelude {
     pub use crate::select::{
         Select, SelectOption, SelectOptions, SelectPlugin, SelectStyle, SelectValue, spawn_select,
     };
-    pub use crate::separator::{SeparatorAxis, SeparatorPlugin, SeparatorStyle, spawn_separator};
+    pub use crate::separator::{SeparatorAxis, SeparatorPlugin, spawn_separator};
     pub use crate::setting_row::{
         SettingRow, SettingRowControl, SettingRowDescription, SettingRowLabel, SettingRowPlugin,
         SettingRowSpec, SettingRowStyle, SettingRowTokens, SettingSection, spawn_section_header,
