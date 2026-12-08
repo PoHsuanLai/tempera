@@ -48,6 +48,9 @@ unchanged by the crate rename; the renames in Changed are separate.
   declare their colour with Feathers' components, and `theme::tokens` holds the keys:
   `feathers.window.bg`, `feathers.text.main`, `feathers.text.dim` and
   `feathers.focus.ring` are shared with Feathers' widgets, the rest are `tempera.*`.
+  The palette sets the base colour of those four shared keys; contextual (`ThemeContext`)
+  overrides stay the host's. `ThemeConfig` also syncs once before `Startup`
+  (`ThemeSystems::SyncConfig` for ordering).
   `ThemeTextColor` paints an existing `TextColor` (put it on the `Text` entity).
   `contrast_ratio(a, b)` (WCAG 2.x).
 

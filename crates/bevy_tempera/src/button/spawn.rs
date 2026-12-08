@@ -320,6 +320,42 @@ mod recipe_tests {
     use super::*;
     use crate::theme::ColorPalette;
 
+    /// A variant's label token, resolved through `UiTheme`, is the colour the
+    /// variant's recipe gives its text.
+    #[test]
+    fn each_label_token_resolves_to_the_variants_text_colour() {
+        use crate::theme::{ThemeToken, UiTheme};
+        use bevy_feathers::theme::SurfaceLevel;
+        let p = ColorPalette::dark();
+        let mut app = App::new();
+        app.insert_resource(p.clone())
+            .add_plugins(crate::theme::TemperaThemePlugin);
+        let theme = app.world().resource::<UiTheme>();
+        for variant in [
+            ButtonVariant::Default,
+            ButtonVariant::Secondary,
+            ButtonVariant::Destructive,
+            ButtonVariant::Outline,
+            ButtonVariant::Ghost,
+            ButtonVariant::Bare,
+            ButtonVariant::Link,
+        ] {
+            let want = match variant.grid() {
+                Some((surface, emphasis, reactivity)) => {
+                    visuals(surface, emphasis, reactivity, &p, p.background).text
+                }
+                // `Link` draws `primary` as text.
+                None => p.primary,
+            };
+            let token: ThemeToken = label_token(variant);
+            assert_eq!(
+                theme.context_color(&token, SurfaceLevel::Base),
+                want,
+                "{variant:?}"
+            );
+        }
+    }
+
     /// Every variant's resolved colours, before and after the grid refactor.
     ///
     /// The grid is a *re-expression*, not a redesign: it had to reproduce

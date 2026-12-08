@@ -126,31 +126,54 @@ pub fn entries(palette: &ColorPalette) -> [(ThemeToken, Color); 22] {
     ]
 }
 
-/// The props that would bring `theme` in line with `palette`, or `None` if it
+/// The shared Feathers keys: tempera's palette sets their base colour but the
+/// host theme owns what they point at.
+const SHARED: [ThemeToken; 4] = [BACKGROUND, FOREGROUND, MUTED_FOREGROUND, RING];
+
+/// The edits that would bring `theme` in line with `palette`, or `None` if it
 /// already is.
+///
+/// For a shared Feathers key the host already assigns, the palette colour goes
+/// into that assignment's semantic token's base colour, and the assignment and
+/// the host's contextual overrides stay as they are, so `ThemeContext` shading
+/// still applies. Every other key (and a shared key nobody assigned) gets its
+/// own semantic token.
 ///
 /// Read-only on purpose: the caller takes `ResMut<UiTheme>` and only writes
 /// through it when this returns `Some`, so an unchanged palette never marks the
 /// theme changed (which would repaint every themed node).
 pub(crate) fn pending(theme: &UiTheme, palette: &ColorPalette) -> Option<ThemeProps> {
-    let fresh = ThemeProps::new_non_contextual(entries(palette).into_iter().collect());
-    let stale = fresh
-        .token_assignments
-        .iter()
-        .any(|(t, s)| theme.0.token_assignments.get(t) != Some(s))
-        || fresh
-            .semantic_base
-            .iter()
-            .any(|(s, c)| theme.0.semantic_base.get(s) != Some(c));
-    stale.then_some(fresh)
+    let mut edits = ThemeProps::default();
+    for (token, color) in entries(palette) {
+        let existing = theme.0.token_assignments.get(&token);
+        if let (Some(semantic), true) = (existing, SHARED.contains(&token)) {
+            if theme.0.semantic_base.get(semantic) != Some(&color) {
+                edits.semantic_base.insert(semantic.clone(), color);
+            }
+            continue;
+        }
+        // Our own semantic token, named after the key.
+        let own = ThemeProps::new_non_contextual([(token.clone(), color)].into());
+        let (semantic, _) = own.semantic_base.iter().next().expect("one entry");
+        if existing != own.token_assignments.get(&token) {
+            edits
+                .token_assignments
+                .extend(own.token_assignments.clone());
+        }
+        if theme.0.semantic_base.get(semantic) != Some(&color) {
+            edits.semantic_base.extend(own.semantic_base.clone());
+        }
+    }
+    (!edits.token_assignments.is_empty() || !edits.semantic_base.is_empty()).then_some(edits)
 }
 
-/// Merge `fresh` into `theme`. A merge, not a replace: a host's other Feathers
-/// tokens survive, and a host theme that pointed one of our keys elsewhere is
-/// overruled, because the palette is the source of truth for them.
-pub(crate) fn apply(theme: &mut UiTheme, fresh: ThemeProps) {
-    theme.0.token_assignments.extend(fresh.token_assignments);
-    theme.0.semantic_base.extend(fresh.semantic_base);
+/// Merge `edits` into `theme`. A merge, not a replace: a host's other Feathers
+/// tokens and contextual overrides survive, and a host theme that pointed one
+/// of our own keys elsewhere is overruled, because the palette is the source of
+/// truth for them.
+pub(crate) fn apply(theme: &mut UiTheme, edits: ThemeProps) {
+    theme.0.token_assignments.extend(edits.token_assignments);
+    theme.0.semantic_base.extend(edits.semantic_base);
 }
 
 #[cfg(test)]
@@ -289,6 +312,49 @@ mod tests {
         // ...and the next frame puts them back before anything repaints.
         app.update();
         assert_eq!(colours(&app, e).0, ColorPalette::dark().card);
+    }
+
+    #[test]
+    fn shared_keys_keep_the_hosts_assignment_and_contextual_overrides() {
+        use bevy_feathers::dark_theme::create_dark_theme;
+        use bevy_feathers::theme::SurfaceLevel;
+        let mut app = app();
+        let host = create_dark_theme();
+        let assigned = host.token_assignments[&FOREGROUND].clone();
+        let floating = host
+            .semantic_overrides
+            .get(&SurfaceLevel::Floating)
+            .cloned();
+        app.world_mut().insert_resource(UiTheme(host));
+        app.update();
+        let theme = app.world().resource::<UiTheme>();
+        let dark = ColorPalette::dark();
+        assert_eq!(theme.0.token_assignments[&FOREGROUND], assigned);
+        assert_eq!(
+            theme.context_color(&FOREGROUND, SurfaceLevel::Base),
+            dark.foreground
+        );
+        assert_eq!(
+            theme.0.semantic_overrides.get(&SurfaceLevel::Floating),
+            floating.as_ref()
+        );
+        // A host override for a shared key still wins in its own context.
+        let mut host = create_dark_theme();
+        host.semantic_overrides
+            .entry(SurfaceLevel::Floating)
+            .or_default()
+            .insert(assigned, Color::WHITE);
+        app.world_mut().insert_resource(UiTheme(host));
+        app.update();
+        let theme = app.world().resource::<UiTheme>();
+        assert_eq!(
+            theme.context_color(&FOREGROUND, SurfaceLevel::Floating),
+            Color::WHITE
+        );
+        assert_eq!(
+            theme.context_color(&FOREGROUND, SurfaceLevel::Base),
+            dark.foreground
+        );
     }
 
     #[test]
