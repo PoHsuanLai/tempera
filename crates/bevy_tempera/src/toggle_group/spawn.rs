@@ -10,10 +10,15 @@ use crate::theme::{
 /// Tokens read by toggle-group spawn / paint systems.
 #[derive(SystemParam)]
 pub struct ToggleGroupStyle<'w> {
+    /// The colour palette.
     pub palette: Res<'w, ColorPalette>,
+    /// Control geometry from the theme.
     pub metrics: Metrics<'w>,
+    /// The spacing scale.
     pub spacing: Res<'w, Spacing>,
+    /// The type ramp.
     pub typography: Res<'w, Typography>,
+    /// The font handles.
     pub font: Res<'w, FontHandle>,
 }
 
@@ -22,11 +27,14 @@ pub struct ToggleGroupStyle<'w> {
 /// `ValueChange` and applied by the app (or an opt-in self-update observer).
 #[derive(Clone, Debug)]
 pub struct ToggleGroupItem {
+    /// The button's text.
     pub label: String,
+    /// Whether the item starts selected.
     pub selected: bool,
 }
 
 impl ToggleGroupItem {
+    /// An unselected item with this label.
     #[must_use]
     pub fn new(label: impl Into<String>) -> Self {
         Self {
@@ -35,6 +43,7 @@ impl ToggleGroupItem {
         }
     }
 
+    /// Marks the item as initially selected.
     #[must_use]
     pub fn selected(mut self) -> Self {
         self.selected = true;

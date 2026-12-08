@@ -94,7 +94,9 @@ pub struct MenuItemActivated {
     /// The activated item row.
     #[event_target]
     pub item: Entity,
+    /// The caller's id for the item, from [`MenuItemSpec::new`].
     pub id: String,
+    /// The spec's `origin` entity, echoed back; `None` if it had none.
     pub origin: Option<Entity>,
 }
 
@@ -134,6 +136,7 @@ pub struct MenuRootMarker;
 #[derive(Component, Debug, Clone, Reflect)]
 #[reflect(Component)]
 pub struct TemperaMenuItem {
+    /// The caller's id for the row.
     pub id: String,
     /// Mirrors [`MenuItemSpec::origin`], echoed back on activation.
     pub origin: Option<Entity>,
@@ -193,8 +196,10 @@ impl Default for SubmenuTimings {
 #[derive(EntityEvent, Clone, Debug, Reflect)]
 #[reflect(Event)]
 pub struct MenuLevelOpened {
+    /// The popup that was spawned.
     #[event_target]
     pub popup: Entity,
+    /// The items to build rows for.
     pub items: Vec<MenuItemSpec>,
     /// `0` for the root popup, `1` for its submenus, and so on.
     pub depth: u8,
@@ -202,6 +207,7 @@ pub struct MenuLevelOpened {
     pub parent_item: Option<Entity>,
 }
 
+/// Ordering for the menu systems.
 #[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum MenuSystems {
     /// Spawns requested menus.

@@ -1,4 +1,5 @@
 #![cfg_attr(docsrs, feature(doc_cfg))]
+#![warn(missing_docs)]
 //! Tempera — theme-aware UI widgets for `bevy_ui`.
 //!
 //! Each widget is its own Bevy plugin. Add the widget plugins you want,
@@ -24,6 +25,18 @@
 //!     .add_plugins(TemperaPlugins)
 //!     .run();
 //! ```
+//!
+//! ## Features
+//!
+//! - `dock`: dock chrome in [`dock`], and the dock itself as `dock_core`
+//!   (`bevy_tempera_dock`).
+//! - `input`: command-backed shortcuts and menu registries in [`input`], and the
+//!   command/chord crate as `input_core` (`bevy_tempera_input`).
+//!
+//! With a feature on, depend on `bevy_tempera` alone: the unstyled crate is
+//! re-exported next to the styled module that dresses it, so
+//! `bevy_tempera::dock_core::TemperaDockPlugin` and
+//! `bevy_tempera::input_core::chord::key` need no second dependency line.
 //!
 //! ## Widgets propose, the app decides
 //!
@@ -55,6 +68,24 @@ pub use bevy_tempera_theme as theme;
 /// Opt-in arrow-key directional navigation, from `bevy_tempera_widgets`. Not added
 /// by [`TemperaPlugins`]: key bindings are the host's. See the module docs.
 pub use bevy_tempera_widgets::directional;
+
+/// The unstyled dock (layout tree, resize, persistence), re-exported from
+/// `bevy_tempera_dock` under the `dock` feature so `bevy_tempera` is the only
+/// dependency a host needs. The styled chrome for it is the [`dock`] module.
+///
+/// A sibling of `dock` rather than nested in it: `dock` is the styled layer
+/// (as `bevy_feathers` is to `bevy_ui_widgets`), and the `_core` suffix keeps
+/// the two from sharing a path.
+#[cfg(feature = "dock")]
+#[cfg_attr(docsrs, doc(cfg(feature = "dock")))]
+pub use bevy_tempera_dock as dock_core;
+
+/// Keybinds and commands (chords, `When`, rebinding), re-exported from
+/// `bevy_tempera_input` under the `input` feature. The styled integration
+/// (command-backed tooltips and menu registries) is the [`input`] module.
+#[cfg(feature = "input")]
+#[cfg_attr(docsrs, doc(cfg(feature = "input")))]
+pub use bevy_tempera_input as input_core;
 
 pub mod menu_tokens;
 
@@ -92,10 +123,11 @@ pub mod tree_row;
 pub use self_update::TemperaSelfUpdatePlugin;
 pub use theme::{
     Base, ColorPalette, ControlHeight, ControlSize, Density, FontHandle, Gap, Incoherent, Metrics,
-    Radius, Scale, Sizing, Spacing, Step, TextScale, TextSize, ThemeConfig, ThemePlugin, Tokens,
-    Typography,
+    Radius, Scale, Sizing, Spacing, Step, TemperaThemePlugin, TextScale, TextSize, ThemeConfig,
+    Tokens, Typography,
 };
 
+/// The common imports: every widget's plugin, style and spawn helper.
 pub mod prelude {
     pub use crate::anim::{
         Animatable, Easing, ReducedMotion, Transition, TransitionPlugin, TransitionSystems,
@@ -105,7 +137,7 @@ pub mod prelude {
         IconTint, Selected, TemperaButton, spawn_button, spawn_button_sized,
     };
     pub use crate::card::{
-        Card, CardBody, CardChevron, CardHeader, CardParts, CardPlugin, CardStyle, CardTokens,
+        Card, CardBody, CardChevron, CardHeader, CardParts, CardStyle, CardStylePlugin, CardTokens,
         spawn_card,
     };
     pub use crate::checkbox::{
@@ -115,46 +147,49 @@ pub mod prelude {
     pub use crate::command::{
         Command, CommandActivated, CommandEmpty, CommandGroup, CommandGroupHeading, CommandHidden,
         CommandInput, CommandInputRow, CommandItem, CommandItemLabel, CommandItemSpec,
-        CommandItemSpecExt, CommandList, CommandMatchSpan, CommandPlugin, CommandQuery,
-        CommandSection, CommandStyle, CommandSystems, MatchRanges, spawn_command,
-        spawn_command_with_icon,
+        CommandItemSpecExt, CommandList, CommandMatchSpan, CommandQuery, CommandSection,
+        CommandSpec, CommandStyle, CommandStylePlugin, CommandSystems, MatchRanges, spawn_command,
+        spawn_command_with,
     };
     pub use crate::context_menu::{
-        ContextMenuPlugin, MenuItemShortcutExt, MenuItemSpec, MenuRequest, OpenContextMenu,
+        ContextMenuStylePlugin, MenuItemShortcutExt, MenuItemSpec, MenuRequest, OpenContextMenu,
     };
     pub use crate::cursor::{
         CursorIconPlugin, DefaultCursor, EntityCursor, OverrideCursor, SystemCursorIcon,
     };
     pub use crate::dialog::{
         DEFAULT_DIALOG_Z, Dialog, DialogBackdrop, DialogCard, DialogClose, DialogConfig,
-        DialogContent, DialogDismissed, DialogParts, DialogPlugin, DialogStyle, ModalDialog,
+        DialogContent, DialogDismissed, DialogParts, DialogStyle, DialogStylePlugin, ModalDialog,
         ModalDialogBarrier, RequestClose, spawn_dialog,
     };
     pub use crate::dropdown_menu::{
-        Dropdown, DropdownItems, DropdownMenuPlugin, DropdownStyle, spawn_dropdown,
+        Dropdown, DropdownItems, DropdownMenuStylePlugin, DropdownStyle, spawn_dropdown,
     };
-    pub use crate::kbd::{KbdColors, KbdPlugin, KbdStyle, Repaint, spawn_kbd, spawn_kbd_in};
+    pub use crate::kbd::{
+        KbdColors, KbdSpec, KbdStyle, KbdStylePlugin, Repaint, spawn_kbd, spawn_kbd_with,
+    };
     pub use crate::list_row::{
-        ListRow, ListRowBadge, ListRowId, ListRowLead, ListRowMeta, ListRowParts, ListRowPlugin,
-        ListRowSpec, ListRowStyle, ListRowSubtitle, ListRowTitle, ListRowTokens, ListRowTrail,
-        spawn_list_row,
+        ListRow, ListRowBadge, ListRowId, ListRowLead, ListRowMeta, ListRowParts, ListRowSpec,
+        ListRowStyle, ListRowStylePlugin, ListRowSubtitle, ListRowTitle, ListRowTokens,
+        ListRowTrail, spawn_list_row,
     };
     pub use crate::menu_tokens::{MenuStyle, MenuTokens};
     pub use crate::number_field::{
-        NumberField, NumberFieldKind, NumberFieldPlugin, NumberFieldRange, NumberFieldStep,
-        NumberFieldStyle, NumberFieldValue, spawn_number_field,
+        NumberField, NumberFieldKind, NumberFieldRange, NumberFieldStep, NumberFieldStyle,
+        NumberFieldStylePlugin, NumberFieldValue, spawn_number_field,
     };
     pub use crate::progress::{
-        Progress, ProgressFill, ProgressPlugin, ProgressStyle, ProgressValue, spawn_progress,
+        Progress, ProgressFill, ProgressStyle, ProgressStylePlugin, ProgressValue, spawn_progress,
     };
     pub use crate::select::{
-        Select, SelectOption, SelectOptions, SelectPlugin, SelectStyle, SelectValue, spawn_select,
+        Select, SelectOption, SelectOptions, SelectStyle, SelectStylePlugin, SelectValue,
+        spawn_select,
     };
-    pub use crate::separator::{SeparatorAxis, SeparatorPlugin, spawn_separator};
+    pub use crate::separator::{SeparatorAxis, SeparatorStylePlugin, spawn_separator};
     pub use crate::setting_row::{
-        SettingRow, SettingRowControl, SettingRowDescription, SettingRowLabel, SettingRowPlugin,
-        SettingRowSpec, SettingRowStyle, SettingRowTokens, SettingSection, spawn_section_header,
-        spawn_setting_row,
+        SettingRow, SettingRowControl, SettingRowDescription, SettingRowLabel, SettingRowSpec,
+        SettingRowStyle, SettingRowStylePlugin, SettingRowTokens, SettingSection,
+        spawn_section_header, spawn_setting_row,
     };
     pub use crate::slider::{
         Slider, SliderRange, SliderSize, SliderStep, SliderStyle, SliderStylePlugin, SliderThumb,
@@ -164,31 +199,34 @@ pub mod prelude {
         Switch, SwitchSize, SwitchStyle, SwitchStylePlugin, SwitchThumb, spawn_switch,
     };
     pub use crate::tabs::{
-        SelectedTab, Tab, TabIndicator, TabList, Tabs, TabsPlugin, TabsStyle, spawn_tabs,
+        SelectedTab, Tab, TabIndicator, TabList, Tabs, TabsStyle, TabsStylePlugin, spawn_tabs,
     };
     pub use crate::text_input::{
-        BevyTextInput, EditableText, EditableTextFilter, SubmitText, TextCursorStyle, TextEdit,
-        TextInput, TextInputHandle, TextInputPlaceholder, TextInputStyle, TextInputStylePlugin,
-        TextInputVariant, TextReadWriteMode, spawn_text_input,
+        BevyTextInput, EditableText, EditableTextFilter, TextCursorStyle, TextEdit, TextInput,
+        TextInputHandle, TextInputPlaceholder, TextInputSpec, TextInputStyle, TextInputStylePlugin,
+        TextInputVariant, TextReadWriteMode, TextSubmitted, spawn_text_input,
+        spawn_text_input_with,
     };
-    pub use crate::theme::{ColorPalette, FontHandle, Spacing, ThemePlugin, Typography};
+    pub use crate::theme::{ColorPalette, FontHandle, Spacing, TemperaThemePlugin, Typography};
     pub use crate::toast::{
         ProgressToast, Toast, ToastConfig, ToastDismissReason, ToastDismissed, ToastDismissible,
-        ToastDuration, ToastExpired, ToastMessage, ToastPlugin, ToastPosition, ToastShowProgress,
-        ToastSpec, ToastStack, ToastState, ToastTitle, ToastVariant, complete as complete_toast,
-        progress as progress_toast, spawn as spawn_toast, spawn_error as spawn_toast_error,
+        ToastDuration, ToastExpired, ToastMessage, ToastPosition, ToastShowProgress, ToastSpec,
+        ToastStack, ToastState, ToastStylePlugin, ToastTitle, ToastVariant,
+        complete as complete_toast, progress as progress_toast, spawn as spawn_toast,
+        spawn_error as spawn_toast_error,
     };
     pub use crate::toggle_group::{
         RadioButton, RadioGroup, ToggleGroup, ToggleGroupItem, ToggleGroupKind, ToggleGroupStyle,
         ToggleGroupStylePlugin, ToggleItem, spawn_toggle_group,
     };
     pub use crate::tooltip::{
-        Tooltip, TooltipArrow, TooltipClosed, TooltipHover, TooltipOpened, TooltipPlugin,
-        TooltipPopup, TooltipPosition, TooltipShortcutExt, TooltipSide, TooltipStyle,
+        Tooltip, TooltipArrow, TooltipClosed, TooltipHover, TooltipOpened, TooltipPopup,
+        TooltipPosition, TooltipShortcutExt, TooltipSide, TooltipStyle, TooltipStylePlugin,
     };
     pub use crate::tree_row::{
         ChevronState, TreeRow, TreeRowChevron, TreeRowExpanded, TreeRowHeader, TreeRowLabel,
-        TreeRowPlugin, TreeRowSpec, TreeRowStyle, TreeRowSuffix, TreeRowTokens, spawn_tree_row,
+        TreeRowSpec, TreeRowStyle, TreeRowStylePlugin, TreeRowSuffix, TreeRowTokens,
+        spawn_tree_row,
     };
     pub use crate::{TemperaPlugins, TemperaSelfUpdatePlugin, TemperaSystems};
 }
@@ -275,13 +313,13 @@ impl Plugin for TemperaCorePlugin {
 /// Plugin group that registers the theme and every styled widget.
 ///
 /// [`TemperaCorePlugin`] (which asserts the host's prerequisites) and
-/// `ThemePlugin` come first; the widget plugins follow. Like
+/// `TemperaThemePlugin` come first; the widget plugins follow. Like
 /// `bevy_ui_widgets::UiWidgetsPlugins`, individual plugins can be disabled or
 /// replaced through [`PluginGroup::set`] / `disable`, or the widget plugins can
 /// be added one by one instead.
 ///
-/// `ThemePlugin` is added here and nowhere else; a widget plugin added on its
-/// own expects the host to have added `ThemePlugin`.
+/// `TemperaThemePlugin` is added here and nowhere else; a widget plugin added on its
+/// own expects the host to have added `TemperaThemePlugin`.
 ///
 /// The host supplies Bevy's own plugins: `DefaultPlugins` already contains the
 /// ones tempera needs, and the host adds `TabNavigationPlugin`,
@@ -308,35 +346,35 @@ impl PluginGroup for TemperaPlugins {
         let group = PluginGroupBuilder::start::<Self>()
             .add(TemperaCorePlugin)
             .add(bevy_tempera_widgets::TemperaWidgetsPlugin)
-            .add(theme::ThemePlugin)
-            .add(context_menu::ContextMenuPlugin)
+            .add(theme::TemperaThemePlugin)
+            .add(context_menu::ContextMenuStylePlugin)
             .add(button::ButtonStylePlugin)
             .add(slider::SliderStylePlugin)
-            .add(card::CardPlugin)
+            .add(card::CardStylePlugin)
             .add(checkbox::CheckboxStylePlugin)
             .add(switch::SwitchStylePlugin)
             .add(toggle_group::ToggleGroupStylePlugin)
-            .add(separator::SeparatorPlugin)
-            .add(progress::ProgressPlugin)
-            .add(kbd::KbdPlugin)
-            .add(tabs::TabsPlugin)
-            .add(dialog::DialogPlugin)
-            .add(dropdown_menu::DropdownMenuPlugin)
+            .add(separator::SeparatorStylePlugin)
+            .add(progress::ProgressStylePlugin)
+            .add(kbd::KbdStylePlugin)
+            .add(tabs::TabsStylePlugin)
+            .add(dialog::DialogStylePlugin)
+            .add(dropdown_menu::DropdownMenuStylePlugin)
             .add(text_input::TextInputStylePlugin)
-            .add(number_field::NumberFieldPlugin)
-            .add(tooltip::TooltipPlugin)
-            .add(toast::ToastPlugin)
-            .add(command::CommandPlugin)
-            .add(tree_row::TreeRowPlugin)
-            .add(list_row::ListRowPlugin)
-            .add(setting_row::SettingRowPlugin)
-            .add(select::SelectPlugin);
+            .add(number_field::NumberFieldStylePlugin)
+            .add(tooltip::TooltipStylePlugin)
+            .add(toast::ToastStylePlugin)
+            .add(command::CommandStylePlugin)
+            .add(tree_row::TreeRowStylePlugin)
+            .add(list_row::ListRowStylePlugin)
+            .add(setting_row::SettingRowStylePlugin)
+            .add(select::SelectStylePlugin);
         // `bevy_tempera_input` and `bevy_tempera_dock` are optional integrations: their
         // plugins are in the group only when the matching feature is on. The
         // base plugins (`TemperaInputPlugin`, `TemperaDockPlugin`) are the
         // host's to add; these only dress them.
         #[cfg(feature = "input")]
-        let group = group.add(input::TemperaInputWidgetsPlugin);
+        let group = group.add(input::TemperaInputStylePlugin);
         #[cfg(feature = "dock")]
         let group = group.add(dock::TemperaDockStylePlugin);
         group
@@ -367,7 +405,7 @@ pub enum TemperaSystems {
 /// Run condition for a widget's repaint system: true when [`ColorPalette`]
 /// changed, any `W` was just spawned, any entity's [`Hovered`](bevy::picking::hover::Hovered)
 /// state changed, or [`Pressed`](bevy::ui::Pressed) was added or removed.
-pub fn repaint_needed<W: Component>(
+pub(crate) fn repaint_needed<W: Component>(
     palette: Res<theme::ColorPalette>,
     touched: Query<
         (),
@@ -390,7 +428,7 @@ pub fn repaint_needed<W: Component>(
 /// [`repaint_needed`] for a widget with extra per-entity change triggers `F`
 /// (e.g., `Changed<Checked>`, `Changed<InteractionDisabled>`). Also triggers
 /// when [`InteractionDisabled`](bevy::ui::InteractionDisabled) is removed.
-pub fn repaint_needed_on<W: Component, F: bevy::ecs::query::QueryFilter + 'static>(
+pub(crate) fn repaint_needed_on<W: Component, F: bevy::ecs::query::QueryFilter + 'static>(
     palette: Res<theme::ColorPalette>,
     touched: Query<
         (),
@@ -418,7 +456,7 @@ pub fn repaint_needed_on<W: Component, F: bevy::ecs::query::QueryFilter + 'stati
 ///
 /// `Changed<Checked>` cannot see a removal, so a checkbox or switch unchecked
 /// from code needs this alongside it.
-pub fn checked_removed_on<W: Component>(
+pub(crate) fn checked_removed_on<W: Component>(
     mut removed: RemovedComponents<bevy::ui::Checked>,
     widgets: Query<(), With<W>>,
 ) -> bool {
@@ -469,27 +507,27 @@ mod umbrella_tests {
         assert_added!(
             crate::TemperaCorePlugin,
             crate::button::ButtonStylePlugin,
-            crate::card::CardPlugin,
+            crate::card::CardStylePlugin,
             crate::checkbox::CheckboxStylePlugin,
-            crate::command::CommandPlugin,
-            crate::context_menu::ContextMenuPlugin,
-            crate::dialog::DialogPlugin,
-            crate::dropdown_menu::DropdownMenuPlugin,
-            crate::kbd::KbdPlugin,
-            crate::list_row::ListRowPlugin,
-            crate::number_field::NumberFieldPlugin,
-            crate::progress::ProgressPlugin,
-            crate::select::SelectPlugin,
-            crate::separator::SeparatorPlugin,
-            crate::setting_row::SettingRowPlugin,
+            crate::command::CommandStylePlugin,
+            crate::context_menu::ContextMenuStylePlugin,
+            crate::dialog::DialogStylePlugin,
+            crate::dropdown_menu::DropdownMenuStylePlugin,
+            crate::kbd::KbdStylePlugin,
+            crate::list_row::ListRowStylePlugin,
+            crate::number_field::NumberFieldStylePlugin,
+            crate::progress::ProgressStylePlugin,
+            crate::select::SelectStylePlugin,
+            crate::separator::SeparatorStylePlugin,
+            crate::setting_row::SettingRowStylePlugin,
             crate::slider::SliderStylePlugin,
             crate::switch::SwitchStylePlugin,
-            crate::tabs::TabsPlugin,
+            crate::tabs::TabsStylePlugin,
             crate::text_input::TextInputStylePlugin,
-            crate::toast::ToastPlugin,
+            crate::toast::ToastStylePlugin,
             crate::toggle_group::ToggleGroupStylePlugin,
-            crate::tooltip::TooltipPlugin,
-            crate::tree_row::TreeRowPlugin,
+            crate::tooltip::TooltipStylePlugin,
+            crate::tree_row::TreeRowStylePlugin,
         );
     }
 }
@@ -498,7 +536,7 @@ mod umbrella_tests {
 mod styled_widgets_tests {
     use bevy::prelude::*;
 
-    use crate::theme::{Base, StyledNode, ThemeConfig, ThemePlugin};
+    use crate::theme::{Base, StyledNode, TemperaThemePlugin, ThemeConfig};
 
     /// Every widget that declares a `StyledNode` follows a base change.
     ///
@@ -519,7 +557,7 @@ mod styled_widgets_tests {
     #[test]
     fn declaring_a_styled_node_is_enough_to_follow_the_theme() {
         let mut app = App::new();
-        app.add_plugins(ThemePlugin);
+        app.add_plugins(TemperaThemePlugin);
 
         let e = app
             .world_mut()
@@ -538,8 +576,7 @@ mod styled_widgets_tests {
             base: Base::EIGHT,
             ..default()
         };
-        app.insert_resource(coarse)
-            .insert_resource(coarse.build().expect("base 8 is coherent"));
+        app.insert_resource(coarse);
         app.update();
 
         assert_eq!(

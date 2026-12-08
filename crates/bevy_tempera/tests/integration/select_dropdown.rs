@@ -17,11 +17,11 @@ use bevy::ui::{CalculatedClip, ComputedNode, OverrideClip, UiGlobalTransform};
 use bevy::ui_widgets::{ActiveDescendant, ButtonPlugin, ListBoxPlugin, ValueChange};
 use bevy_tempera::context_menu::{MenuItemActivated, MenuItemSpec, TemperaMenuItem};
 use bevy_tempera::dropdown_menu::{
-    DropdownButton, DropdownMenuPlugin, DropdownPopup, DropdownStyle, spawn_dropdown,
+    DropdownButton, DropdownMenuStylePlugin, DropdownPopup, DropdownStyle, spawn_dropdown,
 };
 use bevy_tempera::select::{
-    OptionId, Select, SelectButton, SelectListBox, SelectOption, SelectPlugin, SelectPopup,
-    SelectStyle, SelectValue, select_self_update, spawn_select,
+    OptionId, Select, SelectButton, SelectListBox, SelectOption, SelectPopup, SelectStyle,
+    SelectStylePlugin, SelectValue, select_self_update, spawn_select,
 };
 
 use super::context_menu_placement::menu_app;
@@ -31,8 +31,8 @@ fn app() -> App {
     app.add_plugins((
         ButtonPlugin,
         ListBoxPlugin,
-        DropdownMenuPlugin,
-        SelectPlugin,
+        DropdownMenuStylePlugin,
+        SelectStylePlugin,
     ));
     app.init_resource::<Activated>().add_observer(
         |on: On<MenuItemActivated>, mut log: ResMut<Activated>| {

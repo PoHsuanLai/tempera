@@ -15,7 +15,9 @@ cargo add bevy_tempera --features dock,input
 | 0.20 | 0.1 |
 
 Features: `dock` styles the dock (divider tint, page-strip chips, section cards);
-`input` adds command-backed tooltip shortcuts and menu registries.
+`input` adds command-backed tooltip shortcuts and menu registries. Each also re-exports
+its crate (`bevy_tempera::dock_core`, `bevy_tempera::input_core`), so `bevy_tempera`
+is the only dependency you need.
 
 ## Crates
 

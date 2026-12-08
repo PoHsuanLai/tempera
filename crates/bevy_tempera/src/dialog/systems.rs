@@ -3,7 +3,7 @@ use bevy::prelude::*;
 use bevy::ui_widgets::RequestClose;
 
 use super::components::{Dialog, DialogCard};
-use super::messages::DialogDismissed;
+use super::events::DialogDismissed;
 
 /// Bridge Bevy's [`RequestClose`] entity event (emitted on barrier click,
 /// Escape inside the modal, or close button click) into a [`DialogDismissed`] entity event

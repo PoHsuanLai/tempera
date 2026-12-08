@@ -50,6 +50,7 @@ pub use components::{SliderFill, SliderSize, SliderTrack};
 pub use spawn::{SliderStyle, spawn_slider};
 pub use systems::slider_self_update;
 
+/// Adds the slider styling systems.
 pub struct SliderStylePlugin;
 
 impl Plugin for SliderStylePlugin {

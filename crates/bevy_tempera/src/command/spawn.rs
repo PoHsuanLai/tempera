@@ -21,10 +21,15 @@ const PALETTE_MAX_LIST_HEIGHT: f32 = 300.0;
 /// hand.
 #[derive(SystemParam)]
 pub struct CommandStyle<'w> {
+    /// The colour palette.
     pub palette: Res<'w, ColorPalette>,
+    /// The spacing scale.
     pub spacing: Res<'w, Spacing>,
+    /// The type ramp.
     pub typography: Res<'w, Typography>,
+    /// The font handles.
     pub font: Res<'w, FontHandle>,
+    /// Style of the embedded text input.
     pub text_input: TextInputStyle<'w>,
 }
 
@@ -33,7 +38,7 @@ pub struct CommandStyle<'w> {
 /// modal backdrop and despawn it on Esc / activation.
 ///
 /// Uses tempera's built-in node-drawn magnifier glyph for the search
-/// icon. Use [`spawn_command_with_icon`] to substitute a rasterized
+/// icon. Use [`spawn_command_with`] to substitute a rasterized
 /// SVG or other `Handle<Image>` — handy for consumers (like dawai)
 /// that already have an icon pipeline.
 ///
@@ -57,20 +62,32 @@ pub fn spawn_command(
     placeholder: impl Into<String>,
     sections: Vec<CommandSection>,
 ) -> Entity {
-    spawn_command_with_icon(commands, style, placeholder, None, sections)
+    spawn_command_with(
+        commands,
+        style,
+        placeholder,
+        sections,
+        CommandSpec::default(),
+    )
 }
 
-/// Variant of [`spawn_command`] that lets the caller supply the
-/// search icon as a `Handle<Image>`. Pass `None` to fall back to
-/// tempera's built-in node-drawn glyph. Dawai uses this to plug in
-/// its rasterized `search.svg` from the existing icon pipeline.
-pub fn spawn_command_with_icon(
+/// What [`spawn_command_with`] varies.
+#[derive(Clone, Debug, Default)]
+pub struct CommandSpec {
+    /// A rasterized search icon; `None` draws the built-in node glyph.
+    pub icon: Option<Handle<SvgAsset>>,
+}
+
+/// [`spawn_command`] with a [`CommandSpec`], e.g. to plug in an app's own
+/// search icon.
+pub fn spawn_command_with(
     commands: &mut Commands,
     style: &CommandStyle,
     placeholder: impl Into<String>,
-    icon: Option<Handle<SvgAsset>>,
     sections: Vec<CommandSection>,
+    spec: CommandSpec,
 ) -> Entity {
+    let CommandSpec { icon } = spec;
     let label_font = style.font.text_font(style.typography.sm);
     let heading_font = style.font.text_font(style.typography.xs);
     let item_font = style.font.text_font(style.typography.sm);
@@ -347,7 +364,7 @@ fn with_alpha(c: Color, a: f32) -> Color {
 /// ring + a small dot at its bottom-right approximating the handle's
 /// stub. Bevy UI doesn't rotate flat-colored Nodes (no rotation in
 /// `UiTransform`), so a true magnifier needs a rasterized SVG —
-/// callers can supply one via [`super::spawn_command_with_icon`].
+/// callers can supply one via [`super::spawn_command_with`].
 fn spawn_search_glyph(commands: &mut Commands, parent: Entity, color: Color) {
     const GLYPH_BOX: f32 = 16.0;
     const RING_DIAMETER: f32 = 10.0;

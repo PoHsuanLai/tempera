@@ -104,6 +104,6 @@ fn log_text_contents(q: Query<&EditableText, (With<BevyTextInput>, Changed<Edita
     }
 }
 
-fn log_submits(on: On<SubmitText>) {
+fn log_submits(on: On<TextSubmitted>) {
     info!("submitted: {:?}", on.text);
 }

@@ -304,22 +304,22 @@ mod dock {
 
 mod popover {
     use super::*;
-    use bevy_tempera::context_menu::{ContextMenuPlugin, MenuItemSpec};
+    use bevy_tempera::context_menu::{ContextMenuStylePlugin, MenuItemSpec};
     use bevy_tempera::dropdown_menu::{
-        DropdownButton, DropdownMenuPlugin, DropdownPopup, DropdownStyle, spawn_dropdown,
+        DropdownButton, DropdownMenuStylePlugin, DropdownPopup, DropdownStyle, spawn_dropdown,
     };
     use bevy_tempera::select::{
-        SelectButton, SelectOption, SelectPlugin, SelectPopup, SelectStyle, spawn_select,
+        SelectButton, SelectOption, SelectPopup, SelectStyle, SelectStylePlugin, spawn_select,
     };
 
     fn popover_host(w: f32, h: f32, s: f32) -> App {
         let mut app = layout_host(w, h, s);
         app.add_plugins((
-            bevy_tempera::theme::ThemePlugin,
-            bevy_tempera::kbd::KbdPlugin,
-            ContextMenuPlugin,
-            DropdownMenuPlugin,
-            SelectPlugin,
+            bevy_tempera::theme::TemperaThemePlugin,
+            bevy_tempera::kbd::KbdStylePlugin,
+            ContextMenuStylePlugin,
+            DropdownMenuStylePlugin,
+            SelectStylePlugin,
         ));
         app.configure_sets(PostUpdate, UiSystems::PostLayout.after(UiSystems::Layout));
         app.add_systems(

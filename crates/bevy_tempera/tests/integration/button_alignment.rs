@@ -46,7 +46,7 @@ fn layout_app() -> App {
     ));
     app.add_plugins(bevy::asset::AssetPlugin::default());
     app.add_plugins(bevy::image::ImagePlugin::default());
-    app.add_plugins(bevy_tempera::theme::ThemePlugin);
+    app.add_plugins(bevy_tempera::theme::TemperaThemePlugin);
     app.init_resource::<UiScale>();
     app.init_resource::<UiSurface>();
     app.init_resource::<bevy::text::RemSize>();

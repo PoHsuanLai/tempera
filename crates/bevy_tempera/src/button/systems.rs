@@ -175,11 +175,11 @@ pub fn repaint_icon_tints(
 mod tests {
     use super::*;
     use crate::button::{Button, ButtonSize, ButtonVariant, IconTint, TemperaButton};
-    use crate::theme::{ColorPalette, ThemePlugin};
+    use crate::theme::{ColorPalette, TemperaThemePlugin};
 
     fn app() -> App {
         let mut app = App::new();
-        app.add_plugins(ThemePlugin)
+        app.add_plugins(TemperaThemePlugin)
             .add_systems(Update, repaint_buttons);
         app
     }
@@ -233,7 +233,7 @@ mod tests {
         // `Color::default()`, which is black. Multiplied with the glyph on a
         // dark toolbar that is an invisible icon, with nothing logged.
         let mut app = App::new();
-        app.add_plugins(ThemePlugin)
+        app.add_plugins(TemperaThemePlugin)
             .add_systems(Update, repaint_icon_tints);
         let want = Color::srgb(0.8, 0.8, 0.85);
         let (_button, icon) = spawn_with_icon(&mut app, IconTint::new(want, Color::WHITE));
@@ -266,7 +266,7 @@ mod tests {
     #[test]
     fn an_icon_tint_follows_the_pointer() {
         let mut app = App::new();
-        app.add_plugins(ThemePlugin)
+        app.add_plugins(TemperaThemePlugin)
             .add_systems(Update, repaint_icon_tints);
         let resting = Color::srgb(0.5, 0.5, 0.5);
         let hover = Color::WHITE;

@@ -5,13 +5,21 @@ use bevy::prelude::*;
 /// values they want — no semantic size variants.
 #[derive(Clone, Copy, Debug)]
 pub struct NumberFieldConfig {
+    /// Width of the value input.
     pub input_width: f32,
+    /// Background of the value input.
     pub input_bg: Color,
+    /// Height of the strip.
     pub height: f32,
+    /// Gap between the segments.
     pub gap: f32,
+    /// Stepper background at rest.
     pub bg: Color,
+    /// Stepper background while hovered.
     pub bg_hover: Color,
+    /// Corner radius of the strip.
     pub border_radius: f32,
+    /// Width of each stepper button.
     pub stepper_width: f32,
 }
 

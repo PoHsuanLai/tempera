@@ -33,11 +33,14 @@ pub struct TemperaButton;
 #[derive(Component, Clone, Copy, Debug, Reflect)]
 #[reflect(Component)]
 pub struct IconTint {
+    /// Tint at rest.
     pub resting: Color,
+    /// Tint while hovered.
     pub hover: Color,
 }
 
 impl IconTint {
+    /// An icon tint that is `resting` until hovered, then `hover`.
     pub const fn new(resting: Color, hover: Color) -> Self {
         Self { resting, hover }
     }
@@ -179,7 +182,7 @@ mod tests {
 
     fn metrics_app() -> App {
         let mut app = App::new();
-        app.add_plugins(crate::theme::ThemePlugin);
+        app.add_plugins(crate::theme::TemperaThemePlugin);
         app
     }
 
@@ -224,8 +227,8 @@ mod tests {
             ..default()
         };
         app.insert_resource(spacious)
-            .insert_resource(spacious.build().expect("spacious is coherent"))
-            .add_plugins(crate::theme::ThemePlugin);
+            .add_plugins(crate::theme::TemperaThemePlugin);
+        app.update();
 
         assert_eq!(
             height_of(&mut app, ButtonSize::Md),
@@ -270,8 +273,8 @@ mod tests {
             };
             let mut app = App::new();
             app.insert_resource(config)
-                .insert_resource(config.build().expect("coherent"))
-                .add_plugins(crate::theme::ThemePlugin);
+                .add_plugins(crate::theme::TemperaThemePlugin);
+            app.update();
 
             let mut state: bevy::ecs::system::SystemState<(Commands, crate::button::ButtonStyle)> =
                 bevy::ecs::system::SystemState::new(app.world_mut());

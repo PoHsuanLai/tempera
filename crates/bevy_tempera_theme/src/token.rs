@@ -42,33 +42,55 @@ use crate::ColorPalette;
 #[reflect(Default, Debug)]
 pub enum ThemeToken {
     // Surfaces
+    /// [`ColorPalette::background`].
     #[default]
     Background,
+    /// [`ColorPalette::card`].
     Card,
+    /// [`ColorPalette::popover`].
     Popover,
     // Foregrounds
+    /// [`ColorPalette::foreground`].
     Foreground,
+    /// [`ColorPalette::card_foreground`].
     CardForeground,
+    /// [`ColorPalette::popover_foreground`].
     PopoverForeground,
     // Action colours
+    /// [`ColorPalette::primary`].
     Primary,
+    /// [`ColorPalette::primary_foreground`].
     PrimaryForeground,
+    /// [`ColorPalette::secondary`].
     Secondary,
+    /// [`ColorPalette::secondary_foreground`].
     SecondaryForeground,
+    /// [`ColorPalette::muted`].
     Muted,
+    /// [`ColorPalette::muted_foreground`].
     MutedForeground,
+    /// [`ColorPalette::accent`].
     Accent,
+    /// [`ColorPalette::accent_foreground`].
     AccentForeground,
+    /// [`ColorPalette::destructive`].
     Destructive,
+    /// [`ColorPalette::destructive_foreground`].
     DestructiveForeground,
     // Lines
+    /// [`ColorPalette::border`].
     Border,
+    /// [`ColorPalette::input`].
     Input,
+    /// [`ColorPalette::ring`].
     Ring,
     // States
+    /// [`ColorPalette::hover`].
     Hover,
+    /// [`ColorPalette::focus`].
     Focus,
     // Modal cover
+    /// [`ColorPalette::scrim`].
     Scrim,
 }
 
@@ -200,12 +222,12 @@ pub fn repaint_theme_tokens(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ThemePlugin;
+    use crate::TemperaThemePlugin;
 
     fn app() -> App {
         let mut app = App::new();
         app.add_plugins(MinimalPlugins)
-            .add_plugins(ThemePlugin)
+            .add_plugins(TemperaThemePlugin)
             .insert_resource(ColorPalette::dark());
         app.update();
         app

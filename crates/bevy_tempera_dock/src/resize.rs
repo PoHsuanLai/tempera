@@ -43,7 +43,7 @@ impl Default for DividerThickness {
 ///
 /// Public because it is the whole of the resize maths and is worth testing
 /// without a `World`.
-pub fn redistribute_flex(
+pub(crate) fn redistribute_flex(
     prev_grow: f32,
     prev_size_px: f32,
     next_grow: f32,

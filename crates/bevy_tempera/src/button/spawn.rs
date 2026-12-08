@@ -18,9 +18,13 @@ use crate::theme::{
 /// [`spawn_button`] helper.
 #[derive(SystemParam)]
 pub struct ButtonStyle<'w> {
+    /// The colour palette.
     pub palette: Res<'w, ColorPalette>,
+    /// The spacing scale.
     pub spacing: Res<'w, Spacing>,
+    /// The type ramp.
     pub typography: Res<'w, Typography>,
+    /// The font handles.
     pub font: Res<'w, FontHandle>,
     /// The geometry half. Sizes resolve through here rather than through
     /// [`ButtonSize`]'s `const` table, so the three sizes that map onto a
@@ -56,20 +60,27 @@ impl<'w> ButtonStyle<'w> {
 /// `Handle<SvgAsset>` this wants.
 #[derive(Clone, Debug)]
 pub enum ButtonContent {
+    /// A text label.
     Text(String),
+    /// An icon.
     Icon(Handle<SvgAsset>),
+    /// An icon and a label.
     TextAndIcon {
+        /// The label.
         text: String,
+        /// The icon.
         icon: Handle<SvgAsset>,
     },
 }
 
 impl ButtonContent {
+    /// A text label.
     #[must_use]
     pub fn text(s: impl Into<String>) -> Self {
         Self::Text(s.into())
     }
 
+    /// An icon with no label.
     #[must_use]
     pub fn icon(handle: Handle<SvgAsset>) -> Self {
         Self::Icon(handle)

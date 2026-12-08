@@ -73,9 +73,9 @@ pub use request::MenuItemShortcutExt;
 /// The context menu's appearance. Needs `bevy_tempera_widgets::TemperaWidgetsPlugin`
 /// (which [`TemperaPlugins`](crate::TemperaPlugins) adds first) for the
 /// behaviour, and Bevy's `UiWidgetsPlugins` from the host.
-pub struct ContextMenuPlugin;
+pub struct ContextMenuStylePlugin;
 
-impl Plugin for ContextMenuPlugin {
+impl Plugin for ContextMenuStylePlugin {
     fn build(&self, app: &mut App) {
         app.register_type::<components::DestructiveRow>();
         app.register_type::<components::MenuItemLabel>();

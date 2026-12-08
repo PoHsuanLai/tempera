@@ -34,11 +34,17 @@ pub struct ToastProgressFill;
 /// Where on the render target toasts stack. Defaults to bottom-right.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Reflect)]
 pub enum ToastPosition {
+    /// Top-left corner.
     TopLeft,
+    /// Top edge, centred.
     TopCenter,
+    /// Top-right corner.
     TopRight,
+    /// Bottom-left corner.
     BottomLeft,
+    /// Bottom edge, centred.
     BottomCenter,
+    /// Bottom-right corner (the default).
     #[default]
     BottomRight,
 }

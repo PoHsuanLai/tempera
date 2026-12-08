@@ -35,6 +35,7 @@ pub struct ToastSpec {
 }
 
 impl ToastSpec {
+    /// A toast with this message and default title, variant and duration.
     pub fn new(message: impl Into<String>) -> Self {
         Self {
             title: None,
@@ -47,30 +48,35 @@ impl ToastSpec {
         }
     }
 
+    /// Sets the title.
     #[must_use]
     pub fn title(mut self, title: impl Into<String>) -> Self {
         self.title = Some(title.into());
         self
     }
 
+    /// Sets the message.
     #[must_use]
     pub fn message(mut self, message: impl Into<String>) -> Self {
         self.message = message.into();
         self
     }
 
+    /// Sets the variant.
     #[must_use]
     pub fn variant(mut self, variant: ToastVariant) -> Self {
         self.variant = variant;
         self
     }
 
+    /// Shorthand for the destructive variant.
     #[must_use]
     pub fn destructive(mut self) -> Self {
         self.variant = ToastVariant::Destructive;
         self
     }
 
+    /// Sets how long the toast stays before it fires `ToastExpired`.
     #[must_use]
     pub fn duration(mut self, duration: Duration) -> Self {
         self.duration = duration;

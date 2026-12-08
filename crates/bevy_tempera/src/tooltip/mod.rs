@@ -46,9 +46,9 @@ pub use components::{TooltipArrow, TooltipShortcutExt, TooltipStyle};
 /// The tooltip's appearance. Needs `bevy_tempera_widgets::TemperaWidgetsPlugin`
 /// (which [`TemperaPlugins`](crate::TemperaPlugins) adds first) for the
 /// behaviour.
-pub struct TooltipPlugin;
+pub struct TooltipStylePlugin;
 
-impl Plugin for TooltipPlugin {
+impl Plugin for TooltipStylePlugin {
     fn build(&self, app: &mut App) {
         app.register_type::<components::TooltipStyle>();
         app.register_type::<components::TooltipArrow>();
@@ -70,8 +70,8 @@ mod tests {
         app.add_plugins(MinimalPlugins)
             .add_plugins(bevy::asset::AssetPlugin::default())
             .add_plugins(bevy::text::TextPlugin)
-            .add_plugins(crate::theme::ThemePlugin)
-            .add_plugins(crate::kbd::KbdPlugin);
+            .add_plugins(crate::theme::TemperaThemePlugin)
+            .add_plugins(crate::kbd::KbdStylePlugin);
         app.update();
 
         let chord = crate::kbd::KbdChord::from(KeyCode::Comma);
@@ -99,11 +99,13 @@ mod tests {
             &font,
             &metrics,
         );
-        let reference = crate::kbd::spawn_kbd_in(
+        let reference = crate::kbd::spawn_kbd_with(
             &mut commands,
             chord,
-            crate::kbd::KbdColors::standard(&palette),
-            crate::kbd::Repaint::FollowsPalette,
+            crate::kbd::KbdSpec {
+                colors: crate::kbd::KbdColors::standard(&palette),
+                repaint: crate::kbd::Repaint::FollowsPalette,
+            },
             &font,
             &typography,
         );

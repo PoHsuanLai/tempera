@@ -65,7 +65,9 @@ pub struct NumberFieldValue(pub f32);
 #[reflect(Component, Default)]
 #[component(immutable)]
 pub struct NumberFieldRange {
+    /// Smallest allowed value.
     pub min: f32,
+    /// Largest allowed value.
     pub max: f32,
 }
 
@@ -101,8 +103,10 @@ pub struct NumberFieldPrecision(pub usize);
 #[derive(Component, Reflect, Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[reflect(Component, Default)]
 pub enum NumberFieldKind {
+    /// The `+` button.
     #[default]
     Increment,
+    /// The `-` button.
     Decrement,
 }
 

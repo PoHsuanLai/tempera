@@ -8,7 +8,9 @@
 
 use bevy::prelude::*;
 use bevy::ui::{ComputedNode, UiGlobalTransform};
-use bevy_tempera::toast::{ToastConfig, ToastPlugin, ToastPosition, ToastSpec, ToastStackRoot};
+use bevy_tempera::toast::{
+    ToastConfig, ToastPosition, ToastSpec, ToastStackRoot, ToastStylePlugin,
+};
 
 use super::layout_containment::layout_app;
 
@@ -18,8 +20,8 @@ fn toast_app() -> App {
         .add_plugins(bevy::asset::AssetPlugin::default())
         .add_plugins(bevy::text::TextPlugin)
         .add_plugins(bevy::input::InputPlugin)
-        .add_plugins(bevy_tempera::theme::ThemePlugin)
-        .add_plugins(ToastPlugin)
+        .add_plugins(bevy_tempera::theme::TemperaThemePlugin)
+        .add_plugins(ToastStylePlugin)
         // A fixed frame time, so the slide transition settles in a known number of
         // frames.
         .insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(

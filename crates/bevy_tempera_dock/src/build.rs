@@ -23,12 +23,12 @@ use crate::tree::{DockLayout, DockTree};
 /// A host that spawns content into panes should run after this, though content
 /// that polls for its pane does not need to care.
 #[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct DockBuildSet;
+pub struct DockBuildSystems;
 
 /// When page-strip chips are reconciled and their [`Checked`](bevy::ui::Checked)
 /// selection marker is written. A styled layer paints after this.
 #[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct DockChipSet;
+pub struct DockChipSystems;
 
 /// How the root lays its single child out.
 ///

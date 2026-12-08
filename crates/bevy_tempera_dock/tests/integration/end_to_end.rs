@@ -123,7 +123,7 @@ fn capture_then_apply_round_trips_through_a_world() {
     // A fresh app declaring the same tree adopts the saved one.
     let mut restored = test_app(ide_shaped_tree());
     restored.update();
-    captured.apply(restored.world_mut());
+    captured.apply(restored.world_mut()).expect("apply");
     restored.update();
 
     assert_eq!(
@@ -166,7 +166,7 @@ fn a_saved_layout_missing_a_declared_pane_gains_it_back() {
 
     let mut app = test_app(ide_shaped_tree());
     app.update();
-    saved.apply(app.world_mut());
+    saved.apply(app.world_mut()).expect("apply");
     app.update();
 
     let registry = app.world().resource::<PaneRegistry>();
@@ -196,7 +196,7 @@ fn a_host_can_prune_a_retired_pane_before_applying() {
         saved.retain_panes(|id| id != "retired_panel"),
         ["retired_panel"]
     );
-    saved.apply(app.world_mut());
+    saved.apply(app.world_mut()).expect("apply");
     app.update();
 
     let registry = app.world().resource::<PaneRegistry>();
@@ -232,7 +232,7 @@ fn a_runtime_split_survives_capture_and_apply() {
     // only in the save, which is exactly the situation after a restart.
     let mut restored = test_app(ide_shaped_tree());
     restored.update();
-    decoded.apply(restored.world_mut());
+    decoded.apply(restored.world_mut()).expect("apply");
     restored.update();
 
     assert!(

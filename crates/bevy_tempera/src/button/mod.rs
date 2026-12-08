@@ -46,6 +46,7 @@ pub use bevy::ui_widgets::{Activate, Button};
 pub use components::{ButtonSize, ButtonVariant, IconTint, TemperaButton};
 pub use spawn::{ButtonContent, ButtonStyle, spawn_button, spawn_button_sized};
 
+/// Adds the button styling systems.
 pub struct ButtonStylePlugin;
 
 impl Plugin for ButtonStylePlugin {

@@ -24,7 +24,7 @@ use bevy::ui::{CalculatedClip, ComputedNode, OverrideClip, UiGlobalTransform, Ui
 use bevy::ui_widgets::MenuPlugin;
 use bevy::ui_widgets::popover::PopoverPlugin;
 use bevy_tempera::context_menu::{
-    ContextMenuPlugin, MenuAnchor, MenuClosed, MenuItemSpec, MenuRequest, MenuRootMarker,
+    ContextMenuStylePlugin, MenuAnchor, MenuClosed, MenuItemSpec, MenuRequest, MenuRootMarker,
     OpenContextMenu, OpenSubMenu, TemperaMenuItem,
 };
 
@@ -41,9 +41,9 @@ pub(crate) fn menu_app() -> App {
         .add_plugins(bevy::text::TextPlugin)
         .add_plugins(bevy::input::InputPlugin)
         .add_plugins((InputFocusPlugin, MenuPlugin, PopoverPlugin))
-        .add_plugins(bevy_tempera::theme::ThemePlugin)
-        .add_plugins(bevy_tempera::kbd::KbdPlugin)
-        .add_plugins(ContextMenuPlugin)
+        .add_plugins(bevy_tempera::theme::TemperaThemePlugin)
+        .add_plugins(bevy_tempera::kbd::KbdStylePlugin)
+        .add_plugins(ContextMenuStylePlugin)
         .init_resource::<ClosedCount>()
         .add_observer(|_: On<MenuClosed>, mut n: ResMut<ClosedCount>| n.0 += 1)
         .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(

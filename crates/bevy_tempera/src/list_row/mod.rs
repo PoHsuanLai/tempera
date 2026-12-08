@@ -68,9 +68,9 @@ pub use components::{
 pub use spawn::{ListRowParts, ListRowSpec, ListRowStyle, ListRowTokens, spawn_list_row};
 
 /// Hover painting for [`ListRow`]s.
-pub struct ListRowPlugin;
+pub struct ListRowStylePlugin;
 
-impl Plugin for ListRowPlugin {
+impl Plugin for ListRowStylePlugin {
     fn build(&self, app: &mut App) {
         app.register_type::<components::ListRow>();
         app.register_type::<components::ListRowId>();
@@ -102,7 +102,7 @@ mod tests {
             .init_resource::<Spacing>()
             .init_resource::<FontHandle>()
             .init_resource::<ListRowTokens>()
-            // Mirrors `ListRowPlugin` — including the run condition, so a
+            // Mirrors `ListRowStylePlugin` — including the run condition, so a
             // test exercises the same gating production does.
             .add_systems(
                 Update,

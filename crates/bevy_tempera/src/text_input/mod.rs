@@ -4,7 +4,7 @@
 //! [`bevy::text::EditableText`]. Bevy owns editing behavior (caret
 //! movement, selection, clipboard, IME shaping, character filters);
 //! tempera adds the styled surround, hover/focus tint, placeholder
-//! display, and [`SubmitText`] on Enter.
+//! display, and [`TextSubmitted`] on Enter.
 //!
 //! ## Composition
 //!
@@ -12,7 +12,7 @@
 //! - [`BevyTextInput`] ([`bevy::ui_widgets::TextInput`]) +
 //!   [`EditableText`] — behavior + text buffer on the inner entity
 //! - [`EditableTextFilter`] — optional per-character filter
-//! - [`SubmitText`] — [`Message`] + [`EntityEvent`] fired on Enter
+//! - [`TextSubmitted`] — [`Message`] + [`EntityEvent`] fired on Enter
 //!
 //! ```ignore
 //! use bevy_tempera::prelude::*;
@@ -23,7 +23,7 @@
 //!     for t in &q { info!("value -> {}", t.value()); }
 //! });
 //! // Or react to Enter:
-//! app.add_observer(|e: On<SubmitText>| info!("submitted -> {}", e.text));
+//! app.add_observer(|e: On<TextSubmitted>| info!("submitted -> {}", e.text));
 //! ```
 
 use bevy::prelude::*;
@@ -36,22 +36,22 @@ pub use bevy::text::{
     EditableText, EditableTextFilter, TextCursorStyle, TextEdit, TextReadWriteMode,
 };
 pub use bevy::ui_widgets::TextInput as BevyTextInput;
-pub use components::{SubmitText, TextInput, TextInputPlaceholder, TextInputVariant};
+pub use components::{TextInput, TextInputPlaceholder, TextInputVariant, TextSubmitted};
 pub use spawn::{
-    TextInputHandle, TextInputStyle, spawn_text_input, spawn_text_input_variant,
-    spawn_text_input_with_icon,
+    TextInputHandle, TextInputSpec, TextInputStyle, spawn_text_input, spawn_text_input_with,
 };
 
 /// Convenience alias for the per-keystroke change-detection pattern.
 pub type ValueChange = bevy::ecs::query::Changed<EditableText>;
 
+/// Adds the text input styling systems.
 pub struct TextInputStylePlugin;
 
 impl Plugin for TextInputStylePlugin {
     fn build(&self, app: &mut App) {
         app.register_type::<components::TextInput>();
         app.register_type::<components::TextInputPlaceholder>();
-        app.register_type::<components::SubmitText>();
+        app.register_type::<components::TextSubmitted>();
         app.register_type::<components::TextInputVariant>();
         // TextInputPlugin's IME systems read `Res<UiScale>` and `MessageReader<Ime>`,
         // which headless apps without `UiPlugin`/`WindowPlugin` do not insert.

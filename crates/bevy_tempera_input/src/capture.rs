@@ -369,7 +369,7 @@ mod tests {
             KeyCode::ControlLeft
         };
         let chord = from_keys(&[cmd, KeyCode::KeyS]);
-        let names = chord.serialize();
+        let names = chord.serialize().expect("a captured chord is nameable");
         let back = Chord::deserialize(&names).expect("a captured chord must reload");
         assert_eq!(
             back.keys(),

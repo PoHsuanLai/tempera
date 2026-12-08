@@ -9,8 +9,10 @@ use crate::theme::{ThemeBg, ThemeToken};
 /// Orientation of a separator.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum SeparatorAxis {
+    /// A horizontal rule.
     #[default]
     Horizontal,
+    /// A vertical rule.
     Vertical,
 }
 
@@ -45,9 +47,10 @@ pub fn spawn_separator(
 #[reflect(Component)]
 pub struct Separator;
 
-pub struct SeparatorPlugin;
+/// Adds the separator styling systems.
+pub struct SeparatorStylePlugin;
 
-impl Plugin for SeparatorPlugin {
+impl Plugin for SeparatorStylePlugin {
     fn build(&self, app: &mut App) {
         app.register_type::<Separator>();
     }

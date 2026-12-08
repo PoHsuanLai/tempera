@@ -12,14 +12,14 @@ use bevy::time::TimeUpdateStrategy;
 use bevy::ui::{Checked, Selected};
 use bevy::ui_widgets::ValueChange;
 use bevy_tempera::command::{
-    CommandActivated, CommandHidden, CommandInput, CommandItem, CommandItemSpec, CommandPlugin,
-    CommandSection, CommandStyle, spawn_command,
+    CommandActivated, CommandHidden, CommandInput, CommandItem, CommandItemSpec, CommandSection,
+    CommandStyle, CommandStylePlugin, spawn_command,
 };
 use bevy_tempera::switch::{
     Switch, SwitchSize, SwitchStyle, SwitchStylePlugin, SwitchThumb, spawn_switch_sized,
 };
 use bevy_tempera::toast::{
-    Toast, ToastEnded, ToastPlugin, ToastSpec, ToastStack, ToastState, toast_self_update,
+    Toast, ToastEnded, ToastSpec, ToastStack, ToastState, ToastStylePlugin, toast_self_update,
 };
 
 use super::layout_containment::layout_app;
@@ -55,9 +55,9 @@ fn match_items(
 
 fn palette() -> (App, Entity) {
     let mut app = host_app();
-    app.add_plugins(bevy_tempera::theme::ThemePlugin)
-        .add_plugins(bevy_tempera::kbd::KbdPlugin)
-        .add_plugins(CommandPlugin);
+    app.add_plugins(bevy_tempera::theme::TemperaThemePlugin)
+        .add_plugins(bevy_tempera::kbd::KbdStylePlugin)
+        .add_plugins(CommandStylePlugin);
     app.init_resource::<Activated>()
         .add_observer(|on: On<CommandActivated>, mut log: ResMut<Activated>| {
             log.0.push(on.id.clone())
@@ -201,8 +201,8 @@ fn toast_app() -> App {
         .add_plugins(bevy::asset::AssetPlugin::default())
         .add_plugins(bevy::text::TextPlugin)
         .add_plugins(bevy::input::InputPlugin)
-        .add_plugins(bevy_tempera::theme::ThemePlugin)
-        .add_plugins(ToastPlugin)
+        .add_plugins(bevy_tempera::theme::TemperaThemePlugin)
+        .add_plugins(ToastStylePlugin)
         .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
             100,
         )));
@@ -281,7 +281,7 @@ fn switch_app() -> (App, Entity, Entity) {
     let mut app = App::new();
     app.add_plugins(TaskPoolPlugin::default());
     app.init_resource::<Time>()
-        .add_plugins(bevy_tempera::theme::ThemePlugin)
+        .add_plugins(bevy_tempera::theme::TemperaThemePlugin)
         .add_plugins(SwitchStylePlugin);
     let mut state: SystemState<(Commands, SwitchStyle)> = SystemState::new(app.world_mut());
     let sw = {

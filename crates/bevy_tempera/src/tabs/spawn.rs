@@ -24,12 +24,18 @@ use crate::theme::{
 /// declared once and shared rather than looked up twice.
 pub(crate) const INDICATOR_INSET: f32 = 2.0;
 
+/// The theme slices [`spawn_tabs`] reads.
 #[derive(SystemParam)]
 pub struct TabsStyle<'w> {
+    /// The colour palette.
     pub palette: Res<'w, ColorPalette>,
+    /// Control geometry from the theme.
     pub metrics: Metrics<'w>,
+    /// The spacing scale.
     pub spacing: Res<'w, Spacing>,
+    /// The type ramp.
     pub typography: Res<'w, Typography>,
+    /// The font handles.
     pub font: Res<'w, FontHandle>,
 }
 

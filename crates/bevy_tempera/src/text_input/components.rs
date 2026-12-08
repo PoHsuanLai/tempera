@@ -21,8 +21,10 @@ pub struct TextInputPlaceholder;
 /// [`EditableText`](bevy::text::EditableText) entity).
 #[derive(EntityEvent, Clone, Debug, Reflect)]
 #[reflect(Event)]
-pub struct SubmitText {
+pub struct TextSubmitted {
+    /// The inner text entity that was submitted from.
     pub entity: Entity,
+    /// The submitted text.
     pub text: String,
 }
 

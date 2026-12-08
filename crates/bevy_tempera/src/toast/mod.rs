@@ -65,7 +65,9 @@ pub use components::{
 #[derive(Resource, Reflect, Clone, Debug)]
 #[reflect(Resource, Default)]
 pub struct ToastConfig {
+    /// Which corner or edge the stack anchors to.
     pub position: ToastPosition,
+    /// Toast width in logical pixels.
     pub width: f32,
 }
 
@@ -78,9 +80,10 @@ impl Default for ToastConfig {
     }
 }
 
-pub struct ToastPlugin;
+/// Adds the toast styling systems.
+pub struct ToastStylePlugin;
 
-impl Plugin for ToastPlugin {
+impl Plugin for ToastStylePlugin {
     fn build(&self, app: &mut App) {
         if !app.is_plugin_added::<bevy_tempera_widgets::TemperaWidgetsPlugin>() {
             app.add_plugins(bevy_tempera_widgets::TemperaWidgetsPlugin);
@@ -111,11 +114,11 @@ impl Plugin for ToastPlugin {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::theme::ThemePlugin;
+    use crate::theme::TemperaThemePlugin;
 
     fn app(self_update: bool) -> App {
         let mut app = crate::test_support::host_app();
-        app.add_plugins((ThemePlugin, ToastPlugin));
+        app.add_plugins((TemperaThemePlugin, ToastStylePlugin));
         if self_update {
             app.add_plugins(crate::TemperaSelfUpdatePlugin);
         }
