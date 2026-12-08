@@ -68,6 +68,6 @@ jobs:
       - name: Install Bevy's Linux dependencies and clang
         run: sudo apt-get update && sudo apt-get install -y libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev clang
       - uses: rui314/setup-mold@v1
-      - uses: dtolnay/rust-toolchain@1.97.1
+      - uses: dtolnay/rust-toolchain@1.120.0
       - uses: Swatinem/rust-cache@v2
       - run: cargo +1.97.1 check --workspace --all-features
