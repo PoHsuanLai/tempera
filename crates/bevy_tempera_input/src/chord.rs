@@ -101,12 +101,9 @@ impl Chord {
     /// partly understood chord is refused rather than trimmed: `Ctrl+<unknown>`
     /// read as bare `Ctrl` would fire on the wrong input.
     ///
-    /// The result is always [`Chord::Multi`]-shaped in spirit — we cannot know
-    /// whether the user meant `Cmd(S)` or `Multi([Super, S])`, and it does not
-    /// matter: both produce the same key list. The one thing that
-    /// *does* matter is that this returns a `Chord` at all, so a rebound key
-    /// can still be *displayed*. (Returning nothing here is what made custom
-    /// binds render blank in the original implementation.)
+    /// Returns [`Chord::Key`] for a single key and [`Chord::Custom`]
+    /// otherwise; both keep the key list, so a rebound key can still be
+    /// displayed.
     pub fn deserialize(names: &[String]) -> Option<Chord> {
         let keys: Vec<KeyCode> = names
             .iter()

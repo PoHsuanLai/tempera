@@ -47,7 +47,7 @@ toasts, number field).
   already contains `UiWidgetsPlugins`, input focus and dispatch; the host adds
   `TabNavigationPlugin`, `CursorIconPlugin` and `SvgPlugin` (Feathers adds the
   first two unguarded, so tempera adding them can panic).
-- One `TemperaPlugins` `PluginGroup`; `ThemePlugin` is added only there.
+- One `TemperaPlugins` `PluginGroup`; `TemperaThemePlugin` is added only there.
 - Public `TemperaSystems` sets so hosts can order against tempera.
 - Library crates enable only the Bevy features they use; platform features
   (`bevy_winit`, `x11`, `wayland`) are dev-dependencies.

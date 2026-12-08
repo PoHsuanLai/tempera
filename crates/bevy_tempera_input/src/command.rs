@@ -251,7 +251,7 @@ impl CommandRegistry {
         self.by_id.len()
     }
 
-    /// Whether no command is registered.
+    /// Whether the registry is empty.
     pub fn is_empty(&self) -> bool {
         self.by_id.is_empty()
     }
